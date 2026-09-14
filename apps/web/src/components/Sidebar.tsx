@@ -4034,6 +4034,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               label={gt({ context: "sidebar section" })`Active`}
                               visible={from !== null}
                               isDropTarget={dragTargetSection === "active"}
+                              restingRule={pinnedThreads.length > 0}
                             />,
                           );
                           break;
@@ -4052,6 +4053,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                     dragTargetSection !== "active"))
                               }
                               isDropTarget={dragTargetSection === "active"}
+                              restingRule={pinnedThreads.length > 0}
                             />,
                           );
                           break;
