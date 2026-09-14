@@ -103,7 +103,13 @@ import { Link } from "@tanstack/react-router";
 import { AssistantCitationEmbed } from "./chat/AssistantCitationChip";
 import { MarkdownThreadLink, threadLinkOrigins } from "./chat/MarkdownThreadLink";
 import { artifactTemplateFromHastProperties } from "@t3tools/shared/codexArtifactTemplates";
-import { beadBoardHref, beadIdCandidate, remarkBeadAutolinks } from "../markdown-bead-links";
+import {
+  beadBoardHref,
+  beadIdCandidate,
+  remarkBeadAutolinks,
+  shortBeadIdCandidate,
+} from "../markdown-bead-links";
+import { useBeadBoardIds } from "../lib/beadBoardIds";
 import { BeadChip } from "./chat/BeadChip";
 import {
   decodeMarkdownLinkEscapes,
@@ -1481,11 +1487,19 @@ function MarkdownCode({
     sourceControlContent,
     windowsDrivePaths,
   } = use(ChatMarkdownRendererContext);
+  const knownBeadIds = useBeadBoardIds();
   if (!sourceControlContent && node?.properties?.dataInlineCode != null) {
     const codeText = nodeToPlainText(children);
-    const beadId = beadIdCandidate(codeText);
+    const beadId = beadIdCandidate(codeText) ?? shortBeadIdCandidate(codeText, knownBeadIds);
     if (beadId) {
-      return <BeadChip id={beadId} href={beadBoardHref(beadId)} copyText={`\`${codeText}\``} />;
+      return (
+        <BeadChip
+          id={beadId}
+          href={beadBoardHref(beadId)}
+          copyText={`\`${codeText}\``}
+          label={codeText.trim()}
+        />
+      );
     }
     const fileLinkMeta =
       inlineCodeFileLinkMetaByText.get(codeText.trim()) ??
