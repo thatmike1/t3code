@@ -463,6 +463,18 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("dev nightly latest channel artwork pill label hide none")],
   },
   {
+    id: "chat-alignment",
+    title: "Chat alignment",
+    to: "/settings/appearance",
+    searchTerms: ["conversation layout centered left reading column"],
+  },
+  {
+    id: "chat-left-gutter",
+    title: "Chat left gutter",
+    to: "/settings/appearance",
+    searchTerms: ["conversation layout margin offset widescreen"],
+  },
+  {
     id: "interface-font",
     title: msg("Interface font"),
     to: "/settings/appearance",
