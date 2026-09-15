@@ -37,6 +37,7 @@ import {
   SYSTEM_RESUME_CHANNEL,
   TRACKPAD_SCROLL_BEGIN_CHANNEL,
   TRACKPAD_SCROLL_END_CHANNEL,
+  THREAD_SWITCHER_INPUT_CHANNEL,
   WINDOW_FULLSCREEN_STATE_CHANNEL,
 } from "../ipc/channels.ts";
 import {
@@ -57,6 +58,7 @@ import { copyContextMenuImage } from "./ContextMenuImage.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
 import { resolveSpellCheckerLanguages } from "./SpellCheckerLanguages.ts";
 import { holdBackgroundThrottlingOff } from "./backgroundThrottling.ts";
+import { makeThreadSwitcherInputHandler } from "./ThreadSwitcherInput.ts";
 
 const WINDOWS_TITLEBAR_HEIGHT = 40;
 
@@ -692,6 +694,17 @@ export const make = Effect.gen(function* () {
     });
 
     const contextMenuContents = new WeakSet<Electron.WebContents>();
+    const threadSwitcherInputHandler = makeThreadSwitcherInputHandler((input) => {
+      if (!window.isDestroyed()) {
+        window.webContents.send(THREAD_SWITCHER_INPUT_CHANNEL, input);
+      }
+    });
+    const threadSwitcherInputContents = new WeakSet<Electron.WebContents>();
+    const installThreadSwitcherInput = (contents: Electron.WebContents): void => {
+      if (threadSwitcherInputContents.has(contents)) return;
+      threadSwitcherInputContents.add(contents);
+      contents.on("before-input-event", threadSwitcherInputHandler.handleInput);
+    };
     const installContextMenu = (
       ownerWindow: Electron.BrowserWindow,
       contents: Electron.WebContents,
@@ -811,9 +824,11 @@ export const make = Effect.gen(function* () {
       });
     };
     installContextMenu(window, window.webContents);
+    installThreadSwitcherInput(window.webContents);
     window.webContents.on("did-attach-webview", (_event, contents) => {
       installContextMenu(window, contents, true);
       void runPromise(previewManager.prepareWebview(contents));
+      installThreadSwitcherInput(contents);
     });
 
     // Popups from every frame in this window arrive here without a caller, so only web links
@@ -1018,6 +1033,7 @@ export const make = Effect.gen(function* () {
       if (window.isDestroyed()) return;
       runFork(zoomWindow(window, direction));
     });
+    window.on("blur", threadSwitcherInputHandler.cancel);
 
     // The renderer titles the window after the open thread; only a blank title
     // falls back to the app name.
