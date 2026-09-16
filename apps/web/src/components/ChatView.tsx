@@ -2767,6 +2767,7 @@ export default function ChatView(props: ChatViewProps) {
     setBranchMismatchDismissTick,
     showBranchMismatchBanner,
     threadStatusLine,
+    closeActiveThread,
     shortcuts: threadLifecycleShortcuts,
   } = useThreadLifecycle({
     environmentId,
@@ -3138,8 +3139,18 @@ export default function ChatView(props: ChatViewProps) {
       ...rightPanelShortcuts,
       ...threadLifecycleShortcuts,
       "rightPanel.close": ({ event }) => {
-        if (!activeRightPanelSurface) return false;
-        if (!event.repeat) closeActiveRightPanelSurfaceStable();
+        if (activeRightPanelSurface) {
+          if (!event.repeat) closeActiveRightPanelSurfaceStable();
+          return;
+        }
+        // fork: with no panel open, Ctrl+W settles the thread instead of closing the window
+        if (!event.repeat && activeThreadRef) {
+          closeActiveThread(
+            activeThreadRef,
+            serverConfig?.environment.capabilities.threadSettlement === true &&
+              readEnvironmentScope(environmentId, AuthOrchestrationOperateScope),
+          );
+        }
       },
       "thread.copyReference": ({ event }) => {
         if (!event.repeat) copyActiveThreadReference();
