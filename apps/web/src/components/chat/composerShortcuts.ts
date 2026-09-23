@@ -1,4 +1,4 @@
-import type { KeybindingCommand } from "@t3tools/contracts";
+import { QUICK_MODEL_KEYBINDING_COMMANDS, type KeybindingCommand } from "@t3tools/contracts";
 import type { ComposerHandleRef } from "../../composerHandleContext";
 import type { BranchToolbarHandle } from "../BranchToolbar";
 import { closeOpenPopups } from "../ui/open-popups";
@@ -32,7 +32,16 @@ export function composerShortcutCommands(
   composerRef: ComposerHandleRef,
   branchToolbarRef: { readonly current: BranchToolbarHandle | null },
 ): ChatShortcutCommands {
+  // fork: the named-model chords, one handler per command
+  const quickModels: ChatShortcutCommands = Object.fromEntries(
+    QUICK_MODEL_KEYBINDING_COMMANDS.map((command) => [
+      command,
+      ({ event }: { readonly event: KeyboardEvent }) =>
+        event.repeat ? undefined : (composerRef.current?.selectQuickModel(command) ?? false),
+    ]),
+  );
   return {
+    ...quickModels,
     "modelPicker.toggle": ({ event }) => {
       if (event.repeat || !composerRef.current) return;
       if (!composerRef.current.isModelPickerOpen()) closeOpenPopups();
