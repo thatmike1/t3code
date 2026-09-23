@@ -6,6 +6,8 @@ import { m, type MessageResolver } from "~/i18n/messages";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { namedClipboardTarget, useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { Spinner } from "~/components/ui/spinner";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 import {
   type AssetResource,
   AuthPreviewOperateScope,
@@ -1432,6 +1434,7 @@ function FilePreviewPanelContent({
   const previewPath = isFolder ? null : relativePath;
   const [explorerOpen, setExplorerOpen] = useState(initialExplorerOpen);
   const [documentActionsSlot, setDocumentActionsSlot] = useState<HTMLElement | null>(null);
+  const [pathInput, setPathInput] = useState("");
   const showExplorer = shouldShowFileExplorer({
     relativePath: previewPath,
     explorerOpen,
@@ -1729,6 +1732,34 @@ function FilePreviewPanelContent({
   const showsHeader = breadcrumbPath !== null && breadcrumbTrail !== null;
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
+      {relativePath === null && attachment === undefined ? (
+        <form
+          className="flex items-center gap-2 border-b border-border/60 px-3 py-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const requestedPath = pathInput.trim();
+            if (!requestedPath) return;
+            onOpenFile(
+              requestedPath.startsWith("~/")
+                ? resolvePathLinkTarget(requestedPath, cwd)
+                : requestedPath,
+            );
+            setPathInput("");
+          }}
+        >
+          <Input
+            aria-label="File path"
+            autoComplete="off"
+            placeholder="Paste a file path, e.g. ~/.config/app/config.json"
+            size="compact"
+            value={pathInput}
+            onChange={(event) => setPathInput(event.target.value)}
+          />
+          <Button type="submit" size="sm" variant="outline" disabled={!pathInput.trim()}>
+            Open
+          </Button>
+        </form>
+      ) : null}
       {showsHeader ? (
         <div className={FILE_SURFACE_SUBHEADER_CLASS} data-surface-subheader>
           <ScrollArea
@@ -1843,7 +1874,7 @@ function FilePreviewPanelContent({
           ) : null}
         </div>
       ) : null}
-      {relativePath && !attachment && !isHostFile && !canWriteFiles && !fileAccess.isPending ? (
+      {relativePath && !attachment && !canWriteFiles && !fileAccess.isPending ? (
         <div className="shrink-0 border-b px-3 py-1.5 text-2xs text-muted-foreground">
           <T>Read-only connection. Unsaved edits are kept until write access returns.</T>
         </div>
@@ -2028,7 +2059,7 @@ function FilePreviewPanelContent({
                 // A refresh re-mints embedded images too; their cached URLs keep the old bytes.
                 workspaceMutationId={withRefreshRevision(workspaceMutationId, fileRefreshRevision)}
                 readOnly={
-                  file.data.truncated || file.data.readOnly === true || isHostFile || !canWriteFiles
+                  file.data.truncated || file.data.readOnly === true || !canWriteFiles
                 }
                 onPendingChange={handlePendingChange}
               />
@@ -2042,7 +2073,6 @@ function FilePreviewPanelContent({
               />
             ) : file.data.truncated ||
               file.data.readOnly === true ||
-              isHostFile ||
               !canWriteFiles ? (
               <WorkspaceSourcePreview
                 key={`${threadRef.threadId}:${relativePath}`}
