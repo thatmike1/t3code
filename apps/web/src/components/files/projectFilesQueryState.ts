@@ -136,6 +136,17 @@ export function getProjectFileContents(
   return data?.exists === false ? undefined : data?.contents;
 }
 
+/** The contents last read from disk, ignoring any in-app draft over them. */
+export function getConfirmedProjectFileContents(
+  environmentId: EnvironmentId,
+  cwd: string,
+  relativePath: string,
+): string | undefined {
+  const result = appAtomRegistry.get(getProjectFileQueryAtom(environmentId, cwd, relativePath));
+  const data = Option.getOrUndefined(AsyncResult.value(result));
+  return data?.exists === false ? undefined : data?.contents;
+}
+
 type UnsavedProjectFile = OptimisticProjectFile & { readonly saved: false };
 
 export function getUnsavedProjectFile(

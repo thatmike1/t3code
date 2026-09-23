@@ -147,11 +147,31 @@ export class WorkspaceFileChangedError extends Schema.TaggedError<WorkspaceFileC
   }
 }
 
+export class WorkspaceHostFileChangedError extends Schema.TaggedError<WorkspaceHostFileChangedError>()(
+  "WorkspaceHostFileChangedError",
+  { resolvedPath: Schema.String },
+) {
+  override get message(): string {
+    return `Host file changed since it was opened: ${this.resolvedPath}. Reload it before editing.`;
+  }
+}
+
+export class WorkspaceHostFileTooLargeError extends Schema.TaggedError<WorkspaceHostFileTooLargeError>()(
+  "WorkspaceHostFileTooLargeError",
+  { resolvedPath: Schema.String },
+) {
+  override get message(): string {
+    return `Host file is too large to edit in T3 Code: ${this.resolvedPath}.`;
+  }
+}
+
 export const WorkspaceFileSystemError = Schema.Union([
   WorkspaceFileSystemOperationError,
   WorkspaceFilePathEscapeError,
   WorkspacePathNotFileError,
   WorkspaceBinaryFileError,
+  WorkspaceHostFileChangedError,
+  WorkspaceHostFileTooLargeError,
 ]);
 export type WorkspaceFileSystemError = typeof WorkspaceFileSystemError.Type;
 
@@ -161,6 +181,7 @@ export class WorkspaceFileSystem extends Context.Service<
     readonly getMetadata: (
       input: FilesystemGetMetadataInput,
     ) => Effect.Effect<FilesystemGetMetadataResult>;
+
 
     readonly readFile: (
       input: ProjectReadFileInput,
@@ -747,6 +768,116 @@ export const make = Effect.gen(function* () {
     return { relativePath: target.relativePath, realTargetPath };
   });
 
+  const writeHostFile = Effect.fn("WorkspaceFileSystem.writeHostFile")(function* (
+    input: ProjectWriteFileInput,
+    requestedPath: string,
+  ) {
+    const realTargetPath = yield* Effect.tryPromise({
+      try: () => NodeFSP.realpath(requestedPath),
+      catch: (cause) =>
+        new WorkspaceFileSystemOperationError({
+          workspaceRoot: input.cwd,
+          relativePath: input.relativePath,
+          resolvedPath: requestedPath,
+          operationPath: requestedPath,
+          operation: "realpath-target",
+          cause,
+        }),
+    });
+    return yield* Effect.acquireUseRelease(
+      Effect.tryPromise({
+        try: () =>
+          NodeFSP.open(
+            realTargetPath,
+            NodeFS.constants.O_RDWR | (NodeFS.constants.O_NONBLOCK ?? 0),
+          ),
+        catch: (cause) =>
+          new WorkspaceFileSystemOperationError({
+            workspaceRoot: input.cwd,
+            relativePath: input.relativePath,
+            resolvedPath: realTargetPath,
+            operationPath: realTargetPath,
+            operation: "open",
+            cause,
+          }),
+      }),
+      (handle) =>
+        Effect.gen(function* () {
+          const stat = yield* Effect.tryPromise({
+            try: () => handle.stat(),
+            catch: (cause) =>
+              new WorkspaceFileSystemOperationError({
+                workspaceRoot: input.cwd,
+                relativePath: input.relativePath,
+                resolvedPath: realTargetPath,
+                operationPath: realTargetPath,
+                operation: "stat",
+                cause,
+              }),
+          });
+          if (!stat.isFile()) {
+            return yield* new WorkspacePathNotFileError({
+              workspaceRoot: input.cwd,
+              relativePath: input.relativePath,
+              resolvedPath: realTargetPath,
+            });
+          }
+          if (stat.size > PROJECT_READ_FILE_MAX_BYTES) {
+            return yield* new WorkspaceHostFileTooLargeError({ resolvedPath: realTargetPath });
+          }
+          const currentContents = yield* Effect.tryPromise({
+            try: async () => new TextDecoder("utf-8").decode(await handle.readFile()),
+            catch: (cause) =>
+              new WorkspaceFileSystemOperationError({
+                workspaceRoot: input.cwd,
+                relativePath: input.relativePath,
+                resolvedPath: realTargetPath,
+                operationPath: realTargetPath,
+                operation: "read",
+                cause,
+              }),
+          });
+          if (
+            input.expectedContents === undefined ||
+            currentContents !== input.expectedContents
+          ) {
+            return yield* new WorkspaceHostFileChangedError({ resolvedPath: realTargetPath });
+          }
+          const bytes = Buffer.from(input.contents, "utf8");
+          if (bytes.length > PROJECT_READ_FILE_MAX_BYTES) {
+            return yield* new WorkspaceHostFileTooLargeError({ resolvedPath: realTargetPath });
+          }
+          yield* Effect.tryPromise({
+            try: async () => {
+              let offset = 0;
+              while (offset < bytes.length) {
+                const { bytesWritten } = await handle.write(
+                  bytes,
+                  offset,
+                  bytes.length - offset,
+                  offset,
+                );
+                if (bytesWritten === 0) throw new Error("Host file write made no progress.");
+                offset += bytesWritten;
+              }
+              await handle.truncate(bytes.length);
+            },
+            catch: (cause) =>
+              new WorkspaceFileSystemOperationError({
+                workspaceRoot: input.cwd,
+                relativePath: input.relativePath,
+                resolvedPath: realTargetPath,
+                operationPath: realTargetPath,
+                operation: "write-file",
+                cause,
+              }),
+          });
+          return { relativePath: input.relativePath };
+        }),
+      (handle) => Effect.promise(() => handle.close()),
+    );
+  });
+
   const writeTarget = Effect.fn("WorkspaceFileSystem.writeTarget")(function* (
     input: ProjectWriteFileInput,
     target: { readonly relativePath: string; readonly realTargetPath: string },
@@ -844,6 +975,11 @@ export const make = Effect.gen(function* () {
     "WorkspaceFileSystem.writeFile",
   )(function* (input) {
     yield* knownWorkspaces.assertContains(input.cwd);
+    const requestedPath = expandHomePath(
+      input.relativePath.trim(),
+      yield* HostProcess.HomeDirectory,
+    );
+    if (path.isAbsolute(requestedPath)) return yield* writeHostFile(input, requestedPath);
     const target = yield* resolveWriteTarget(input);
     const save = writeLocks.withLock(target.realTargetPath, saveTarget(input, target));
     // Runs detached, so a client that disconnects does not wait for a disk that hangs. Until the

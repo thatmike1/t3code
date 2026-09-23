@@ -22,9 +22,11 @@ import { projectEnvironment } from "~/state/projects";
 import { environmentSession, readEnvironmentScope, sessionHasScope } from "~/state/session";
 
 import { FileSaveCoordinator } from "./fileSaveCoordinator";
+import { isHostPath } from "@t3tools/shared/path";
 import {
   clearProjectFileQueryData,
   confirmProjectFileQueryData,
+  getConfirmedProjectFileContents,
   getProjectFileQueryAtom,
   getUnsavedProjectFile,
   hasUnsavedProjectFile,
@@ -59,6 +61,8 @@ export interface FileSaveSessionDeps {
     onDismissed: () => void,
   ) => () => void;
   readonly readUnsaved: (target: FileSaveTarget) => string | null;
+  /** fork: a new session for the file starts; host-file baselines reset here. */
+  readonly onSessionOpen?: (target: FileSaveTarget) => void;
 }
 
 interface FileSaveSession {
@@ -89,6 +93,7 @@ export function createFileSaveSessions(deps: FileSaveSessionDeps) {
   };
 
   const create = (key: string, target: FileSaveTarget): FileSaveSession => {
+    deps.onSessionOpen?.(target);
     const listeners = new Map<FilePendingListener, number>();
     const coordinator: FileSaveCoordinator = new FileSaveCoordinator({
       debounceMs: deps.debounceMs,
@@ -215,7 +220,13 @@ function fileSaveKey({ environmentId, cwd, relativePath }: FileSaveTarget): stri
   return `${environmentId}\u0000${cwd}\u0000${relativePath}`;
 }
 
+// fork: a host file (absolute or `~/` path) is written only against the contents it was read
+// with, so a change made outside T3 is never overwritten. the baseline is the file as the
+// server read it, then whatever this client last saved, and resets with each new session
+const hostFileBaselines = new Map<string, string>();
+
 const fileSaveSessions = createFileSaveSessions({
+  onSessionOpen: (target) => hostFileBaselines.delete(fileSaveKey(target)),
   debounceMs: 500,
   canPersist: ({ environmentId, cwd, relativePath }) => {
     if (!readEnvironmentScope(environmentId, AuthFilesystemWriteScope)) return false;
@@ -235,11 +246,16 @@ const fileSaveSessions = createFileSaveSessions({
       writable = next;
     });
   },
-  persist: async ({ environmentId, cwd, relativePath }, contents) => {
+  persist: async (target, contents) => {
+    const { environmentId, cwd, relativePath } = target;
     const unsaved = getUnsavedProjectFile(environmentId, cwd, relativePath);
     // Without a draft there is nothing to save, and nothing that says what a save may replace.
     if (unsaved === null) return AsyncResult.success(undefined);
     const { replaces } = unsaved;
+    const expectedContents = isHostPath(relativePath)
+      ? (hostFileBaselines.get(fileSaveKey(target)) ??
+        getConfirmedProjectFileContents(environmentId, cwd, relativePath))
+      : undefined;
     const result = await runAtomCommand(appAtomRegistry, projectEnvironment.writeFile, {
       environmentId,
       input: {
@@ -247,6 +263,7 @@ const fileSaveSessions = createFileSaveSessions({
         relativePath,
         contents,
         ...(replaces === null ? {} : { ifRevisions: replaces }),
+        ...(expectedContents === undefined ? {} : { expectedContents }),
       },
     });
     if (result._tag === "Success") return result;
@@ -264,8 +281,15 @@ const fileSaveSessions = createFileSaveSessions({
     }
     return result;
   },
-  confirm: ({ environmentId, cwd, relativePath }, contents) =>
-    confirmProjectFileQueryData(environmentId, cwd, relativePath, contents),
+  confirm: (target, contents) => {
+    if (isHostPath(target.relativePath)) hostFileBaselines.set(fileSaveKey(target), contents);
+    return confirmProjectFileQueryData(
+      target.environmentId,
+      target.cwd,
+      target.relativePath,
+      contents,
+    );
+  },
   reportFailure: ({ relativePath }, result, onDismissed) => {
     let closed = false;
     let dismiss: (() => void) | undefined;
