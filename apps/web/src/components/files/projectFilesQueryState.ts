@@ -62,6 +62,7 @@ interface ProjectFileQueryState extends ProjectQueryState<ProjectReadFileResult>
   readonly changedOnDisk: boolean;
   /** The person decided to save over that text, and the save has no answer yet. */
   readonly isOverwriting: boolean;
+  readonly isMissingHostFile: boolean;
 }
 
 function getProjectEntriesQueryAtom(
@@ -363,6 +364,7 @@ export function useProjectFileQuery(
     isFile: !isNotFile && (data !== null || readError?.failure === "binary_file"),
     changedOnDisk: optimisticFile?.saved === false && optimisticFile.changedOnDisk,
     isOverwriting: optimisticFile?.saved === false && optimisticFile.replaces === null,
+    isMissingHostFile: readError?.failure === "host_file_not_found",
     refresh,
   };
 }

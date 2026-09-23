@@ -156,6 +156,15 @@ export class WorkspaceHostFileChangedError extends Schema.TaggedError<WorkspaceH
   }
 }
 
+export class WorkspaceHostFileNotFoundError extends Schema.TaggedError<WorkspaceHostFileNotFoundError>()(
+  "WorkspaceHostFileNotFoundError",
+  { resolvedPath: Schema.String },
+) {
+  override get message(): string {
+    return `Host file does not exist: ${this.resolvedPath}.`;
+  }
+}
+
 export class WorkspaceHostFileTooLargeError extends Schema.TaggedError<WorkspaceHostFileTooLargeError>()(
   "WorkspaceHostFileTooLargeError",
   { resolvedPath: Schema.String },
@@ -171,6 +180,7 @@ export const WorkspaceFileSystemError = Schema.Union([
   WorkspacePathNotFileError,
   WorkspaceBinaryFileError,
   WorkspaceHostFileChangedError,
+  WorkspaceHostFileNotFoundError,
   WorkspaceHostFileTooLargeError,
 ]);
 export type WorkspaceFileSystemError = typeof WorkspaceFileSystemError.Type;
@@ -189,7 +199,14 @@ export class WorkspaceFileSystem extends Context.Service<
       ProjectReadFileResult,
       WorkspaceFileSystemError | WorkspacePaths.WorkspacePathOutsideRootError
     >;
-    /** Writes inside a known workspace only. */
+    /**
+     * Write a file relative to the workspace root, or update an existing host
+     * file by absolute path when its original contents are supplied.
+     *
+     * Workspace-relative paths can create parent directories and cannot escape
+     * the workspace root. Host paths update regular files, or create one on an
+     * explicit request.
+     */
     readonly writeFile: (
       input: ProjectWriteFileInput,
     ) => Effect.Effect<
@@ -375,6 +392,8 @@ export const make = Effect.gen(function* () {
       path.isAbsolute(relative)
     );
   };
+  const isMissingPath = (cause: unknown): boolean =>
+    cause !== null && typeof cause === "object" && "code" in cause && cause.code === "ENOENT";
 
   // Reject Git folders, including renamed bare repos whose config/hooks can execute; paths must be normalized.
   // Stop at linked worktrees' .git files since worktrees can sit inside bare repos.
@@ -428,7 +447,9 @@ export const make = Effect.gen(function* () {
       const realTargetPath = yield* Effect.tryPromise({
         try: () => resolveRealpath(absolutePath),
         catch: (cause) =>
-          new WorkspaceFileSystemOperationError({
+          isMissingPath(cause) && input.allowMissing !== true
+            ? new WorkspaceHostFileNotFoundError({ resolvedPath: absolutePath })
+            : new WorkspaceFileSystemOperationError({
             workspaceRoot: input.cwd,
             relativePath: input.relativePath,
             resolvedPath: absolutePath,
@@ -439,7 +460,9 @@ export const make = Effect.gen(function* () {
       }).pipe(
         Effect.catchIf(
           (error) =>
-            input.allowMissing === true && (error.cause as NodeJS.ErrnoException).code === "ENOENT",
+            input.allowMissing === true &&
+            error._tag === "WorkspaceFileSystemOperationError" &&
+            (error.cause as NodeJS.ErrnoException).code === "ENOENT",
           () => Effect.succeed(null),
         ),
       );
@@ -772,6 +795,44 @@ export const make = Effect.gen(function* () {
     input: ProjectWriteFileInput,
     requestedPath: string,
   ) {
+    if (input.createIfMissing === true) {
+      if (Buffer.byteLength(input.contents, "utf8") > PROJECT_READ_FILE_MAX_BYTES) {
+        return yield* new WorkspaceHostFileTooLargeError({ resolvedPath: requestedPath });
+      }
+      const parent = path.dirname(requestedPath);
+      yield* Effect.tryPromise({
+        try: () => NodeFSP.mkdir(parent, { recursive: true, mode: 0o700 }),
+        catch: (cause) =>
+          new WorkspaceFileSystemOperationError({
+            workspaceRoot: input.cwd,
+            relativePath: input.relativePath,
+            resolvedPath: requestedPath,
+            operationPath: parent,
+            operation: "make-directory",
+            cause,
+          }),
+      });
+      yield* Effect.tryPromise({
+        try: async () => {
+          const handle = await NodeFSP.open(requestedPath, "wx", 0o600);
+          try {
+            await handle.writeFile(input.contents, "utf8");
+          } finally {
+            await handle.close();
+          }
+        },
+        catch: (cause) =>
+          new WorkspaceFileSystemOperationError({
+            workspaceRoot: input.cwd,
+            relativePath: input.relativePath,
+            resolvedPath: requestedPath,
+            operationPath: requestedPath,
+            operation: "write-file",
+            cause,
+          }),
+      });
+      return { relativePath: input.relativePath };
+    }
     const realTargetPath = yield* Effect.tryPromise({
       try: () => NodeFSP.realpath(requestedPath),
       catch: (cause) =>
