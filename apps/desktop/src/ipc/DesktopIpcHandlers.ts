@@ -72,6 +72,7 @@ import {
   syncHtmlFullscreen,
   showContextMenu,
 } from "./methods/window.ts";
+import { readPrimarySelection, writePrimarySelection } from "./methods/primary-selection.ts";
 import {
   acknowledgeSnapShot,
   checkSnapShotShortcut,
@@ -188,6 +189,8 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(allowThreadPopout);
   yield* ipc.handle(revealThreadPopout);
   yield* ipc.handle(syncHtmlFullscreen);
+  yield* ipc.handle(readPrimarySelection);
+  yield* ipc.handle(writePrimarySelection);
   yield* ipc.handle(probeRemoteEditors);
   yield* ipc.handle(getUpdateState);
   yield* ipc.handle(setUpdateChannel);

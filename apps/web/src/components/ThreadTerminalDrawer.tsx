@@ -809,6 +809,8 @@ function TerminalSessionViewport({
           void sendTerminalInput(data, readMessages()(msg("Terminal write failed")), "reply"),
         onResize: (cols, rows) => void resizeTerminal(cols, rows),
         onSelectionChange: () => {},
+        primarySelection:
+          typeof window === "undefined" ? undefined : window.desktopBridge?.primarySelection,
         beforeKey: (event) => handleBeforeKey(event),
         onLinkActivate: (text, event) => handleLinkActivate(text, event),
         canActivateLink: (text) => canActivateTerminalLink(text),

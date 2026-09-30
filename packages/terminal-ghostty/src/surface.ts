@@ -600,6 +600,11 @@ export interface GhosttyTerminalSurfaceOptions {
   readonly onReply: (data: string) => void;
   readonly onResize: (cols: number, rows: number) => void;
   readonly onSelectionChange: () => void;
+  /** the desktop host supplies Linux PRIMARY; browsers keep the internal selection fallback. */
+  readonly primarySelection?: {
+    readonly readText: () => Promise<string>;
+    readonly writeText: (text: string) => Promise<void>;
+  };
   readonly beforeKey: (event: KeyboardEvent) => boolean;
   readonly onLinkActivate: (text: string, event: MouseEvent) => void;
   readonly canActivateLink?: (text: string) => boolean;
@@ -1131,8 +1136,18 @@ export class GhosttyTerminalSurface {
     if (encoded.length > 0) this.options.onData(encoded);
   }
 
-  // The terminal selection is the only browser-readable PRIMARY-like buffer.
+  /**
+   * pastes the host's PRIMARY selection, or the terminal selection in a browser.
+   * the ordinary clipboard is independent and must never be substituted here.
+   */
   private pasteTerminalSelection(): boolean {
+    const primarySelection = this.options.primarySelection;
+    if (primarySelection) {
+      void this.pasteFromClipboard(() => primarySelection.readText()).catch(() => {
+        // a denied or unavailable selection clipboard should not paste stale terminal text.
+      });
+      return true;
+    }
     const selection = this.getSelection();
     if (selection.length === 0) return false;
     void this.pasteFromClipboard(() => Promise.resolve(selection));
@@ -2062,6 +2077,12 @@ export class GhosttyTerminalSurface {
     if (!isTerminalPrimaryPress(event)) return;
     if (!this.selectionMoved && this.selectionMode === "cell") {
       this.clearSelection();
+    }
+    const selection = this.getSelection();
+    if (event.type !== "pointercancel" && selection.length > 0 && isMiddleClickPastePlatform()) {
+      void this.options.primarySelection?.writeText(selection).catch(() => {
+        // selection clipboard availability depends on the Linux desktop session.
+      });
     }
     this.options.onSelectionChange();
   };
