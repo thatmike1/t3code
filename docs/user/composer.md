@@ -173,3 +173,9 @@ Following an agent's file link to a file outside the workspace opens it read-onl
 ## HTML and PDF files in the file viewer
 
 On web and desktop, HTML and PDF files open rendered (HTML previews are sandboxed from your T3 Code session; line-specific HTML links open source view). On mobile, PDFs open in the native iOS viewer or an installed Android viewer.
+
+## Beadside links
+
+On web and desktop, add a repository's issue prefix and running beadside URL in **Settings → General → Beadside boards**. For example, map `nexiflow` to the URL of the board serving that repository. Mappings are saved for this client; use an address reachable from the device where you read the conversation.
+
+Full issue IDs link through their configured prefix. A short ID links only from an inline code span after every configured board answers and the suffix matches exactly one issue. Ambiguous or unverified suffixes remain plain code. If a board is unavailable, full IDs still use its configured URL; they never fall back to another project's board.
