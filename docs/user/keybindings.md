@@ -23,7 +23,7 @@ To free a default shortcut, choose **Unassign** from its row menu (**Reset to de
 
 Configure whether `Enter` sends or requires `mod+Enter` in **Settings → Chat → Send shortcut** (`Shift+Enter` always inserts a newline).
 
-In a new thread, `alt+1` selects Opus 5.5, `alt+3` GPT-6.1 Sol, `alt+4` Fable 5.1, `alt+6` Astra, and `alt+9` Luna without opening the model picker. These model shortcuts leave started threads alone. Change their keys in **Settings → Keybindings** by searching for **Model: Select**. `alt+2` and `alt+5` decrease and increase effort. In **Settings → General → Model shortcut targets**, change each shortcut's model ID within its provider family. Suggestions come from the selected environment's catalog. An unavailable model is ignored; clearing the field restores the default. Targets are saved for this client, separately from the keys.
+In a new thread, `alt+1` selects Opus 5.5, `alt+3` GPT-6.1 Sol, `alt+4` Fable 5.1, `alt+6` Astra, and `alt+9` Luna without opening the model picker. These model shortcuts leave started threads alone. Change their keys in **Settings → Keybindings** by searching for **Model: Select**. `alt+2` and `alt+5` continue to decrease and increase effort. In **Settings → General → Model shortcut targets**, each row shows its key and a model picker limited to that shortcut's provider family, listing the selected environment's catalog. The reset arrow beside a row restores the default. Targets are saved for this client, separately from the keys.
 
 In the model picker, use `Left`/`Shift+Tab` to move to the provider list, `Right` to return to search or move into effort levels, and `Up`/`Down`/`Enter` to select.
 
