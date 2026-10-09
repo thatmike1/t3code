@@ -4328,6 +4328,7 @@ export default function ChatView(props: ChatViewProps) {
               <ThreadWorkspaceMutationIdProvider workspace={threadWorkspace}>
                 <ThreadTimeline
                   turnNavigationRef={turnNavigationRef}
+                  liveVoiceSettledRunId={latestRunSettled ? (activeLatestRun?.runId ?? null) : null}
                   pendingApprovals={pendingApprovals}
                   heldApprovalRequestIds={heldApprovalRequestIds}
                   respondingRequestIds={respondingRequestIds}

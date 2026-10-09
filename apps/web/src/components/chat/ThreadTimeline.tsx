@@ -1,3 +1,4 @@
+import { useLiveVoice } from "../../hooks/useLiveVoice";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { type ComponentProps, useLayoutEffect } from "react";
 import { useIncrementalTimelineEntries } from "../../hooks/useIncrementalTimelineEntries";
@@ -20,6 +21,7 @@ import { MessagesTimeline } from "./MessagesTimeline";
  * assistant text reaches only its own row, through useAssistantMessageText.
  */
 export function ThreadTimeline({
+  liveVoiceSettledRunId,
   threadDetailRef,
   entriesInput,
   draftEntries,
@@ -29,6 +31,7 @@ export function ThreadTimeline({
   ...timelineProps
 }: Omit<ComponentProps<typeof MessagesTimeline>, "timelineEntries"> & {
   /** Null until the thread's detail may load; see resolveThreadDetailRef. */
+  liveVoiceSettledRunId: string | null;
   threadDetailRef: ScopedThreadRef | null;
   /** Without the nodes: every tool call replaces them, so the timeline reads them itself. */
   entriesInput: Omit<TimelineEntriesInput, "visibleTurnItems" | "nodes">;
@@ -50,6 +53,12 @@ export function ThreadTimeline({
     },
     remembered,
   );
+  useLiveVoice({
+    threadRef: draftEntries === null ? threadDetailRef : null,
+    ready: draftEntries === null && !syncing,
+    timelineEntries: serverEntries,
+    settledRunId: liveVoiceSettledRunId,
+  });
   const entries = draftEntries ?? serverEntries;
   const displayedEntries = resolveThreadSwitchTimeline({
     loading: entries.length === 0 && syncing,
