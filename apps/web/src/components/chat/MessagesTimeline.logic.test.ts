@@ -31,10 +31,26 @@ import {
   deriveMessagesTimelineRows,
   liveAnswerPreview,
   deriveMessagesTimelineRowsWithState,
+  resolveAssistantMessageCopyState,
   type MessagesTimelineRow,
   workEntryDisplayLabel,
   workEntryIsVisibleInGroup,
 } from "./MessagesTimeline.logic";
+
+describe("resolveAssistantMessageCopyState", () => {
+  it("copies the message without its say comment", () => {
+    expect(
+      resolveAssistantMessageCopyState({
+        showCopyButton: true,
+        text: "Shipped the fix.\n\nTests pass.\n\n<!-- say: Shipped it, tests pass. -->\n",
+        streaming: false,
+      }),
+    ).toEqual({
+      text: "Shipped the fix.\n\nTests pass.",
+      visible: true,
+    });
+  });
+});
 
 describe("deriveMessagesTimelineRows", () => {
   it.each(["waiting"] as const)(
