@@ -70,6 +70,7 @@
     "./serverSettings": "./src/serverSettings.ts",
     "./agentTools": "./src/agentTools.ts",
     "./backgroundActivitySettings": "./src/backgroundActivitySettings.ts",
+    "./tabFocus": "./src/tabFocus.ts",
     "./scriptNumber": "./src/scriptNumber.ts",
     "./graphemes": "./src/graphemes.ts",
     "./String": "./src/String.ts",
