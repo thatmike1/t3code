@@ -306,6 +306,7 @@ import * as RpcInstrumentation from "./observability/RpcInstrumentation.ts";
 import * as ProcessDiagnostics from "./diagnostics/ProcessDiagnostics.ts";
 import * as ProcessResourceMonitor from "./diagnostics/ProcessResourceMonitor.ts";
 import * as ResourceTelemetry from "./resourceTelemetry/ResourceTelemetry.ts";
+import * as TabTint from "./tabTint/TabTint.ts";
 import * as HostResources from "./resourceTelemetry/HostResources.ts";
 import * as AnalyticsService from "./telemetry/AnalyticsService.ts";
 import { commandFeatureUsage, featureUsage } from "./telemetry/FeatureUsage.ts";
@@ -3246,6 +3247,12 @@ export const layerOrchestrationDispatchWsRpc = (options: {
                 ),
             ),
           ),
+        [WS_METHODS.subscribeTabTints]: (_input) =>
+          Stream.unwrap(
+            Effect.map(tabTint.subscribe, ({ latest, changes }) =>
+              Stream.concat(Stream.make(latest), changes),
+            ),
+          ),
       });
     }),
   );
@@ -3382,6 +3389,7 @@ const layerWsRpc = (
         const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
         const homeWidgets = yield* HomeWidgets.HomeWidgetService;
         const widgets = yield* Widgets.Widgets;
+        const tabTint = yield* TabTint.TabTint;
         const workflows = yield* Workflows.Workflows;
         const workflowDefinitions = yield* WorkflowRuntime.WorkflowDefinitions;
         // The service's messages are built from its own attributes, so they are safe to send.
@@ -4609,6 +4617,12 @@ const layerWsRpc = (
           [WS_METHODS.subscribeWidgets]: (_input) =>
             Stream.unwrap(
               Effect.map(widgets.subscribe, ({ latest, changes }) =>
+                Stream.concat(Stream.make(latest), changes),
+              ),
+            ),
+          [WS_METHODS.subscribeTabTints]: (_input) =>
+            Stream.unwrap(
+              Effect.map(tabTint.subscribe, ({ latest, changes }) =>
                 Stream.concat(Stream.make(latest), changes),
               ),
             ),
