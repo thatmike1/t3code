@@ -1232,6 +1232,12 @@ export interface DesktopBridge {
   readMedia: (url: string) => Promise<DesktopMediaRead | null>;
   /** Writes a PNG from the main process; the renderer's clipboard rejects writes while the window is unfocused. */
   writeClipboardPng: (png: Uint8Array) => Promise<void>;
+  /**
+   * fork: hand the system browser a tab-focus request, an http(s) or `file:` URL that ends
+   * in the `t3-focus` marker. Unlike `openExternal` it takes local files, and nothing
+   * without the marker. Optional: older desktop builds lack it.
+   */
+  openTabFocus?: (url: string) => Promise<boolean>;
   openSystemSettings: (pane: SystemSettingsPane) => Promise<boolean>;
   checkSystemPermission: (pane: SystemSettingsPane) => Promise<boolean>;
   probeRemoteEditors: () => Promise<readonly EditorId[]>;
