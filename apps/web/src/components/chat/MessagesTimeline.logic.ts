@@ -30,6 +30,7 @@ import {
   commandProgramName,
 } from "@t3tools/client-runtime/work-log/command-label";
 import { stripSayComments } from "~/lib/claudeVoice";
+import { memoryCaptureLabel } from "./memoryCapture";
 import {
   commandlessCommandLabel,
   workEntryCommandDescription,
@@ -177,6 +178,8 @@ export function workEntryDisplayLabel(
   }
   const toolPresentation = resolveWorkEntryToolPresentation(entry, undefined, resolve);
   if (toolPresentation) return toolPresentation.displayName;
+  const memoryCapture = memoryCaptureLabel(entry);
+  if (memoryCapture) return memoryCapture;
   if (entry.itemType === "command_execution") {
     const label = workEntryCommandDescription(entry, resolve);
     if (label) return label;
