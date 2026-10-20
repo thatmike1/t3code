@@ -215,6 +215,16 @@ export function backgroundActivitySharedPolicySettings(
   };
 }
 
+// the desktop build stamps its own version (e.g. 0.1.0-fork.<date>.<hhmm>) while the web
+// bundle keeps APP_VERSION for the server skew check, so About prefers the desktop one.
+export function resolveAboutVersion(
+  appVersion: string,
+  desktopVersion: string | null | undefined,
+): string {
+  const trimmed = desktopVersion?.trim();
+  return trimmed ? trimmed : appVersion;
+}
+
 export const PROVIDER_HEALTH_INTERVAL_STEP_SECONDS = 30;
 
 export function durationToSeconds(duration: Duration.Duration): number {
