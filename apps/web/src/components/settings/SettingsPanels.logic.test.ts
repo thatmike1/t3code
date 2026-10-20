@@ -5,6 +5,7 @@ import {
   commitAutoSettleDaysField,
   editAutoSettleDaysField,
   syncAutoSettleDaysField,
+  resolveAboutVersion,
 } from "./SettingsPanels.logic";
 
 describe("auto-settle days field", () => {
@@ -27,5 +28,19 @@ describe("auto-settle days field", () => {
     const committed = commitAutoSettleDaysField(type(autoSettleDaysField(14), draft));
     expect(committed.submit).toBeNull();
     expect(committed.field.draft).toBe("14");
+  });
+});
+
+describe("about version", () => {
+  it("prefers the desktop build version over the web bundle version", () => {
+    expect(resolveAboutVersion("0.1.0", "0.1.0-fork.20261020.1432")).toBe(
+      "0.1.0-fork.20261020.1432",
+    );
+  });
+
+  it("falls back to the web bundle version without a desktop bridge", () => {
+    expect(resolveAboutVersion("0.1.0", null)).toBe("0.1.0");
+    expect(resolveAboutVersion("0.1.0", undefined)).toBe("0.1.0");
+    expect(resolveAboutVersion("0.1.0", "  ")).toBe("0.1.0");
   });
 });
