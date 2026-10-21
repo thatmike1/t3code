@@ -4,6 +4,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { applyLanguage } from "../../i18n/messages.ts";
+import * as DesktopLinuxUrlHandler from "../../app/DesktopLinuxUrlHandler.ts";
+import * as DesktopWindow from "../../window/DesktopWindow.ts";
 import * as DesktopClientSettings from "../../settings/DesktopClientSettings.ts";
 import * as DesktopSnapShot from "../../snapShot/DesktopSnapShot.ts";
 import * as DesktopTray from "../../window/DesktopTray.ts";
@@ -28,7 +30,14 @@ export const setClientSettings = DesktopIpc.makeIpcMethod({
     const clientSettings = yield* DesktopClientSettings.DesktopClientSettings;
     const snapShot = yield* DesktopSnapShot.DesktopSnapShot;
     const tray = yield* DesktopTray.DesktopTray;
+    const previous = yield* clientSettings.get.pipe(Effect.orElseSucceed(() => Option.none()));
     yield* clientSettings.set(settings);
+    const desktopWindow = yield* DesktopWindow.DesktopWindow;
+    const linuxUrlHandler = yield* DesktopLinuxUrlHandler.DesktopLinuxUrlHandler;
+    if (Option.isNone(previous) || previous.value.forkArtwork !== settings.forkArtwork) {
+      yield* desktopWindow.syncIcon(settings.forkArtwork);
+      yield* linuxUrlHandler.syncIcon(settings.forkArtwork);
+    }
     yield* snapShot.configure(settings);
     yield* tray.configure(settings.keepRunningInTray);
     yield* applyLanguage(settings.language);
