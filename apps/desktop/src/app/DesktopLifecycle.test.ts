@@ -109,6 +109,7 @@ function layerDesktopWindow(
     threadPopout: () => Effect.succeedNone,
     runMainContentsCommand: () => Effect.void,
     syncAppearance: Effect.void,
+    syncIcon: () => Effect.void,
   });
 }
 
