@@ -461,7 +461,7 @@ export const make = Effect.gen(function* () {
       return;
     }
     if (!environment.isPackaged) {
-      yield* writeDesktopEntry();
+      yield* writeDesktopEntry(undefined);
       return;
     }
 
