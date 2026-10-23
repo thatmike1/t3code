@@ -1,4 +1,5 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Tests use Node's glob matcher to verify electron-builder exclusions.
+import { BRAND_ASSET_PATHS } from "./lib/brand-assets.ts";
 import * as NodeCrypto from "node:crypto";
 import * as NodePath from "node:path";
 
@@ -17,6 +18,7 @@ import { fromYaml } from "@t3tools/shared/schemaYaml";
 
 import {
   buildDesktopBundles,
+  resolveDesktopBuildIconAssets,
   BundleNotSelfContainedError,
   BuildCommandFailedError,
   readWorkspaceConfig,

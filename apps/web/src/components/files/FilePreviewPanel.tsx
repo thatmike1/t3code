@@ -1888,7 +1888,7 @@ function FilePreviewPanelContent({
   };
 
   const refreshFile = file.refresh;
-  const handleCreateHostFile = useCallback(() => {
+  const handleCreateHostFile = () => {
     if (!relativePath || !isHostFile || creatingHostFile) return;
     setCreatingHostFile(true);
     void createHostFile({
@@ -1911,7 +1911,7 @@ function FilePreviewPanelContent({
         );
       })
       .finally(() => setCreatingHostFile(false));
-  }, [createHostFile, creatingHostFile, cwd, environmentId, refreshFile, isHostFile, relativePath]);
+  };
 
   if (attachment === undefined && !canReadFiles) {
     if (fileAccess.isPending) {
