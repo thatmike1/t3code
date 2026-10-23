@@ -240,6 +240,10 @@ vi.mock(import("../speech/readAloud"), async () => {
   };
 });
 
+vi.mock(import("../lib/beadBoardIds"), () => ({
+  useBeadBoardIds: () => new Set<string>(),
+}));
+
 import ChatMarkdown from "./ChatMarkdown";
 import { ChunkedMarkdown } from "./files/ChunkedMarkdown";
 import { markdownPieces } from "./files/markdownPieces";
