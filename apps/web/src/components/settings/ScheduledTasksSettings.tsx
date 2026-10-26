@@ -206,6 +206,7 @@ const EMPTY_DRAFT: DraftState = {
   runAt: "",
   savedRunAt: "",
   weekdays: new Set([1, 2, 3, 4, 5]),
+  catchUpToday: false,
   projectId: "",
   threadId: "",
   savedThreadId: "",
@@ -2476,6 +2477,28 @@ function ScheduledTaskEditorForm({
               <p className="text-xs text-muted-foreground">
                 <T>Runs before each scheduled run. The agent starts only if it exits 0.</T>
               </p>
+            </div>
+          ) : null}
+
+          {draft.scheduleMode === "fixed" ? (
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0 space-y-1">
+                <Label htmlFor="scheduled-task-catch-up">Catch up today if missed</Label>
+                <p
+                  id="scheduled-task-catch-up-description"
+                  className="text-sm text-muted-foreground"
+                >
+                  Uses this environment's time zone. Run now also counts as today's run.
+                </p>
+              </div>
+              <Switch
+                id="scheduled-task-catch-up"
+                aria-describedby="scheduled-task-catch-up-description"
+                checked={draft.catchUpToday}
+                onCheckedChange={(catchUpToday) =>
+                  setDraft((current) => ({ ...current, catchUpToday }))
+                }
+              />
             </div>
           ) : null}
 
