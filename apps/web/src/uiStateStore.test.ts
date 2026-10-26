@@ -20,6 +20,7 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     sidebarProjectScopeKeys: [],
     sidebarExcludedEnvironmentIds: [],
     favouriteProjectKeys: [],
+    homeProject: null,
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
@@ -84,6 +85,20 @@ describe("setProjectsFavourite", () => {
 });
 
 describe("parsePersistedState", () => {
+  it("ignores a malformed home project", () => {
+    expect(parsePersistedState({}).homeProject).toBeNull();
+    expect(
+      parsePersistedState({
+        homeProject: { key: "", label: "x" },
+      }).homeProject,
+    ).toBeNull();
+    expect(
+      parsePersistedState({
+        homeProject: "env:/repo" as unknown as NonNullable<PersistedUiState["homeProject"]>,
+      }).homeProject,
+    ).toBeNull();
+  });
+
   it("drops malformed and duplicate favourite keys, defaulting to none", () => {
     expect(parsePersistedState({}).favouriteProjectKeys).toEqual([]);
     expect(
@@ -120,6 +135,7 @@ describe("parsePersistedState", () => {
       sidebarProjectScopeKeys: [],
       sidebarExcludedEnvironmentIds: ["studio", "offline-host"],
       favouriteProjectKeys: [],
+      homeProject: null,
       pullRequestMergeMethod: "merge",
     });
   });
@@ -223,6 +239,7 @@ describe("uiStateStore persistence", () => {
       sidebarProjectScopeKey: null,
       sidebarExcludedEnvironmentIds: ["studio"],
       favouriteProjectKeys: [],
+      homeProject: null,
       pullRequestMergeMethod: "merge",
     });
     expect(parsePersistedState(persisted)).toEqual({
@@ -241,5 +258,16 @@ describe("uiStateStore persistence", () => {
       "env-local:/repo/a",
       "env-vps:/srv/a",
     ]);
+  });
+
+  it("keeps the home project across reloads", () => {
+    const homeProject = { key: "env-local:/git/ccchat", label: "ccChat on Desktop" };
+    persistState(makeUiState({ homeProject }));
+
+    const persisted = JSON.parse(
+      localStorageStub.getItem(PERSISTED_STATE_KEY) ?? "{}",
+    ) as PersistedUiState;
+
+    expect(parsePersistedState(persisted).homeProject).toEqual(homeProject);
   });
 });
