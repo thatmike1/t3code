@@ -1283,7 +1283,7 @@ export function pullRequestMatchesSearchQuery(
 
 export const ADD_PROJECT_SCOPE_ITEM_VALUE = "add-project";
 
-interface SidebarProjectScopeMenuState {
+export interface SidebarProjectScopeMenuState {
   readonly open: boolean;
   readonly query: string;
 }

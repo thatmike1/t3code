@@ -9,6 +9,7 @@ import {
   type PersistedUiState,
   persistState,
   reorderProjects,
+  setProjectsFavourite,
   type UiState,
 } from "./uiStateStore";
 
@@ -18,6 +19,7 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     projectOrder: [],
     sidebarProjectScopeKeys: [],
     sidebarExcludedEnvironmentIds: [],
+    favouriteProjectKeys: [],
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
@@ -65,7 +67,32 @@ describe("uiStateStore pure functions", () => {
   });
 });
 
+describe("setProjectsFavourite", () => {
+  it("adds and removes every checkout of a grouped project together", () => {
+    const keys = ["env-local:/repo/a", "env-vps:/srv/a"];
+    const favourited = setProjectsFavourite(
+      makeUiState({ favouriteProjectKeys: ["env-local:/repo/b"] }),
+      keys,
+      true,
+    );
+    expect(favourited.favouriteProjectKeys).toEqual(["env-local:/repo/b", ...keys]);
+    expect(setProjectsFavourite(favourited, keys, true)).toBe(favourited);
+
+    const unfavourited = setProjectsFavourite(favourited, keys, false);
+    expect(unfavourited.favouriteProjectKeys).toEqual(["env-local:/repo/b"]);
+  });
+});
+
 describe("parsePersistedState", () => {
+  it("drops malformed and duplicate favourite keys, defaulting to none", () => {
+    expect(parsePersistedState({}).favouriteProjectKeys).toEqual([]);
+    expect(
+      parsePersistedState({
+        favouriteProjectKeys: ["a", "", "a", 3 as unknown as string, "b"],
+      }).favouriteProjectKeys,
+    ).toEqual(["a", "b"]);
+  });
+
   it("hydrates raw UI-owned state without server entities", () => {
     const parsed = parsePersistedState({
       sidebarExcludedEnvironmentIds: ["studio", "", " ", "offline-host", "studio"],
@@ -92,6 +119,7 @@ describe("parsePersistedState", () => {
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
       sidebarExcludedEnvironmentIds: ["studio", "offline-host"],
+      favouriteProjectKeys: [],
       pullRequestMergeMethod: "merge",
     });
   });
@@ -194,10 +222,24 @@ describe("uiStateStore persistence", () => {
       sidebarProjectScopeKeys: [],
       sidebarProjectScopeKey: null,
       sidebarExcludedEnvironmentIds: ["studio"],
+      favouriteProjectKeys: [],
       pullRequestMergeMethod: "merge",
     });
     expect(parsePersistedState(persisted)).toEqual({
       ...state,
     });
+  });
+
+  it("keeps favourite projects across reloads", () => {
+    persistState(makeUiState({ favouriteProjectKeys: ["env-local:/repo/a", "env-vps:/srv/a"] }));
+
+    const persisted = JSON.parse(
+      localStorageStub.getItem(PERSISTED_STATE_KEY) ?? "{}",
+    ) as PersistedUiState;
+
+    expect(parsePersistedState(persisted).favouriteProjectKeys).toEqual([
+      "env-local:/repo/a",
+      "env-vps:/srv/a",
+    ]);
   });
 });
