@@ -16,6 +16,7 @@ import {
   shouldCreateNewThreadInCurrentProject,
   resolveScopedNewThreadProjectRef,
   deleteSelectedThreadEntries,
+  filterThreadsToMachines,
   getFallbackThreadIdAfterDelete,
   isSidebarInboxTimeOrdered,
   pinOrderKeyBetween,
@@ -37,6 +38,7 @@ import {
 } from "./Sidebar.logic";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import {
   activeThreadSortKey,
   sortActiveThreadsByOrderKey,
@@ -352,6 +354,53 @@ describe("getFallbackThreadIdAfterDelete", () => {
     });
 
     expect(fallbackThreadId).toBe(ThreadId.make("thread-visible"));
+  });
+});
+
+describe("filterThreadsToMachines", () => {
+  it("intersects the machine filter with the project scope", () => {
+    const remoteEnvironmentId = EnvironmentId.make("environment-remote");
+    const projectId = ProjectId.make("project-shared");
+    const otherProjectId = ProjectId.make("project-other");
+    const threads = [
+      makeThread({ id: ThreadId.make("local-shared"), projectId }),
+      makeThread({ id: ThreadId.make("local-other"), projectId: otherProjectId }),
+      makeThread({
+        id: ThreadId.make("remote-shared"),
+        projectId,
+        environmentId: remoteEnvironmentId,
+      }),
+      makeThread({
+        id: ThreadId.make("local-archived"),
+        projectId,
+        archivedAt: "2026-03-09T10:00:00.000Z",
+      }),
+    ];
+    const ids = (list: readonly { id: string }[]) => list.map((thread) => thread.id);
+    const sharedProjectKeys = new Set([
+      `${localEnvironmentId}:${projectId}`,
+      `${remoteEnvironmentId}:${projectId}`,
+    ]);
+
+    expect(
+      ids(filterVisibleThreadListThreads(filterThreadsToMachines(threads, new Set([localEnvironmentId])))),
+    ).toEqual(["local-shared", "local-other"]);
+    expect(
+      ids(
+        filterVisibleThreadListThreads(
+          filterThreadsToMachines(threads, new Set([localEnvironmentId])),
+          { scopedProjectKeys: sharedProjectKeys },
+        ),
+      ),
+    ).toEqual(["local-shared"]);
+    expect(ids(
+        filterVisibleThreadListThreads(filterThreadsToMachines(threads, null), {
+          scopedProjectKeys: sharedProjectKeys,
+        }),
+      )).toEqual([
+      "local-shared",
+      "remote-shared",
+    ]);
   });
 });
 

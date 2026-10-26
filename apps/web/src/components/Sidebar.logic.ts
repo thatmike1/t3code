@@ -577,6 +577,15 @@ export async function deleteSelectedThreadEntries<
   return { deletedThreadKeys, firstFailure };
 }
 
+/** fork: the sidebar machine filter; null keeps every machine. */
+export function filterThreadsToMachines<T extends { readonly environmentId: EnvironmentId }>(
+  threads: readonly T[],
+  scopedEnvironmentIds: ReadonlySet<string> | null,
+): readonly T[] {
+  if (scopedEnvironmentIds === null) return threads;
+  return threads.filter((thread) => scopedEnvironmentIds.has(thread.environmentId));
+}
+
 export function buildBulkTitleRegenerationContextMenuItem(input: {
   supportedCount: number;
   actionableCount: number;
@@ -1021,7 +1030,7 @@ export function filterSidebarProjectScopeItems<TItem extends { readonly value: s
   );
 }
 
-interface SidebarProjectScopeMenuState {
+export interface SidebarProjectScopeMenuState {
   readonly open: boolean;
   readonly query: string;
 }
