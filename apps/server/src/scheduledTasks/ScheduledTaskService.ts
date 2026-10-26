@@ -72,9 +72,11 @@ import * as Scheduler from "../scheduling/Scheduler.ts";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { latestRootProviderFailure } from "@t3tools/shared/orchestrationV2ThreadError";
 import {
+  catchesUpToday,
   currentFixedTimeSlot,
   isMissedFixedTimeRun,
   isSameSchedule,
+  nextCatchUpRunAt,
   nextScheduledRunAt,
 } from "./Schedule.ts";
 import {
@@ -364,8 +366,11 @@ const UNSUCCESSFUL_RUN_ERRORS = {
 } as const;
 const localNow = DateTime.withCurrentZoneLocal(DateTime.nowInCurrentZone);
 
+// Every path that writes next_run_at goes through here (save, enable, run
+// completion, release, startup recovery), so a catch-up task's slot follows
+// one rule: its last attempt decides whether today's slot is used.
 function nextRunAt(
-  task: Pick<ScheduledTask, "enabled" | "schedule">,
+  task: Pick<ScheduledTask, "enabled" | "schedule" | "lastRunAt">,
   from: DateTime.DateTime,
   intervalDueAt?: string | null,
 ): string | null {
@@ -377,7 +382,10 @@ function nextRunAt(
       task.schedule.type === "interval" && intervalDueAt != null
         ? Option.getOrUndefined(DateTime.make(intervalDueAt))
         : undefined;
-    const next = nextScheduledRunAt(task.schedule, from, dueAt);
+    const lastRunAt = task.lastRunAt === null ? Option.none() : DateTime.make(task.lastRunAt);
+    const next = catchesUpToday(task.schedule)
+      ? nextCatchUpRunAt(task.schedule, from, Option.getOrNull(lastRunAt))
+      : nextScheduledRunAt(task.schedule, from, dueAt);
     return next !== null && Number.isFinite(DateTime.toEpochMillis(next)) ? iso(next) : null;
   } catch {
     return null;
@@ -412,9 +420,23 @@ function requireFutureOnce(
   now: DateTime.DateTime,
   taskId: ScheduledTaskId,
 ) {
-  return task.enabled && task.schedule.type === "once" && nextRunAt(task, now) === null
+  return task.enabled &&
+    task.schedule.type === "once" &&
+    nextRunAt({ ...task, lastRunAt: null }, now) === null
     ? taskError("The run time has passed. Pick a time in the future.", { taskId })
     : Effect.void;
+}
+
+// A catch-up task is due when the shared rule puts its next run at or before
+// now. A stale next_run_at from days ago then fires today's slot once instead
+// of skipping it, and a slot already used by an earlier run today does not fire.
+function isCatchUpDue(
+  task: Pick<ScheduledTask, "enabled" | "schedule" | "lastRunAt">,
+  now: DateTime.DateTime,
+): boolean {
+  if (!catchesUpToday(task.schedule)) return true;
+  const next = nextRunAt(task, now);
+  return next !== null && Date.parse(next) <= DateTime.toEpochMillis(now);
 }
 
 function errorMessage(error: unknown): string {
@@ -1389,7 +1411,8 @@ export const layer = Layer.effect(
             DateTime.toEpochMillis(parsedNextRunAt.value) > DateTime.toEpochMillis(startedAt) ||
             // The clock can step back after the poll picked a later slot for a missed one.
             (slot !== undefined &&
-              DateTime.toEpochMillis(slot) > DateTime.toEpochMillis(startedAt)))
+              DateTime.toEpochMillis(slot) > DateTime.toEpochMillis(startedAt)) ||
+            !isCatchUpDue(active, startedAt))
         ) {
           return { task: active, threadId: null, dispatchFailed: false };
         }
@@ -1770,6 +1793,7 @@ export const layer = Layer.effect(
           AND next_run_at IS ${task.nextRunAt}
           AND last_run_at IS ${task.lastRunAt}
           AND updated_at = ${task.updatedAt}
+          AND last_run_status <> 'running'
         RETURNING task_id
       `.pipe(
         Effect.mapError((cause) =>
@@ -1814,6 +1838,13 @@ export const layer = Layer.effect(
           due,
           ({ task, dueAt }) =>
             Effect.suspend(() => {
+              // fork: a catch-up task runs today's slot once whenever the server is back that day;
+              // it passes no slot, so the clock-step guard never refuses a deliberately late run.
+              if (catchesUpToday(task.schedule)) {
+                return isCatchUpDue(task, now)
+                  ? runTask(task, "scheduled")
+                  : rescheduleMissedRun(task, now);
+              }
               // A missed slot does not skip a later one the server is back in time for.
               const slot = isMissedFixedTimeRun(task.schedule, dueAt, now)
                 ? currentFixedTimeSlot(task.schedule, now)
@@ -1858,7 +1889,12 @@ export const layer = Layer.effect(
               const recoveryTime = Option.isSome(startedAt)
                 ? DateTime.max(DateTime.setZone(startedAt.value, now.zone), now)
                 : now;
-              const slot = task.enabled ? currentFixedTimeSlot(task.schedule, recoveryTime) : null;
+              // fork: any attempt today uses a catch-up task's slot, so neither recovery branch
+              // below re-sends it; the next run is tomorrow's.
+              const slot =
+                task.enabled && !catchesUpToday(task.schedule)
+                  ? currentFixedTimeSlot(task.schedule, recoveryTime)
+                  : null;
               const scheduledNext =
                 task.nextRunAt === null ? Option.none() : DateTime.make(task.nextRunAt);
               // A slot still on time that came after the interrupted run started was never sent,
@@ -2189,7 +2225,10 @@ export const layer = Layer.effect(
         updatedAt: iso(now),
         nextRunAt: scheduleUnchanged
           ? existingTask.nextRunAt
-          : nextRunAt({ enabled: input.enabled, schedule }, now),
+          : nextRunAt(
+              { enabled: input.enabled, schedule, lastRunAt: existingTask?.lastRunAt ?? null },
+              now,
+            ),
         lastRunAt: existingTask?.lastRunAt ?? null,
         lastRunStatus: existingTask?.lastRunStatus ?? "never",
         lastRunError: existingTask?.lastRunError ?? null,
@@ -2235,7 +2274,7 @@ export const layer = Layer.effect(
         now,
         input.id,
       );
-      const next = nextRunAt({ enabled: input.enabled, schedule: existing.schedule }, now);
+      const next = nextRunAt({ ...existing, enabled: input.enabled }, now);
       // RETURNING so a task deleted between the load and this UPDATE is a
       // visible not-found error, not a false success.
       const updated = yield* sql<{ task_id: string }>`
