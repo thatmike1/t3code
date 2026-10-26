@@ -4,6 +4,7 @@ import { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 import { normalizeProjectPathForComparison } from "@t3tools/client-runtime/state/projects";
+import type { HomeProjectPreference } from "./sidebarProjectPreferences";
 
 export const PERSISTED_STATE_KEY = "t3code:ui-state:v1";
 const TAB_PROJECT_SCOPE_KEY = "t3code:sidebar-project-scope:v1";
@@ -33,6 +34,7 @@ export interface PersistedUiState {
   sidebarProjectScopeKeys?: string[];
   sidebarExcludedEnvironmentIds?: string[];
   favouriteProjectKeys?: string[];
+  homeProject?: HomeProjectPreference | null;
   pullRequestMergeMethod?: string;
 }
 
@@ -44,6 +46,7 @@ export interface UiProjectState {
   // physical project keys (environment + normalized root), so a favourite
   // survives grouping changes and a machine going offline.
   favouriteProjectKeys: string[];
+  homeProject: HomeProjectPreference | null;
 }
 
 export interface UiThreadState {
@@ -67,6 +70,7 @@ const initialState: UiState = {
   sidebarProjectScopeKeys: [],
   sidebarExcludedEnvironmentIds: [],
   favouriteProjectKeys: [],
+  homeProject: null,
   threadLastVisitedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
@@ -123,6 +127,14 @@ function sanitizeTimestampRecord(value: unknown): Record<string, string> {
   );
 }
 
+function sanitizeHomeProject(value: unknown): HomeProjectPreference | null {
+  if (!value || typeof value !== "object") return null;
+  const { key, label } = value as Record<string, unknown>;
+  return typeof key === "string" && key.length > 0 && typeof label === "string"
+    ? { key, label }
+    : null;
+}
+
 export function parsePersistedState(parsed: PersistedUiState): UiState {
   const projectExpandedById =
     parsed.projectExpandedById === undefined
@@ -159,6 +171,7 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
       parsed.sidebarProjectScopeKeys ?? [parsed.sidebarProjectScopeKey],
     ),
     favouriteProjectKeys: sanitizeStringArray(parsed.favouriteProjectKeys),
+    homeProject: sanitizeHomeProject(parsed.homeProject),
     pullRequestMergeMethod: isPullRequestMergeMethod(parsed.pullRequestMergeMethod)
       ? parsed.pullRequestMergeMethod
       : initialState.pullRequestMergeMethod,
@@ -235,6 +248,7 @@ export function persistState(state: UiState): boolean {
             ? (state.sidebarProjectScopeKeys[0] ?? null)
             : null,
         favouriteProjectKeys: state.favouriteProjectKeys,
+        homeProject: state.homeProject,
         pullRequestMergeMethod: state.pullRequestMergeMethod,
       } satisfies PersistedUiState),
     );
@@ -339,6 +353,16 @@ export function setProjectsFavourite(
   return { ...state, favouriteProjectKeys };
 }
 
+function setHomeProject(state: UiState, homeProject: HomeProjectPreference | null): UiState {
+  if (
+    state.homeProject?.key === homeProject?.key &&
+    state.homeProject?.label === homeProject?.label
+  ) {
+    return state;
+  }
+  return { ...state, homeProject };
+}
+
 function setPullRequestMergeMethod(state: UiState, method: PullRequestMergeMethod): UiState {
   return state.pullRequestMergeMethod === method
     ? state
@@ -418,6 +442,7 @@ interface UiStateStore extends UiState {
   setDefaultAdvertisedEndpointKey: (key: string | null) => void;
   setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
   setProjectsFavourite: (projectKeys: readonly string[], favourite: boolean) => void;
+  setHomeProject: (homeProject: HomeProjectPreference | null) => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
   reorderProjects: (groups: readonly ProjectOrderGroup[], from: number, to: number) => void;
@@ -476,6 +501,7 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
     set((state) => setSidebarProjectScopeKeys(state, projectKeys)),
   setProjectsFavourite: (projectKeys, favourite) =>
     set((state) => setProjectsFavourite(state, projectKeys, favourite)),
+  setHomeProject: (homeProject) => set((state) => setHomeProject(state, homeProject)),
   setPullRequestMergeMethod: (method) => set((state) => setPullRequestMergeMethod(state, method)),
   setProjectExpanded: (projectIds, expanded) =>
     set((state) => setProjectExpanded(state, projectIds, expanded)),
@@ -497,6 +523,9 @@ useUiStateStore.subscribe((state, previous) => {
   }
   if (state.favouriteProjectKeys !== previous.favouriteProjectKeys) {
     pendingPreferences.favouriteProjectKeys = state.favouriteProjectKeys;
+  }
+  if (state.homeProject !== previous.homeProject) {
+    pendingPreferences.homeProject = state.homeProject;
   }
   if (state.sidebarProjectScopeKeys !== previous.sidebarProjectScopeKeys) {
     pendingPreferences.sidebarProjectScopeKeys = state.sidebarProjectScopeKeys;

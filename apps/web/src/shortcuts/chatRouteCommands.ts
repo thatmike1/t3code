@@ -20,6 +20,7 @@ import {
   readLastUsedProjectKey,
   resolveDefaultProjectRef,
 } from "../hooks/useHandleNewThread";
+import { startHomeThreadNow } from "../hooks/useHomeProject";
 import { createScratchProjectActions } from "../hooks/useScratchProject";
 import { getClientSettings } from "../hooks/useSettings";
 import { startNewThreadFromContext } from "../lib/chatThreadActions";
@@ -149,6 +150,10 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
   return registerCommands(
     {
       "chat.newLocal": startNewLocal,
+      "chat.newHome": (event) => {
+        claim(event);
+        void startHomeThreadNow(handleNewThread);
+      },
       "chat.newWithoutProject": (event) => {
         const { activeThread, activeDraftThread } = readThreadContext();
         const environmentId = scratch.scratchEnvironmentId(
