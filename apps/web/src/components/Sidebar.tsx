@@ -1474,6 +1474,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         homeKey: homeProject?.key ?? null,
         primaryEnvironmentId,
       });
+      // the picker stays open behind the menu, so a pin or home change
+      // lands in place; only Project settings closes it.
+      projectScopeContextMenuOpenRef.current = true;
       const clicked = await settlePromise(() =>
         api.contextMenu.show<string>(
           [
@@ -1495,6 +1498,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           { x: event.clientX, y: event.clientY },
         ),
       );
+      projectScopeContextMenuOpenRef.current = false;
+      suppressNextScopeChangeRef.current = false;
       if (clicked._tag === "Failure" || clicked.value === null) return;
       if (clicked.value === CLEAR_HOME_PROJECT_ITEM_ID) {
         setHomeProject(null);
