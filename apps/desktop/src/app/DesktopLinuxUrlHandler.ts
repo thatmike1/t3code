@@ -401,9 +401,11 @@ export const make = Effect.gen(function* () {
   // a launcher with a themed Icon= name (often read-only, so the entry above cannot be
   // rewritten) shows whatever hicolor/<size>/apps/<name>.png holds. Replace only icons
   // that are already installed under the names this app answers to.
+
+  // the AppImage's StartupWMClass, set in scripts/build-desktop-artifact.ts.
   const themedIconNames = [
     environment.linuxDesktopEntryName.replace(/\.desktop$/, ""),
-    environment.linuxWmClass,
+    environment.isDevelopment ? "t3code-dev" : "t3code",
   ];
 
   const syncThemedIcons = Effect.fn("desktop.linuxUrlHandler.syncThemedIcons")(
