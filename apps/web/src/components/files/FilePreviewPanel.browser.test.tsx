@@ -180,6 +180,7 @@ vi.mock(import("./projectFilesQueryState"), async (original) => ({
       readError: state.readError,
       isNotFile: false,
       isFile: true,
+      isMissingHostFile: false,
       refresh: state.fileRefresh,
     };
   },
