@@ -46,7 +46,7 @@ function createShortcutModifierStore(ignoreEditable: boolean) {
     state = next;
     for (const listener of listeners) listener();
   };
-  // Dictation tools can omit Meta keyup after synthetic paste, leaving jump hints stuck.
+  // Dictation tools or a native shortcut can omit Meta keyup, leaving jump hints stuck.
   const onResetEvent = () => {
     heldModifierCodes.clear();
     updateState(EMPTY_SHORTCUT_MODIFIER_STATE);
@@ -84,6 +84,9 @@ function createShortcutModifierStore(ignoreEditable: boolean) {
     }
     updateState(next);
   };
+  const onVisibilityChange = () => {
+    if (document.visibilityState === "hidden") onResetEvent();
+  };
   const onFocus = (event: FocusEvent) => {
     if (ignoreEditable && isEditableFocused(event.target)) onResetEvent();
   };
@@ -93,6 +96,7 @@ function createShortcutModifierStore(ignoreEditable: boolean) {
     window.addEventListener("keyup", onKeyboardEvent, true);
     window.addEventListener("paste", onResetEvent, true);
     window.addEventListener("blur", onResetEvent);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       window.removeEventListener("focusin", onFocus);
       window.removeEventListener("keydown", onKeyboardEvent, true);
@@ -101,6 +105,7 @@ function createShortcutModifierStore(ignoreEditable: boolean) {
       window.removeEventListener("blur", onResetEvent);
       stopTrackingPointer();
       heldModifierCodes.clear();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       state = EMPTY_SHORTCUT_MODIFIER_STATE;
     };
   };
@@ -135,6 +140,7 @@ export function normalizeModifierKey(key: string): keyof ShortcutModifierState |
     case "OS":
     case "Command":
       return "metaKey";
+    case "Ctrl":
     case "Control":
       return "ctrlKey";
     case "Alt":
