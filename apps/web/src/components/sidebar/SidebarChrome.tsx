@@ -43,6 +43,7 @@ import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUp
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { SidebarUsageMeter } from "./SidebarUsageMeter";
 import { SidebarWidgets } from "./SidebarWidgets";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
@@ -312,6 +313,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           />
         </>
       )}
+      <SidebarUsageMeter />
       <SidebarWidgets />
       <SidebarThreadUndoNotice />
       <SidebarUpdatePill />
