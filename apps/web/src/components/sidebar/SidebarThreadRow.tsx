@@ -724,6 +724,8 @@ type SidebarThreadRowProps = {
   timestampFormat: TimestampFormat;
   onThreadClick: (event: ReactMouseEvent, threadRef: ScopedThreadRef) => void;
   onThreadActivate: (threadRef: ScopedThreadRef) => void;
+  /** Enter or Space on the row itself; same as a plain click, so it may toggle back */
+  onThreadRowActivate?: (threadRef: ScopedThreadRef) => void;
   onStartRename: (threadRef: ScopedThreadRef, title: string) => void;
   onRenameTitleChange: (title: string) => void;
   onCommitRename: (threadRef: ScopedThreadRef, title: string) => void;
@@ -831,6 +833,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     onSnooze,
     onStartRename,
     onThreadActivate,
+    onThreadRowActivate,
     onThreadClick,
     onUnsettle,
     onUnsnooze,
@@ -1079,7 +1082,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     }
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
-    onThreadActivate(threadRef);
+    (onThreadRowActivate ?? onThreadActivate)(threadRef);
   };
   const handleDoubleClick = (event: ReactMouseEvent) => {
     if (
