@@ -2,6 +2,7 @@ import { formatModelSlugName } from "@t3tools/shared/model";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
+import { SidebarForkOrigin } from "./SidebarForkOrigin";
 import { SidebarTabTintMarker } from "./SidebarTabTintMarker";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
@@ -114,6 +115,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-status";
 import {
   animateSidebarLayoutChanges,
+  getSidebarForkParentThreadId,
   resolveSidebarRowAccessibility,
   type SidebarDropVerb,
   type SidebarSection,
@@ -1443,6 +1445,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       ) : null}
     </span>
   );
+  // only user forks get the marker; subagent children never reach the list.
+  const forkParentThreadId = getSidebarForkParentThreadId(thread);
+  const forkOrigin =
+    forkParentThreadId !== null && !isRenaming ? (
+      <SidebarForkOrigin
+        environmentId={thread.environmentId}
+        parentThreadId={forkParentThreadId}
+        onOpenParent={onThreadActivate}
+      />
+    ) : null;
 
   const prBadgeShape = useSharedThreadPullRequestBadge(
     thread.environmentId,
@@ -1737,6 +1749,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "title":
         return (
           <>
+            {forkOrigin}
             {title}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
@@ -2014,6 +2027,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             {outline && shows("projectIcon") ? projectFavicon : null}
             {draftIndicator}
+            {forkOrigin}
             {title}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
