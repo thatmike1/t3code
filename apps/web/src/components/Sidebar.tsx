@@ -291,6 +291,13 @@ import { useComposerHandleContext } from "../composerHandleContext";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 import {
+  getRecentEntries,
+  previousTargetForActiveRowClick,
+  type SwitchTarget,
+  switchTargetKey,
+  threadTarget,
+} from "../thread-switcher.logic";
+import {
   SidebarSearchResultRow,
   SortableThreadRow,
   type SidebarProviderEntry,
@@ -1943,6 +1950,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     // macOS keeps counting quick clicks across rows, so only the open row's trailing click is a double-click.
     if (routeThreadKey === threadKey) {
       if (isTrailingDoubleClick(event.detail)) return;
+      if (returnToPreviousTarget(threadRef)) return;
       // Staying on the same route skips the usual thread-entry focus effect.
       if (event.detail === 1 && !isMobile && !window.matchMedia("(pointer: coarse)").matches) {
         const { terminalOpen } = selectThreadTerminalUiState(
@@ -1973,6 +1981,49 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     };
     doc.addEventListener("keydown", onNextKey, true);
     doc.addEventListener("pointerdown", disarm, true);
+  };
+
+  // a plain click (or Enter) on the open thread's row goes back to the view
+  // before it, like clicking the active tab in Sidebery; clicking again returns.
+  const activateThreadRow = (threadRef: ScopedThreadRef) => {
+    if (readRouteThreadKey(router) !== scopedThreadKey(threadRef)) {
+      navigateToThread(threadRef);
+      return;
+    }
+    returnToPreviousTarget(threadRef);
+  };
+
+  const returnToPreviousTarget = (threadRef: ScopedThreadRef): boolean => {
+    const liveThreadKeys = new Set(
+      threads
+        .filter((thread) => thread.archivedAt === null && thread.deletedAt === null)
+        .map((thread) => scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))),
+    );
+    const resolveOpenable = (target: SwitchTarget): SwitchTarget | null => {
+      if (target.kind === "thread") {
+        return liveThreadKeys.has(scopedThreadKey(target.ref)) ? target : null;
+      }
+      const session = useComposerDraftStore.getState().getDraftSession(target.draftId);
+      if (session === null) return null;
+      if (session.promotedTo) {
+        return liveThreadKeys.has(scopedThreadKey(session.promotedTo))
+          ? threadTarget(session.promotedTo)
+          : null;
+      }
+      return target;
+    };
+    const previous = previousTargetForActiveRowClick(
+      getRecentEntries(),
+      switchTargetKey(threadTarget(threadRef)),
+      resolveOpenable,
+    );
+    if (previous === null) return false;
+    if (previous.kind === "thread") {
+      void navigateToThread(previous.ref);
+    } else {
+      navigateToDraft(previous.draftId);
+    }
+    return true;
   };
   const handleThreadClickStable = useStableCallback(handleThreadClick);
 
@@ -4279,6 +4330,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           timestampFormat={timestampFormat}
                           onThreadClick={handleThreadClickStable}
                           onThreadActivate={navigateToThread}
+                          onThreadRowActivate={activateThreadRow}
                           onStartRename={startThreadRename}
                           onRenameTitleChange={setRenamingTitle}
                           onCommitRename={commitThreadRename}
