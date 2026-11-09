@@ -1,6 +1,7 @@
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
+import { SidebarForkOrigin } from "./SidebarForkOrigin";
 import { SidebarTabTintMarker } from "./SidebarTabTintMarker";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
@@ -107,6 +108,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-status";
 import {
   animateSidebarLayoutChanges,
+  getSidebarForkParentThreadId,
   resolveSidebarRowAccessibility,
   type SidebarDropVerb,
   resolveThreadLastVisitedAt,
@@ -1276,6 +1278,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       ) : null}
     </span>
   );
+  // only user forks get the marker; subagent children never reach the list.
+  const forkParentThreadId = getSidebarForkParentThreadId(thread);
+  const forkOrigin =
+    forkParentThreadId !== null && !isRenaming ? (
+      <SidebarForkOrigin
+        environmentId={thread.environmentId}
+        parentThreadId={forkParentThreadId}
+        onOpenParent={onThreadActivate}
+      />
+    ) : null;
 
   const prBadgeShape = useSharedThreadPullRequestBadge(
     thread.environmentId,
@@ -1631,6 +1643,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "title":
         return (
           <>
+            {forkOrigin}
             {title}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
@@ -1810,6 +1823,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </span>
             )}
             {draftIndicator}
+            {forkOrigin}
             {title}
             {multiline ? titleLineItems : null}
             {pinIndicator}
