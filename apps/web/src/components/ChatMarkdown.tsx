@@ -106,6 +106,7 @@ import {
   remarkBeadAutolinks,
   shortBeadIdCandidate,
 } from "../markdown-bead-links";
+import { remarkPathAutolinks } from "../markdown-path-links";
 import { useBeadBoardIds } from "../lib/beadBoardIds";
 import { BeadChip } from "./chat/BeadChip";
 import {
@@ -1750,14 +1751,30 @@ const CHAT_MARKDOWN_COMPONENTS = {
     // Prose is linked by its shape alone. On a host that cannot open drive paths, `C:\x` names a
     // file on another machine, so it stays text instead of a chip that opens nothing.
     if (windowsDrivePaths === false && "data-bare-drive-path" in props) return children;
+    const pathLink = String((props as Record<string, unknown>)["data-path-link"] ?? "");
+    if (pathLink.length > 0) {
+      const pathLinkMeta = resolveInlineCodeFileLinkMeta(
+        pathLink,
+        cwd,
+        imageBaseDir ?? cwd,
+        homeDirectory,
+      );
+      return pathLinkMeta ? (
+        fileLinkChip(pathLinkMeta, pathLink, inlineCodeFilePathCandidate(pathLink) ?? pathLink)
+      ) : (
+        <>{children}</>
+      );
+    }
     const beadId = String((props as Record<string, unknown>)["data-bead-id"] ?? "");
     if (beadId.length > 0) {
       const boardHref = beadBoardHref(beadId, beadBoards);
+      const beadLabel = String((props as Record<string, unknown>)["data-bead-label"] ?? beadId);
       return boardHref ? (
         <BeadChip
           id={beadId}
           href={boardHref}
-          copyText={beadId}
+          copyText={beadLabel}
+          label={beadLabel}
           openInPreview={
             canOperatePreview && threadRef && isPreviewAvailableFor(threadRef.environmentId)
               ? openBeadBoardInPreview
