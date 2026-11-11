@@ -464,7 +464,7 @@ export const VoiceTranscriptionDestination = Schema.Union([
 export type VoiceTranscriptionDestination = typeof VoiceTranscriptionDestination.Type;
 /** fork: per-project beadside boards, and the pre-slot shortcut targets read once by the slot migration. */
 export const QuickModelTargets = Schema.Record(Schema.String, Schema.String);
-/** fork: the model each numbered shortcut slot picks, keyed by slot command; absent until migrated. */
+/** fork: the model each numbered shortcut slot picks, keyed by slot command. */
 export const ModelShortcutSlots = Schema.Record(
   Schema.String,
   Schema.Struct({ driver: Schema.String, model: Schema.String }),
@@ -511,6 +511,8 @@ const SavedTelemetryTier = Schema.Unknown.pipe(
 export const ClientSettingsSchema = Schema.Struct({
   quickModelTargets: QuickModelTargets.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   modelShortcutSlots: Schema.optionalKey(ModelShortcutSlots),
+  // fork: set once the pre-slot shortcuts moved into slots, so a slot cleared later stays empty
+  modelShortcutSlotsMigrated: Schema.optionalKey(Schema.Boolean),
   beadBoards: BeadBoards.pipe(Schema.withDecodingDefault(Effect.succeed(DEFAULT_BEAD_BOARDS))),
   notificationMode: NotificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("off" as const)),
@@ -791,6 +793,7 @@ export type ClientSettingsPatch = Partial<ClientSettings>;
 export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
   ...Schema.decodeSync(ClientSettingsSchema)({}),
   modelShortcutSlots: {},
+  modelShortcutSlotsMigrated: true,
 };
 
 const UsageModelTokenPrice = Schema.Number.check(
