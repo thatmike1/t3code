@@ -1281,6 +1281,7 @@ export type SidebarTopStatusKind =
   | "failed"
   | "limited"
   | "input"
+  | "preparing"
   | "request"
   | "waiting"
   | "woke"
