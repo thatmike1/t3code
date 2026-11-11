@@ -228,6 +228,7 @@ function RootRouteBranch() {
       {isElectron ? <DesktopHostRequestNotice /> : null}
       <AddProjectToMachineDialogHost />
       <UseInAnotherAppDialogHost />
+      <ThreadSwitcher />
       {import.meta.env.DEV && primaryEnvironmentAuthenticated ? <DevReplayHost /> : null}
     </>
   );
