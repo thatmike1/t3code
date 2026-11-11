@@ -102,6 +102,8 @@ import {
   whenNodeRemoveLabel,
 } from "./KeybindingsSettings.logic";
 import { SettingsGroup } from "./SettingsGroup";
+import { ForkModelSlotPicker } from "./fork-model-slots";
+import { isModelShortcutSlotCommand } from "../../quick-model-shortcuts";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import { keybindingSearchAnchorId, useSearchableSetting } from "./settingsSearch";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -1137,6 +1139,9 @@ const KeybindingSettingsRow = memo(function KeybindingSettingsRow(props: Keybind
       control={
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           <KeybindingConflictWarning labels={editor.conflictLabels} />
+          {isModelShortcutSlotCommand(row.command) ? (
+            <ForkModelSlotPicker command={row.command} />
+          ) : null}
           <KeybindingHoverRowMenu
             row={row}
             isSaving={isSaving}
