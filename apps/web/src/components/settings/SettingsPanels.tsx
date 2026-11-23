@@ -564,11 +564,12 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.sidebarProjectSortOrder !== DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder
       ? [gt`Project order`]
       : []),
-    ...(settings.sidebarWorkingShelfEnabled !== DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled ||
-      settings.sidebarWorkingShelfReturn !== DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfReturn ||
-      settings.sidebarWorkingShelfScope !== DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfScope ||
-      settings.sidebarWorkingShelfEnvironmentIds.length > 0 ||
-      Object.keys(settings.sidebarWorkingShelfThreadOverrides).length > 0
+    ...(settings.sidebarWorkingShelfEnabled !==
+      DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled ||
+    settings.sidebarWorkingShelfReturn !== DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfReturn ||
+    settings.sidebarWorkingShelfScope !== DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfScope ||
+    settings.sidebarWorkingShelfEnvironmentIds.length > 0 ||
+    Object.keys(settings.sidebarWorkingShelfThreadOverrides).length > 0
       ? [gt`Working section`]
       : []),
     ...(settings.sidebarAutoSettleAfterDays !== DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays
