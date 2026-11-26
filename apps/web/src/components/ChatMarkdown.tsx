@@ -103,13 +103,7 @@ import { Link } from "@tanstack/react-router";
 import { AssistantCitationEmbed } from "./chat/AssistantCitationChip";
 import { MarkdownThreadLink, threadLinkOrigins } from "./chat/MarkdownThreadLink";
 import { artifactTemplateFromHastProperties } from "@t3tools/shared/codexArtifactTemplates";
-import {
-  beadBoardHref,
-  beadIdCandidate,
-  knownFullBeadId,
-  rehypeBeadAutolinks,
-  shortBeadIdCandidate,
-} from "../markdown-bead-links";
+import { beadBoardHref, inlineCodeBeadId, rehypeBeadAutolinks } from "../markdown-bead-links";
 import { rehypePathAutolinks } from "../markdown-path-links";
 import { useBeadBoardIds } from "../lib/beadBoardIds";
 import { BeadChip } from "./chat/BeadChip";
@@ -1030,6 +1024,8 @@ function useChatMarkdownState(
   // Subscribe so hydrated settings apply before the anchor synchronously decides whether to intercept _blank.
   const linkTargetPreference = useClientSettings((settings) => settings.browserLinkTarget);
   const mathEnabled = useClientSettings((settings) => settings.mathRenderingEnabled);
+  const beadBoards = useClientSettings((settings) => settings.beadBoards);
+  const knownBeadIds = useBeadBoardIds(beadBoards);
   // Keyed by the file links found, not the text, so streamed text that adds none keeps the
   // renderer context, and every block reading it, unchanged.
   // A template literal marks the key as a string, so the compiler memoizes the maps on its value.
@@ -1434,6 +1430,8 @@ function useChatMarkdownState(
     openDeferredMarkdownLink,
     openExternalLink,
     openBeadBoardInPreview,
+    beadBoards,
+    knownBeadIds,
     openExternalLinkInPreview,
     openMarkdownMedia,
     projectId,
@@ -1519,10 +1517,7 @@ function MarkdownCode({
   const knownBeadIds = useBeadBoardIds(beadBoards);
   if (!sourceControlContent && node?.properties?.dataInlineCode != null) {
     const codeText = nodeToPlainText(children);
-    const fullBeadId = beadIdCandidate(codeText, beadBoards);
-    const beadId = fullBeadId
-      ? knownFullBeadId(fullBeadId, beadBoards, knownBeadIds)
-      : shortBeadIdCandidate(codeText, knownBeadIds);
+    const beadId = inlineCodeBeadId(codeText, beadBoards, knownBeadIds);
     const boardHref = beadId ? beadBoardHref(beadId, beadBoards) : null;
     if (beadId && boardHref) {
       return (
@@ -2614,6 +2609,8 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
     onTaskListChange,
     skills,
     sourceControlContent,
+    beadBoards,
+    knownBeadIds,
   } = state;
   const options: MarkdownIslandOptions = {
     components: CHAT_MARKDOWN_COMPONENTS,
@@ -2644,6 +2641,7 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
         case "code": {
           if (sourceControlContent || node.properties.dataInlineCode == null) return false;
           const codeText = hastPlainTextDeep(node);
+          if (inlineCodeBeadId(codeText, beadBoards, knownBeadIds) !== null) return true;
           return (
             (inlineCodeFileLinkMetaByText.get(codeText.trim()) ??
               resolveInlineCodeFileLinkMeta(codeText, cwd, imageBaseDir ?? cwd, homeDirectory)) !=
@@ -2811,8 +2809,11 @@ function ChatMarkdown({
           streamingBlocks.tail.includes("★ Insight")
         : text.includes("★ Insight")),
   });
-  const beadBoards = useClientSettings((settings) => settings.beadBoards);
-  const forkMarkdown = withForkAutolinks(markdown, beadBoards, useBeadBoardIds(beadBoards));
+  const forkMarkdown = withForkAutolinks(
+    markdown,
+    componentState.beadBoards,
+    componentState.knownBeadIds,
+  );
   const sources = tree ? (
     <ChatMarkdownTextContext value={text}>
       {renderHastWithIslands(tree, markdownIslandOptions(componentState))}
