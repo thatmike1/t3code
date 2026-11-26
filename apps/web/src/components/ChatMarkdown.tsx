@@ -107,10 +107,10 @@ import {
   beadBoardHref,
   beadIdCandidate,
   knownFullBeadId,
-  remarkBeadAutolinks,
+  rehypeBeadAutolinks,
   shortBeadIdCandidate,
 } from "../markdown-bead-links";
-import { remarkPathAutolinks } from "../markdown-path-links";
+import { rehypePathAutolinks } from "../markdown-path-links";
 import { useBeadBoardIds } from "../lib/beadBoardIds";
 import { BeadChip } from "./chat/BeadChip";
 import {
@@ -2524,6 +2524,42 @@ function parseOptions(
   return options;
 }
 
+// fork: path then bead-id autolinks run on Words' hast right after upstream's own links; paths go
+// first so a bead id never links inside one. One options object per (options, boards, known ids),
+// so messages keep sharing a renderer and its parse cache until either changes; the id store keeps
+// its Set while the ids are unchanged
+const NO_KNOWN_BEAD_IDS: ReadonlySet<string> = new Set();
+const forkAutolinkOptions = new WeakMap<
+  MarkdownParseOptions,
+  WeakMap<object, WeakMap<ReadonlySet<string>, MarkdownParseOptions>>
+>();
+function withForkAutolinks(
+  markdown: MarkdownParseOptions,
+  boards: Parameters<typeof rehypeBeadAutolinks>[0],
+  knownBeadIds: ReadonlySet<string>,
+): MarkdownParseOptions {
+  if (boards === undefined) return markdown;
+  const known = knownBeadIds.size === 0 ? NO_KNOWN_BEAD_IDS : knownBeadIds;
+  let byBoards = forkAutolinkOptions.get(markdown);
+  if (!byBoards) forkAutolinkOptions.set(markdown, (byBoards = new WeakMap()));
+  let byKnown = byBoards.get(boards);
+  if (!byKnown) byBoards.set(boards, (byKnown = new WeakMap()));
+  let options = byKnown.get(known);
+  if (!options) {
+    const linkPaths = rehypePathAutolinks();
+    const linkBeads = rehypeBeadAutolinks(boards, known);
+    options = {
+      ...markdown,
+      forkAutolinks: (tree) => {
+        linkPaths(tree);
+        linkBeads(tree);
+      },
+    };
+    byKnown.set(known, options);
+  }
+  return options;
+}
+
 const markdownRenderers = new WeakMap<
   MarkdownParseOptions,
   ReturnType<typeof createMarkdownRenderer>
@@ -2775,6 +2811,8 @@ function ChatMarkdown({
           streamingBlocks.tail.includes("★ Insight")
         : text.includes("★ Insight")),
   });
+  const beadBoards = useClientSettings((settings) => settings.beadBoards);
+  const forkMarkdown = withForkAutolinks(markdown, beadBoards, useBeadBoardIds(beadBoards));
   const sources = tree ? (
     <ChatMarkdownTextContext value={text}>
       {renderHastWithIslands(tree, markdownIslandOptions(componentState))}
@@ -2785,18 +2823,18 @@ function ChatMarkdown({
         key={0}
         text={text}
         offset={0}
-        markdown={markdown}
+        markdown={forkMarkdown}
         cache={!props.isStreaming}
       />,
     ]
   ) : (
     [
-      ...getFinishedMarkdownElements(streamingBlocks.finished, markdown),
+      ...getFinishedMarkdownElements(streamingBlocks.finished, forkMarkdown),
       <MarkdownSource
         key={streamingBlocks.finished.length}
         text={streamingBlocks.tail}
         offset={streamingBlocks.finishedLength}
-        markdown={markdown}
+        markdown={forkMarkdown}
         // Every block before the last is finished, so its parse can be reused.
         cache={!props.isStreaming}
       />,

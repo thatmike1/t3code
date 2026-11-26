@@ -90,6 +90,8 @@ export interface WordsHastOptions {
   /** Find is open: formulas carry the text the server searches, which costs a second parse. */
   readonly mathSearch?: boolean;
   readonly extensions: MarkdownExtensions;
+  /** fork: the web client's path and bead-id autolinks, run on the tree before sanitizing. */
+  readonly forkAutolinks?: ((tree: Root) => void) | undefined;
 }
 
 const CODEX_DIRECTIVES = ["codex-file-citation", "codex-followup", "artifact-template"];
@@ -2017,6 +2019,7 @@ function walks(
 function chatHast(tree: Root, walk: Walk): Root {
   transform(tree, walk, false, false);
   if (walk.mathEntries.length > 0) populateMathSearchText(walk);
+  options.forkAutolinks?.(tree);
   preserveImageSourceMeta(tree as never);
   normalizeLocalFileLinks(tree as never);
   return sanitizeChatHast(tree);
