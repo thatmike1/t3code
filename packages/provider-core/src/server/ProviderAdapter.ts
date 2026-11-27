@@ -991,6 +991,14 @@ export interface ProviderAdapterSessionRuntime {
     readonly providerThread: OrchestrationV2ProviderThread;
     readonly modelSelection: ModelSelection;
   }) => Effect.Effect<void, ProviderAdapterError>;
+  /**
+   * Asks the running session a side question that sees the whole conversation but adds nothing to
+   * it (Claude Code's /btw). Succeeds with null when no process is running for the thread.
+   */
+  readonly askSideQuestion?: (input: {
+    readonly providerThread: OrchestrationV2ProviderThread;
+    readonly question: string;
+  }) => Effect.Effect<string | null, ProviderAdapterError>;
   /** Renames the provider's native session while its process is running; otherwise the next turn does. */
   readonly applyThreadTitle?: (input: {
     readonly providerThread: OrchestrationV2ProviderThread;
@@ -1114,5 +1122,17 @@ export class ProviderAdapter extends Context.Service<
     readonly openSession: (
       input: ProviderAdapterOpenSessionInput,
     ) => Effect.Effect<ProviderAdapterSessionRuntime, ProviderAdapterError, Scope.Scope>;
+    /**
+     * The same side question for a thread whose session was released: a short-lived, unsaved fork
+     * of the thread's native conversation answers it and is closed again.
+     */
+    readonly askDetachedSideQuestion?: (input: {
+      readonly threadId: ThreadId;
+      readonly providerSessionId: ProviderSessionId;
+      readonly providerThread: OrchestrationV2ProviderThread;
+      readonly modelSelection: ModelSelection;
+      readonly runtimePolicy: ProviderAdapterRuntimePolicy;
+      readonly question: string;
+    }) => Effect.Effect<string, ProviderAdapterError>;
   }
 >()("@t3tools/provider-core/server/ProviderAdapter") {}

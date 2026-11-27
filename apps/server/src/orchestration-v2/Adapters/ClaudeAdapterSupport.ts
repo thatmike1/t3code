@@ -245,6 +245,10 @@ export interface ClaudeAgentSdkQuerySession {
   readonly exited?: Effect.Effect<void>;
   /** User MCP servers left out after Claude never finished registering them. */
   readonly unavailableMcpServers?: ReadonlyArray<string>;
+  /** Claude Code's /btw: answers from the session's context and cache, adds nothing to it. */
+  readonly askSideQuestion?: (
+    question: string,
+  ) => Effect.Effect<string | null, ClaudeAgentSdkQueryRunnerError>;
 }
 
 export class ClaudeAgentSdkQueryRunnerError extends Schema.TaggedError<ClaudeAgentSdkQueryRunnerError>()(

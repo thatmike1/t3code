@@ -872,6 +872,13 @@ function isClaudeAgentSdkQueryToolList(
   return Array.isArray(tools);
 }
 
+/** The SDK ships the side question on Query without typing it. */
+interface ClaudeSideQuestionQuery {
+  readonly askSideQuestion?: (
+    question: string,
+  ) => Promise<{ readonly response: string; readonly synthetic?: boolean } | null>;
+}
+
 type ClaudeQueryStreamExit = Exit.Exit<void, ClaudeAgentSdkQueryRunnerError>;
 
 export class ClaudeCodeRootRefusalError extends Schema.TaggedError<ClaudeCodeRootRefusalError>()(
@@ -2220,6 +2227,19 @@ export const makeClaudeQueryRunner = (
               }),
             ),
           ),
+        askSideQuestion: (question) =>
+          Effect.tryPromise({
+            try: async () => {
+              const ask = (queryRuntime as unknown as ClaudeSideQuestionQuery).askSideQuestion;
+              if (typeof ask !== "function") {
+                throw new Error("This Claude Code version cannot answer side questions.");
+              }
+              await queryRuntime.initializationResult();
+              const reply = await ask.call(queryRuntime, question);
+              return reply === null || reply.synthetic === true ? null : reply.response;
+            },
+            catch: (cause) => queryRunnerError(cause, "askSideQuestion"),
+          }),
         mcpServerStatus: Effect.tryPromise({
           try: () => queryRuntime.mcpServerStatus(),
           catch: (cause) => queryRunnerError(cause, "mcpServerStatus"),
@@ -6793,9 +6813,116 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
     { readonly providerTurnId: string; readonly skills: ReadonlyMap<string, ClaudeSkillTarget> }
   >();
 
+  // A released thread has no process to ask, so an unsaved fork of its conversation answers. It is
+  // opened with the options a turn would use, so the fork's prompt prefix can match the cache.
+  const askDetachedSideQuestion = Effect.fn("ClaudeAdapter.askDetachedSideQuestion")(
+    function* (input: {
+      readonly threadId: ThreadId;
+      readonly providerSessionId: OrchestrationV2ProviderSession["id"];
+      readonly providerThread: OrchestrationV2ProviderThread;
+      readonly modelSelection: ModelSelection;
+      readonly runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy;
+      readonly question: string;
+    }) {
+      const failed = (detail: string) => (cause: unknown) =>
+        new ProviderAdapter.ProviderAdapterProtocolError({
+          driver: CLAUDE_PROVIDER,
+          detail,
+          cause,
+        });
+      const nativeThreadId = input.providerThread.nativeThreadRef?.nativeId;
+      if (nativeThreadId === undefined || nativeThreadId === null) {
+        return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+          driver: CLAUDE_PROVIDER,
+          detail: "This thread has no Claude conversation yet",
+        });
+      }
+      const cwd = input.runtimePolicy.cwd;
+      const launchArgSettings = yield* readClaudeLaunchArgSettings({
+        settings: adapterOptions.settings,
+        cwd,
+        fileSystem,
+        path,
+      }).pipe(Effect.mapError(failed("Claude's launch settings could not be read")));
+      const catalog = yield* routeModelCatalog(modelCatalog, cwd, launchArgSettings);
+      const [appendSystemPromptFileText, toolSearchOverride] = yield* Effect.all(
+        [
+          readClaudeAppendSystemPromptFile({
+            settings: adapterOptions.settings,
+            cwd,
+            fileSystem,
+            path,
+          }),
+          resolveToolSearchOverride(cwd, launchArgSettings),
+        ],
+        { concurrency: "unbounded" },
+      ).pipe(Effect.mapError(failed("Claude's launch settings could not be read")));
+      const queryPolicy = claudeRuntimeQueryPolicyForRuntimePolicy(input.runtimePolicy);
+      const mcpOverrides = claudeMcpQueryOverrides({
+        mcpSession: yield* mcpSessions.read(input.threadId),
+        readOnlySandbox:
+          sandboxPolicyKindForClaudeRuntimePolicy(input.runtimePolicy) === "readOnly",
+        ...(queryPolicy.allowedTools === undefined
+          ? {}
+          : { allowedTools: queryPolicy.allowedTools }),
+      });
+      const options: ClaudeAgentSdkQueryOptions = {
+        ...makeClaudeQueryOptions({
+          modelSelection: input.modelSelection,
+          modelCatalog: catalog,
+          nativeThreadId,
+          resume: true,
+          cwd,
+          ...(input.runtimePolicy.workspace === undefined
+            ? {}
+            : { workspace: input.runtimePolicy.workspace }),
+          attachmentsDir,
+          settings: adapterOptions.settings,
+          ...(launchArgSettings === undefined
+            ? {}
+            : { sdkSettings: claudeSdkLaunchArgSettings(launchArgSettings) }),
+          environment: adapterOptions.environment,
+          tools: queryPolicy.tools ?? CLAUDE_CODE_PRESET_TOOLS,
+          ...(mcpOverrides.allowedTools === undefined
+            ? {}
+            : { allowedTools: mcpOverrides.allowedTools }),
+          ...(mcpOverrides.mcpServers === undefined ? {} : { mcpServers: mcpOverrides.mcpServers }),
+          permissionMode: "default",
+          ...(appendSystemPromptFileText === undefined ? {} : { appendSystemPromptFileText }),
+          ...(toolSearchOverride === undefined ? {} : { toolSearchOverride }),
+        }),
+        forkSession: true,
+        persistSession: false,
+        promptSuggestions: false,
+      };
+      const session = yield* queryRunner
+        .open({ threadId: input.threadId, providerSessionId: input.providerSessionId, options })
+        .pipe(Effect.mapError(failed("Claude could not open a copy of this conversation")));
+      return yield* Effect.gen(function* () {
+        if (session.askSideQuestion === undefined) {
+          return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+            driver: CLAUDE_PROVIDER,
+            detail: "This Claude Code version cannot answer side questions",
+          });
+        }
+        const answer = yield* session
+          .askSideQuestion(input.question)
+          .pipe(Effect.mapError(failed("Claude could not answer the side question")));
+        if (answer === null) {
+          return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+            driver: CLAUDE_PROVIDER,
+            detail: "Claude gave no answer",
+          });
+        }
+        return answer;
+      }).pipe(Effect.ensuring(session.close.pipe(Effect.ignore)));
+    },
+  );
+
   return ProviderAdapter.ProviderAdapter.of({
     instanceId: adapterOptions.instanceId,
     driver: CLAUDE_PROVIDER,
+    askDetachedSideQuestion,
     getCapabilities: Effect.fn("ClaudeAdapter.getCapabilities")(function () {
       return Effect.succeed(ClaudeProviderCapabilities);
     }),
@@ -17518,6 +17645,30 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             yield* applySelectionLive(live, selection).pipe(
               Effect.catch((cause) =>
                 Effect.logWarning("orchestration-v2.claude-live-selection-failed", { cause }),
+              ),
+            );
+          }),
+          askSideQuestion: Effect.fn("ClaudeAdapter.askSideQuestion")(function* ({
+            providerThread,
+            question,
+          }) {
+            const live = yield* Ref.get(queryContext);
+            if (
+              live === null ||
+              live.stopping ||
+              live.nativeThreadId !== providerThread.nativeThreadRef?.nativeId ||
+              live.query.askSideQuestion === undefined
+            ) {
+              return null;
+            }
+            return yield* live.query.askSideQuestion(question).pipe(
+              Effect.mapError(
+                (cause) =>
+                  new ProviderAdapter.ProviderAdapterProtocolError({
+                    driver: CLAUDE_PROVIDER,
+                    detail: "Claude could not answer the side question",
+                    cause,
+                  }),
               ),
             );
           }),
