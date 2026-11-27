@@ -1134,17 +1134,5 @@ export class ProviderAdapter extends Context.Service<
       readonly runtimePolicy: ProviderAdapterRuntimePolicy;
       readonly question: string;
     }) => Effect.Effect<string, ProviderAdapterError>;
-    /**
-     * Answers a self-contained prompt with a fresh one-shot query on the thread's model: no
-     * conversation, no tools, nothing saved. The tidy uses it on a thread whose prompt cache has
-     * expired, where reopening the conversation would pay a full cache write.
-     */
-    readonly askLightQuestion?: (input: {
-      readonly threadId: ThreadId;
-      readonly providerSessionId: ProviderSessionId;
-      readonly modelSelection: ModelSelection;
-      readonly cwd: string | null;
-      readonly prompt: string;
-    }) => Effect.Effect<string, ProviderAdapterError>;
   }
 >()("@t3tools/provider-core/server/ProviderAdapter") {}

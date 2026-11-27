@@ -109,7 +109,6 @@ import {
   ProjectWriteFileError,
   ProjectMutationError,
   ProviderUploadFeedbackError,
-  TidyDraftError,
   ProviderSetupError,
   RelayClientInstallFailedError,
   type RelayClientInstallProgressEvent,
@@ -308,7 +307,7 @@ import * as ProcessDiagnostics from "./diagnostics/ProcessDiagnostics.ts";
 import * as ProcessResourceMonitor from "./diagnostics/ProcessResourceMonitor.ts";
 import * as ResourceTelemetry from "./resourceTelemetry/ResourceTelemetry.ts";
 import * as TabTint from "./tabTint/TabTint.ts";
-import * as TidyDraft from "./tidyDraft/TidyDraft.ts";
+import * as TidyDraft from "./tidyDraft/TidyDraftService.ts";
 import * as HostResources from "./resourceTelemetry/HostResources.ts";
 import * as AnalyticsService from "./telemetry/AnalyticsService.ts";
 import { commandFeatureUsage, featureUsage } from "./telemetry/FeatureUsage.ts";
@@ -364,7 +363,6 @@ const isProviderUploadFeedbackError = Schema.is(ProviderUploadFeedbackError);
 const isOrchestratorThreadAlreadyExistsError = Schema.is(
   Orchestrator.OrchestratorThreadAlreadyExistsError,
 );
-const isTidyDraftError = Schema.is(TidyDraftError);
 
 const resolveDiscoveryForConfig = <A, E, R>(
   discovery: Effect.Effect<A, E, R>,
@@ -3252,12 +3250,6 @@ export const layerOrchestrationDispatchWsRpc = (options: {
                 ),
             ),
           ),
-        [WS_METHODS.subscribeTabTints]: (_input) =>
-          Stream.unwrap(
-            Effect.map(tabTint.subscribe, ({ latest, changes }) =>
-              Stream.concat(Stream.make(latest), changes),
-            ),
-          ),
       });
     }),
   );
@@ -3394,6 +3386,7 @@ const layerWsRpc = (
         const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
         const homeWidgets = yield* HomeWidgets.HomeWidgetService;
         const widgets = yield* Widgets.Widgets;
+        const tidyDraft = yield* TidyDraft.TidyDraftService;
         const tabTint = yield* TabTint.TabTint;
         const workflows = yield* Workflows.Workflows;
         const workflowDefinitions = yield* WorkflowRuntime.WorkflowDefinitions;
@@ -4221,95 +4214,7 @@ const layerWsRpc = (
                   ),
                 ),
             ),
-          [WS_METHODS.providerTidyDraft]:
-            /* Request instrumentation already owns the span; keep this helper in that context. */
-            Effect.fnUntraced(
-              function* (input) {
-                const fail = (detail: string) =>
-                  new TidyDraftError({ threadId: input.threadId, detail });
-                const projection = yield* threadManagement
-                  .getThreadRecords(input.threadId, ["providerThreads", "providerSessions"])
-                  .pipe(Effect.mapError(() => fail("This thread could not be read.")));
-                const providerThread =
-                  projection.providerThreads.find(
-                    (candidate) => candidate.id === projection.thread.activeProviderThreadId,
-                  ) ?? projection.providerThreads.at(-1);
-                const providerSessionId = providerThread?.providerSessionId ?? null;
-                if (providerThread === undefined || providerSessionId === null) {
-                  return yield* fail(
-                    "There is no conversation to tidy against yet. Send a message first.",
-                  );
-                }
-                const question = TidyDraft.buildTidyDraftQuestion(input.draft);
-                // The running process answers from its own cache; a released one is forked instead.
-                const runtime = Option.getOrNull(yield* providerSessionsV2.get(providerSessionId));
-                // A live process that failed still holds the thread, so a fork fails for that reason.
-                let liveFailure: string | null = null;
-                const live =
-                  runtime?.askSideQuestion === undefined
-                    ? null
-                    : yield* runtime.askSideQuestion({ providerThread, question }).pipe(
-                        Effect.catch((cause) =>
-                          Effect.sync(() => {
-                            liveFailure = cause.message;
-                            return null;
-                          }),
-                        ),
-                      );
-                let answer = live;
-                if (answer === null) {
-                  const modelSelection = projection.thread.modelSelection;
-                  if (modelSelection.instanceId !== providerThread.providerInstanceId) {
-                    return yield* fail(
-                      "This thread switched models since its last message. Send a message first.",
-                    );
-                  }
-                  // The stored session keeps the folder the thread's turns ran in.
-                  const providerSession = projection.providerSessions.find(
-                    (candidate) => candidate.id === providerSessionId,
-                  );
-                  if (
-                    providerSession === undefined ||
-                    providerSessionsV2.askDetachedSideQuestion === undefined
-                  ) {
-                    return yield* fail("This thread's session could not be found.");
-                  }
-                  answer = yield* providerSessionsV2
-                    .askDetachedSideQuestion({
-                      threadId: input.threadId,
-                      providerSessionId,
-                      providerThread,
-                      modelSelection,
-                      runtimePolicy: {
-                        runtimeMode: projection.thread.runtimeMode,
-                        interactionMode: projection.thread.interactionMode,
-                        cwd: providerSession.cwd,
-                      },
-                      question,
-                    })
-                    .pipe(Effect.mapError((cause) => fail(liveFailure ?? cause.message)));
-                  if (answer === null) {
-                    return yield* fail(`Tidy does not work on ${providerThread.driver} threads yet.`);
-                  }
-                }
-                const parsed = TidyDraft.parseTidyDraftAnswer(answer);
-                if (parsed === null) {
-                  return yield* fail("The agent's answer could not be read. Try again.");
-                }
-                return { ...parsed, source: live === null ? ("fork" as const) : ("live" as const) };
-              },
-              (effect, input) =>
-                effect.pipe(
-                  Effect.mapError((cause) =>
-                    isTidyDraftError(cause)
-                      ? cause
-                      : new TidyDraftError({
-                          threadId: input.threadId,
-                          detail: "Tidy failed. Try again.",
-                        }),
-                  ),
-                ),
-            ),
+          [WS_METHODS.providerTidyDraft]: (input) => tidyDraft.run(input),
           [WS_METHODS.serverUpdateProvider]: (input) =>
             providerMaintenanceRunner.updateProvider(input),
           [WS_METHODS.providerConsumeResetCredit]:
@@ -5150,7 +5055,7 @@ const layerWsRpc = (
         );
       }),
     ),
-  );
+  ).pipe(Layer.provide(TidyDraft.layer));
 
 // Default socket-level Defect frames end every pending client request.
 export const WS_RPC_SERVER_OPTIONS = {
