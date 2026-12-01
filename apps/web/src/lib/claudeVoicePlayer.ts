@@ -7,6 +7,7 @@
 import { create } from "zustand";
 
 import { toastManager } from "~/components/ui/toast";
+import { useVoiceRateStore } from "~/voiceRateStore";
 import { chunkForSpeech } from "./claudeVoice";
 import {
   parseWordTimings,
@@ -302,6 +303,13 @@ function playClipInAudioElement(
   if (signal.aborted) return { ended: Promise.resolve(), pause() {}, resume() {} };
   const url = URL.createObjectURL(clip.audio);
   const audio = new Audio(url);
+  // the element keeps the pitch at any rate; loading resets playbackRate to the default, so set both
+  const applyRate = (rate: number) => {
+    audio.defaultPlaybackRate = rate;
+    audio.playbackRate = rate;
+  };
+  applyRate(useVoiceRateStore.getState().rate);
+  const stopFollowingRate = useVoiceRateStore.subscribe((state) => applyRate(state.rate));
   let starts: number[] | null = null;
   let reported = Number.NaN;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -331,12 +339,14 @@ function playClipInAudioElement(
   const ended = new Promise<void>((resolve, reject) => {
     const finish = (error?: unknown) => {
       clearTimeout(timer);
+      stopFollowingRate();
       signal.removeEventListener("abort", onAbort);
       audio.onended = null;
       audio.onerror = null;
       audio.onplaying = null;
       audio.onpause = null;
       audio.onloadedmetadata = null;
+      audio.onratechange = null;
       audio.pause();
       URL.revokeObjectURL(url);
       if (error === undefined) resolve();
@@ -355,6 +365,8 @@ function playClipInAudioElement(
       tick();
     };
     audio.onplaying = tick;
+    // a speed change mid-word re-times the wait for the next word
+    audio.onratechange = tick;
     audio.onpause = () => clearTimeout(timer);
     audio.onended = () => finish();
     audio.onerror = () => finish(new Error("Could not play the speech clip"));
