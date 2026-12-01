@@ -34,7 +34,7 @@ const warmUp = Effect.fn("test.warmUp")(function* (options: {
   return { calls, outcome };
 });
 
-it.effect("streams Haiku's pieces from a fresh query that sees only the reply", () =>
+it.effect("streams the small model's pieces from a fresh query that sees only the reply", () =>
   Effect.gen(function* () {
     const { calls, outcome } = yield* warmUp({
       text: "Long reply.\n\n<!-- say: spoken part -->",
