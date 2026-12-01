@@ -467,6 +467,7 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "chat.newHome": msg("Chat: New Thread in Home Project"),
   "voice.playPause": msg("Voice: Play or Pause the Spoken Summary"),
   "voice.toggleSummary": msg("Voice: Show or Fold the Spoken Summary"),
+  "voice.toggleWarmup": msg("Voice: Show or Fold the Warm-up of the Latest Long Reply"),
   "sidebar.toggle": msg("Sidebar: Toggle"),
   "navigation.back": msg("Navigation: Back"),
   "navigation.forward": msg("Navigation: Forward"),

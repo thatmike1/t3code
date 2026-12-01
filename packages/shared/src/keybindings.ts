@@ -137,6 +137,7 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+o", command: "editor.openFavorite" },
   { key: "mod+alt+s", command: "voice.playPause", when: "!terminalFocus" },
   { key: "mod+alt+h", command: "voice.toggleSummary", when: "!terminalFocus" },
+  { key: "mod+alt+w", command: "voice.toggleWarmup", when: "!terminalFocus" },
   { key: "mod+shift+[", command: "thread.previous" },
   { key: "mod+shift+]", command: "thread.next" },
   { key: "cmd+shift+[", command: "terminal.previous", when: "terminalFocus && isMac" },

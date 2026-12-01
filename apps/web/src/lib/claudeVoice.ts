@@ -96,6 +96,19 @@ function splitLongSentence(sentence: string, maxChars: number): string[] {
   return parts;
 }
 
+/** One line's sentences, cut only at whitespace after . ! ? or …, so each is a run of whole words. */
+export function splitSentences(line: string): string[] {
+  return line
+    .trim()
+    .split(/(?<=[.!?…])\s+(?=\S)/)
+    .map((sentence) => sentence.trim());
+}
+
+/** A sentence with no letter or digit (a lone dash, an empty line) is not sent to the speech service. */
+export function isSpeakableSentence(sentence: string): boolean {
+  return /[\p{L}\p{N}]/u.test(sentence);
+}
+
 /**
  * Splits text into sentence-aligned chunks for the speech service, so the first
  * clip comes back fast and later ones are fetched while earlier ones play.
@@ -109,9 +122,8 @@ export function chunkForSpeech(
   const firstChunkMaxChars = options.firstChunkMaxChars ?? SPEECH_FIRST_CHUNK_MAX_CHARS;
   const sentences = dropFencedCode(text)
     .split(/\n+/)
-    .flatMap((line) => line.trim().split(/(?<=[.!?…])\s+(?=\S)/))
-    .map((sentence) => sentence.trim())
-    .filter((sentence) => /[\p{L}\p{N}]/u.test(sentence));
+    .flatMap(splitSentences)
+    .filter(isSpeakableSentence);
 
   const chunks: string[] = [];
   let current = "";
