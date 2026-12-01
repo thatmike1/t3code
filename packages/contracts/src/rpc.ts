@@ -436,6 +436,7 @@ import {
 } from "./resourceTelemetry.ts";
 import { TabTintSnapshot } from "./tabTint.ts";
 import { TidyDraftError, TidyDraftInput, TidyDraftResult } from "./tidyDraft.ts";
+import { CavemanWarmupChunk, CavemanWarmupError, CavemanWarmupInput } from "./cavemanWarmup.ts";
 import {
   UsageLimitSourceError,
   ProviderConsumeResetCreditInput,
@@ -556,6 +557,7 @@ export const WS_METHODS = {
 
   providerUploadFeedback: "provider.uploadFeedback",
   providerTidyDraft: "provider.tidyDraft",
+  providerCavemanWarmup: "provider.cavemanWarmup",
   providerMcpSignInStart: "provider.mcpSignIn.start",
   mcpGatewayServers: "mcpGateway.servers",
   mcpServerIcons: "mcpGateway.serverIcons",
@@ -1959,6 +1961,13 @@ const WsMcpAppsReadResourceRpc = Rpc.make(WS_METHODS.mcpAppsReadResource, {
   error: Schema.Union([McpAppRequestError, EnvironmentAuthorizationError]),
 });
 
+const WsProviderCavemanWarmupRpc = Rpc.make(WS_METHODS.providerCavemanWarmup, {
+  payload: CavemanWarmupInput,
+  success: CavemanWarmupChunk,
+  error: Schema.Union([CavemanWarmupError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
 const WsProviderTidyDraftRpc = Rpc.make(WS_METHODS.providerTidyDraft, {
   payload: TidyDraftInput,
   success: TidyDraftResult,
@@ -2912,6 +2921,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsMcpAppsUpdateModelContextRpc,
   WsProviderUploadFeedbackRpc,
   WsProviderTidyDraftRpc,
+  WsProviderCavemanWarmupRpc,
   WsProviderMcpSignInStartRpc,
   WsProviderMcpSignInCompleteRpc,
   WsMcpGatewayServersRpc,

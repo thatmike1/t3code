@@ -5,6 +5,7 @@ import {
   jumpReadAloudOnClick,
   readAloudHighlightRoot,
 } from "../../speech/readAloudHighlight";
+import { MessageCavemanButton } from "./MessageCavemanButton";
 import { MessageSpeakButton } from "./MessageSpeakButton";
 import { shouldPreserveAssistantLineBreaks } from "@t3tools/shared/assistantInsights";
 import { MessageId, type TurnItemId } from "@t3tools/contracts";
@@ -257,6 +258,11 @@ function AssistantMessageMeta({
         showSpeakButton={showCopyButton}
         streaming={copyStreaming}
       />
+      <AssistantCavemanButton
+        message={message}
+        showCavemanButton={showCopyButton}
+        streaming={copyStreaming}
+      />
       {projectedItem?.item.type === "assistant_message" ? (
         <AssistantForkButton projectedItem={projectedItem} />
       ) : null}
@@ -449,4 +455,24 @@ function AssistantSpeakButton({
   });
   if (!visible) return null;
   return <MessageSpeakButton messageId={message.id} text={message.text} />;
+}
+
+function AssistantCavemanButton({
+  message,
+  showCavemanButton,
+  streaming,
+}: {
+  message: ChatMessage;
+  showCavemanButton: boolean;
+  streaming: boolean;
+}) {
+  const { threadRef } = use(TimelineRowCtx);
+  // shown with the copy and speak buttons, on a settled reply of a server thread
+  const { visible } = resolveAssistantMessageCopyState({
+    text: message.text ?? null,
+    showCopyButton: showCavemanButton,
+    streaming,
+  });
+  if (!visible || !threadRef) return null;
+  return <MessageCavemanButton threadRef={threadRef} messageId={message.id} text={message.text} />;
 }

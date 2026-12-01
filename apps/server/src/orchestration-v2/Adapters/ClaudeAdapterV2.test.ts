@@ -288,6 +288,97 @@ describe("ClaudeAdapterV2 native resume history", () => {
   });
 });
 
+describe("claudeLightQueryOptions", () => {
+  const base = () =>
+    ClaudeAdapterV2.makeClaudeQueryOptions({
+      modelSelection: CLAUDE_TEST_MODEL_SELECTION,
+      nativeThreadId: "light-question",
+      resume: false,
+      cwd: "/workspace",
+      settings: {
+        ...AUTO_COMPACT_CLAUDE_SETTINGS,
+        launchArgs: "--plugin-dir ./a --add-dir /shared --verbose --append-system-prompt extra",
+      },
+      environment: { HOME: "/home/test" },
+      mcpServers: { t3: { type: "http", url: "http://127.0.0.1:1/mcp" } },
+      onStop: () => Promise.resolve({}),
+      tools: [],
+    });
+
+  it("keeps the model and credentials but drops Claude Code's prompt, tools and extensions", () => {
+    const thread = base();
+    const options = ClaudeAdapterV2.claudeLightQueryOptions(thread, {
+      managedMcpConfig: false,
+      systemPrompt: "Rewrite it.",
+      effort: "low",
+    });
+    assert.equal(options.model, thread.model);
+    assert.equal(options.systemPrompt, "Rewrite it.");
+    assert.equal(options.effort, "low");
+    assert.isUndefined(options.thinking);
+    assert.deepEqual(options.tools, []);
+    assert.deepEqual(options.settingSources, ["user"]);
+    assert.deepEqual(options.skills, []);
+    assert.isTrue(options.strictMcpConfig);
+    assert.isFalse(options.persistSession);
+    // the reader waits on the first words, so the answer streams
+    assert.isTrue(options.includePartialMessages);
+    for (const key of ["plugins", "hooks", "mcpServers", "additionalDirectories", "extraArgs"] as const) {
+      assert.isUndefined(options[key], key);
+    }
+    assert.equal(options.env?.HOME, "/home/test");
+    assert.equal(options.env?.DISABLE_PROMPT_CACHING, "1");
+    assert.equal(options.env?.CLAUDE_CODE_DISABLE_CLAUDE_MDS, "1");
+    const settings = options.settings as {
+      disableAllHooks?: boolean;
+      env?: Record<string, string>;
+    };
+    assert.isTrue(settings.disableAllHooks);
+    assert.equal(settings.env?.DISABLE_PROMPT_CACHING, "1");
+  });
+
+  it("leaves strict MCP config off where managed-mcp.json forbids the flag", () => {
+    const options = ClaudeAdapterV2.claudeLightQueryOptions(base(), {
+      managedMcpConfig: true,
+      systemPrompt: "Rewrite it.",
+      effort: "low",
+    });
+    assert.isUndefined(options.strictMcpConfig);
+  });
+});
+
+describe("claudeLightAnswerDelta", () => {
+  const event = (value: unknown, parent: string | null = null) =>
+    ({
+      type: "stream_event",
+      event: value,
+      parent_tool_use_id: parent,
+      uuid: "00000000-0000-0000-0000-000000000000",
+      session_id: "s",
+    }) as unknown as Parameters<typeof ClaudeAdapterV2.claudeLightAnswerDelta>[0];
+
+  it("reads text deltas of the answer", () => {
+    assert.equal(
+      ClaudeAdapterV2.claudeLightAnswerDelta(
+        event({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Bug " } }),
+      ),
+      "Bug ",
+    );
+  });
+
+  it("ignores thinking, subagent text, empty deltas and other messages", () => {
+    const text = { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "x" } };
+    for (const message of [
+      event({ type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "hm" } }),
+      event({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "" } }),
+      event({ type: "message_start", message: {} }),
+      event(text, "toolu_1"),
+    ]) {
+      assert.isNull(ClaudeAdapterV2.claudeLightAnswerDelta(message));
+    }
+  });
+});
+
 describe("ClaudeAdapterV2 runtime query policy", () => {
   it.each([
     ["--permission-mode acceptEdits", "acceptEdits"],

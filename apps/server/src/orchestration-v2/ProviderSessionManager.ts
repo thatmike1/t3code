@@ -356,6 +356,19 @@ export interface ProviderSessionManagerV2Shape {
     string | null,
     ProviderAdapter.ProviderAdapterV2Error | ProviderAdapterRegistry.ProviderAdapterRegistryV2Error
   >;
+  /**
+   * Streams a one-shot answer to a self-contained prompt on `model`, from an enabled instance of
+   * `driver`: the preferred instance when it qualifies, else the driver's first. Null when no
+   * instance of the driver can answer that way.
+   */
+  readonly streamLightAnswer?: (input: {
+    readonly threadId: ThreadId;
+    readonly driver: string;
+    readonly preferredInstanceId: ProviderInstanceId | null;
+    readonly model: string;
+    readonly systemPrompt: string;
+    readonly prompt: string;
+  }) => Effect.Effect<Stream.Stream<string, ProviderAdapter.ProviderAdapterV2Error> | null>;
 }
 
 export class ProviderSessionManagerV2 extends Context.Service<
@@ -4248,6 +4261,41 @@ export const layerWithOptions = (
                   : adapter.askDetachedSideQuestion(input),
               ),
             ),
+        streamLightAnswer: Effect.fn("ProviderSessionManagerV2.streamLightAnswer")(
+          function* (input) {
+            const listed = yield* registry.list();
+            const candidates =
+              input.preferredInstanceId !== null && listed.includes(input.preferredInstanceId)
+                ? [
+                    input.preferredInstanceId,
+                    ...listed.filter((id) => id !== input.preferredInstanceId),
+                  ]
+                : listed;
+            for (const instanceId of candidates) {
+              if (registry.getMetadata !== undefined) {
+                const metadata = yield* registry
+                  .getMetadata(instanceId)
+                  .pipe(Effect.option, Effect.map(Option.getOrUndefined));
+                if (metadata === undefined || !metadata.enabled) continue;
+                if (metadata.driver !== input.driver) continue;
+              }
+              const adapter = yield* registry
+                .get(instanceId)
+                .pipe(Effect.option, Effect.map(Option.getOrUndefined));
+              if (adapter?.driver !== input.driver || adapter.streamLightAnswer === undefined) {
+                continue;
+              }
+              return adapter.streamLightAnswer({
+                threadId: input.threadId,
+                providerSessionId: ProviderSessionId.make(`light-answer:${input.threadId}`),
+                modelSelection: { instanceId, model: input.model },
+                systemPrompt: input.systemPrompt,
+                prompt: input.prompt,
+              });
+            }
+            return null;
+          },
+        ),
       } satisfies ProviderSessionManagerV2Shape);
     }),
   );

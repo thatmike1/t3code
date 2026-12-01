@@ -212,6 +212,7 @@ import { signalProcessGroup } from "@t3tools/provider-core/server/processGroup";
 import {
   claudeLocalSettingsDirectory,
   claudeSignedOutMessage,
+  hasClaudeManagedMcpConfig,
   makeClaudeEnvironment,
   mergeClaudeProcessEnvironment,
   resolveClaudeHomePath,
@@ -398,7 +399,8 @@ const CLAUDE_SCRIPT_EXTENSIONS = [".js", ".mjs", ".tsx", ".ts", ".jsx"];
 // The SDK has no control-request deadline; the CLI waits up to 30 s per MCP server.
 const CLAUDE_MCP_REGISTRATION_TIMEOUT = "90 seconds";
 const CLAUDE_BOOT_TIMEOUT = "5 minutes";
-// A tidy rewrites a draft; past this a stuck question gives up instead of holding the button.
+// A light answer is a short rewrite; a query that writes nothing for this long gives up.
+const CLAUDE_LIGHT_QUERY_TIMEOUT = "3 minutes";
 // Claude can consume a subagent result before the launching turn ends, leaving
 // its notification with no native wake turn to answer the continuation.
 const CLAUDE_WAKE_TURN_START_DEADLINE = "2 minutes";
@@ -2930,6 +2932,79 @@ export function makeClaudeQueryOptions(input: {
   const withDirectories =
     additionalDirectories.length === 0 ? options : { ...options, additionalDirectories };
   return input.cwd === null ? withDirectories : { ...withDirectories, cwd: input.cwd };
+}
+
+// Flag settings beat a user's settings.json env, so the light query's switches go there too.
+const CLAUDE_LIGHT_QUERY_ENV = {
+  // The prompt is never sent again, so a cache entry would only cost its write surcharge.
+  DISABLE_PROMPT_CACHING: "1",
+  // The prompt carries all the context the answer needs.
+  CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1",
+  CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
+  ENABLE_CLAUDEAI_MCP_SERVERS: "false",
+  CLAUDE_CODE_AUTO_CONNECT_IDE: "0",
+} as const;
+
+/**
+ * Narrows query options to a bare one-shot question: the given model and the instance's
+ * credentials, the caller's system prompt in place of Claude Code's, no tools, MCP servers, hooks,
+ * plugins, skills or memory files, no prompt caching, and nothing saved. User settings still load,
+ * because they can hold the credentials (an apiKeyHelper) the instance runs on. Partial messages
+ * stay on, so the answer can be shown while it is written.
+ */
+export function claudeLightQueryOptions(
+  base: ClaudeAgentSdkQueryOptions,
+  input: {
+    readonly managedMcpConfig: boolean;
+    readonly systemPrompt: string;
+    readonly effort: NonNullable<ClaudeAgentSdkQueryOptions["effort"]>;
+  },
+): ClaudeAgentSdkQueryOptions {
+  const {
+    plugins: _plugins,
+    hooks: _hooks,
+    mcpServers: _mcpServers,
+    additionalDirectories: _additionalDirectories,
+    thinking: _thinking,
+    extraArgs: _extraArgs,
+    settings,
+    ...rest
+  } = base;
+  return {
+    ...rest,
+    systemPrompt: input.systemPrompt,
+    // Claude Code keeps Haiku 5.5 on adaptive thinking even when asked to disable it; low effort
+    // is what skips the thinking that would hold back the first words (measured 1 Dec 2026).
+    effort: input.effort,
+    // A title skips the extra request Claude Code sends to name a new session.
+    title: "T3 light question",
+    tools: [],
+    settingSources: ["user"],
+    skills: [],
+    // managed-mcp.json already isolates servers and makes Claude reject the flag.
+    ...(input.managedMcpConfig ? {} : { strictMcpConfig: true }),
+    includePartialMessages: true,
+    promptSuggestions: false,
+    persistSession: false,
+    // A settings file path cannot take extra keys; the process env carries the switches then.
+    settings:
+      typeof settings === "string"
+        ? settings
+        : {
+            ...settings,
+            disableAllHooks: true,
+            env: { ...settings?.env, ...CLAUDE_LIGHT_QUERY_ENV },
+          },
+    env: { ...rest.env, ...CLAUDE_LIGHT_QUERY_ENV },
+  };
+}
+
+/** The answer text a light query's message adds, or null for every other message. */
+export function claudeLightAnswerDelta(message: SDKMessage): string | null {
+  if (message.type !== "stream_event" || message.parent_tool_use_id) return null;
+  const event = message.event;
+  if (event.type !== "content_block_delta" || event.delta.type !== "text_delta") return null;
+  return event.delta.text.length === 0 ? null : event.delta.text;
 }
 
 /**
@@ -6879,10 +6954,121 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
     },
   );
 
+  // A fresh one-shot query that carries everything in its prompt, streamed as the model writes it.
+  // The reader waits on the first words, so each text delta goes out as soon as it arrives.
+  const streamLightAnswer = (input: {
+    readonly threadId: ThreadId;
+    readonly providerSessionId: OrchestrationV2ProviderSession["id"];
+    readonly modelSelection: ModelSelection;
+    readonly systemPrompt: string;
+    readonly prompt: string;
+  }): Stream.Stream<string, ProviderAdapter.ProviderAdapterV2Error> => {
+    const failed = (detail: string) => (cause: unknown) =>
+      new ProviderAdapter.ProviderAdapterProtocolError({
+        driver: CLAUDE_PROVIDER,
+        detail,
+        cause,
+      });
+    const open = Effect.gen(function* () {
+      const launchArgSettings = yield* readClaudeLaunchArgSettings({
+        settings: adapterOptions.settings,
+        cwd: null,
+        fileSystem,
+        path,
+      }).pipe(Effect.mapError(failed("Claude's launch settings could not be read")));
+      const catalog = yield* routeModelCatalog(modelCatalog, null, launchArgSettings);
+      const managedMcpConfig = yield* hasClaudeManagedMcpConfig().pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(HostProcess.Platform, hostPlatform),
+      );
+      const sessionId = yield* queryRunner.allocateSessionId.pipe(
+        Effect.mapError(failed("Claude could not start a question")),
+      );
+      const options = claudeLightQueryOptions(
+        makeClaudeQueryOptions({
+          modelSelection: input.modelSelection,
+          modelCatalog: catalog,
+          nativeThreadId: sessionId,
+          resume: false,
+          cwd: null,
+          settings: adapterOptions.settings,
+          ...(launchArgSettings === undefined
+            ? {}
+            : { sdkSettings: claudeSdkLaunchArgSettings(launchArgSettings) }),
+          environment: adapterOptions.environment,
+          tools: [],
+          permissionMode: "default",
+        }),
+        { managedMcpConfig, systemPrompt: input.systemPrompt, effort: "low" },
+      );
+      const session = yield* Effect.acquireRelease(
+        queryRunner
+          .open({ threadId: input.threadId, providerSessionId: input.providerSessionId, options })
+          .pipe(Effect.mapError(failed("Claude could not start a question"))),
+        (opened) => opened.close.pipe(Effect.ignore),
+      );
+      yield* session
+        .offer({
+          type: "user",
+          message: { role: "user", content: input.prompt },
+          parent_tool_use_id: null,
+        })
+        .pipe(Effect.mapError(failed("Claude could not take the question")));
+      return { session, model: options.model };
+    });
+    return Stream.unwrap(
+      Effect.map(open, ({ session, model }) => {
+        let streamed = false;
+        return session.messages.pipe(
+          Stream.mapError(failed("Claude could not answer the question")),
+          Stream.takeUntil((message) => message.type === "result"),
+          Stream.mapEffect((message) => {
+            if (message.type !== "result") {
+              const delta = claudeLightAnswerDelta(message);
+              if (delta !== null) streamed = true;
+              return Effect.succeed(delta);
+            }
+            return Effect.gen(function* () {
+              yield* Effect.logInfo("orchestration-v2.claude-light-answer", {
+                threadId: input.threadId,
+                model,
+                subtype: message.subtype,
+                inputTokens: message.usage.input_tokens,
+                outputTokens: message.usage.output_tokens,
+                costUsd: message.total_cost_usd,
+                durationMs: message.duration_ms,
+              });
+              if (message.subtype !== "success") {
+                return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+                  driver: CLAUDE_PROVIDER,
+                  detail: "Claude gave no answer",
+                });
+              }
+              // without partial messages the whole answer only arrives with the result
+              return streamed || message.result.length === 0 ? null : message.result;
+            });
+          }),
+          Stream.filter((text): text is string => text !== null),
+          Stream.timeoutOrElse({
+            duration: CLAUDE_LIGHT_QUERY_TIMEOUT,
+            orElse: () =>
+              Stream.fail(
+                new ProviderAdapter.ProviderAdapterProtocolError({
+                  driver: CLAUDE_PROVIDER,
+                  detail: "Claude took too long to answer",
+                }),
+              ),
+          }),
+        );
+      }),
+    );
+  };
+
   return ProviderAdapter.ProviderAdapterV2.of({
     instanceId: adapterOptions.instanceId,
     driver: CLAUDE_PROVIDER,
     askDetachedSideQuestion,
+    streamLightAnswer,
     getCapabilities: Effect.fn("ClaudeAdapterV2.getCapabilities")(function () {
       return Effect.succeed(ClaudeProviderCapabilitiesV2);
     }),
