@@ -30,7 +30,7 @@ describe("buildCavemanWarmupPrompt", () => {
   it("states the reply's length and a limit of a fifth of it, as characters and lines", () => {
     const reply = "x".repeat(4000);
     const prompt = buildCavemanWarmupPrompt(reply);
-    expect(prompt).toContain("It is 4000 characters long; keep yours under 800 characters, at most 9 lines.");
+    expect(prompt).toContain("It is 4000 characters long; keep yours under 800 characters, at most 9 lines, each line under 15 words.");
     expect(prompt).toContain(`<reply>\n${reply}\n</reply>`);
   });
 
@@ -46,7 +46,7 @@ describe("CAVEMAN_WARMUP_SYSTEM_PROMPT", () => {
       "Never turn a statement or opinion into a question; only questions the original asks stay questions.",
     );
     expect(CAVEMAN_WARMUP_SYSTEM_PROMPT).toContain("a quarter of the original or less");
-    expect(CAVEMAN_WARMUP_SYSTEM_PROMPT).toContain("No headings, tables");
+    expect(CAVEMAN_WARMUP_SYSTEM_PROMPT).toContain("No headings (never start a line with #), tables");
   });
 
   it("embeds the caveman voice definition", () => {
