@@ -1,16 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayIcon } from "lucide-react";
-import { memo, useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
+import { memo, useEffect } from "react";
 
 import { shortcutLabelForCommand } from "~/keybindings";
-import { observeResize } from "~/lib/observeResize";
-import {
-  resolveSayStripLayout,
-  sayWords,
-  type LayoutRect,
-  type SayStripLayout,
-} from "~/lib/sayStrip.logic";
+import { sayWords } from "~/lib/sayStrip.logic";
 import {
   pauseSpeaking,
   resumeSpeaking,
@@ -25,11 +18,6 @@ import { useSayStripStore } from "~/sayStripStore";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
-
-const STRIP_MAX_WIDTH = 440;
-const STRIP_MIN_WIDTH = 200;
-const OBSTACLE_SELECTOR =
-  "[data-thread-details-card], [data-preview-mini-player], [data-thread-find-bar]";
 
 /**
  * The strip's shortcuts, live while a server thread is open: play or pause,
@@ -62,84 +50,6 @@ function toggleSayPlayback(summary: { messageId: string; say: string } | null) {
     return pauseSpeaking();
   }
   if (summary !== null) speak(summary.say, { mode: "interrupt", messageId: summary.messageId });
-}
-
-function relativeRect(rect: DOMRect, origin: DOMRect): LayoutRect {
-  return {
-    left: rect.left - origin.left,
-    top: rect.top - origin.top,
-    right: rect.right - origin.left,
-    bottom: rect.bottom - origin.top,
-  };
-}
-
-interface Placed {
-  readonly layout: SayStripLayout;
-  /** The composer stack's left and bottom in canvas coordinates, to place a side strip inside it. */
-  readonly stackLeft: number;
-  readonly stackBottom: number;
-}
-
-/**
- * Measures the chat canvas around the composer stack the strip is portalled
- * into and resolves where the strip goes. Re-measures on resizes, the
- * strip's own included, so a fold settles into place as it animates.
- */
-function useSayStripPlacement(input: {
-  slot: HTMLElement;
-  strip: HTMLElement | null;
-}): Placed | null {
-  const { slot, strip } = input;
-  const [placed, setPlaced] = useState<Placed | null>(null);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures DOM geometry outside React (canvas, composer, floating cards)
-  useLayoutEffect(() => {
-    const stack = slot.closest<HTMLElement>('[data-chat-composer-stack="true"]');
-    const canvas = slot.closest<HTMLElement>("[data-chat-canvas]");
-    if (!stack || !canvas) return;
-    let frame = 0;
-
-    const measure = () => {
-      frame = 0;
-      const origin = canvas.getBoundingClientRect();
-      const stackRect = relativeRect(stack.getBoundingClientRect(), origin);
-      // the stack runs past the composer card into the safe-area spacer; align to the card
-      const shell = stack.querySelector<HTMLElement>('[data-slot="composer-shell"]');
-      const composer = shell ? relativeRect(shell.getBoundingClientRect(), origin) : stackRect;
-      const obstacles = [...canvas.querySelectorAll<HTMLElement>(OBSTACLE_SELECTOR)]
-        .map((element) => relativeRect(element.getBoundingClientRect(), origin))
-        .filter((rect) => rect.right > rect.left && rect.bottom > rect.top);
-      const layout = resolveSayStripLayout({
-        canvas: { width: origin.width, height: origin.height },
-        composer,
-        obstacles,
-        height: strip?.offsetHeight ?? 0,
-        maxWidth: STRIP_MAX_WIDTH,
-        minWidth: STRIP_MIN_WIDTH,
-      });
-      setPlaced((previous) => {
-        const next = { layout, stackLeft: stackRect.left, stackBottom: stackRect.bottom };
-        return previous !== null && JSON.stringify(previous) === JSON.stringify(next)
-          ? previous
-          : next;
-      });
-    };
-    const schedule = () => {
-      if (frame === 0) frame = requestAnimationFrame(measure);
-    };
-
-    measure();
-    const observed: Element[] = [canvas, stack];
-    if (strip) observed.push(strip);
-    for (const element of canvas.querySelectorAll(OBSTACLE_SELECTOR)) observed.push(element);
-    const stopObserving = observeResize(observed, schedule);
-    return () => {
-      stopObserving();
-      if (frame !== 0) cancelAnimationFrame(frame);
-    };
-  }, [slot, strip]);
-
-  return placed;
 }
 
 /** Reads the summary from a word; a click that ends a text selection is left alone. */
@@ -198,18 +108,19 @@ function ShortcutHint({ label, shortcut }: { label: string; shortcut: string | n
 /**
  * The spoken summary of the newest reply, readable without hovering. A thin
  * row on top holds play and fold, the words run the strip's full width below.
- * It sits left of the composer where there is room, otherwise above it; folded,
- * only the faint row stays, so a summary can still be played without opening it.
+ * It lives in the composer gutter, left of the composer where there is room,
+ * otherwise above it; folded, only the faint row stays, so a summary can still
+ * be played without opening it.
  */
 export const SayStrip = memo(function SayStrip({
   messageId,
   say,
-  slot,
+  docked,
 }: {
   messageId: string;
   say: string;
-  /** The empty box at the top of the composer stack the strip renders into. */
-  slot: HTMLElement;
+  /** Whether the gutter docked above the composer rather than sitting beside it. */
+  docked: boolean;
 }) {
   const folded = useSayStripStore((state) => state.collapsed);
   const toggleCollapsed = useSayStripStore((state) => state.toggleCollapsed);
@@ -221,13 +132,10 @@ export const SayStrip = memo(function SayStrip({
   );
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const words = sayWords(say);
-  const [strip, setStrip] = useState<HTMLDivElement | null>(null);
-  const placed = useSayStripPlacement({ slot, strip });
 
   const active = status !== "idle";
   const playShortcut = shortcutLabelForCommand(keybindings, "voice.playPause");
   const foldShortcut = shortcutLabelForCommand(keybindings, "voice.toggleSummary");
-  const layout = placed?.layout ?? { kind: "dock" as const };
   const playLabel =
     status === "playing" || status === "loading"
       ? "Pause"
@@ -236,33 +144,20 @@ export const SayStrip = memo(function SayStrip({
         : "Play summary";
   const foldLabel = folded ? "Show spoken summary" : "Fold away";
 
-  const sideStyle: CSSProperties | undefined =
-    layout.kind === "side" && placed !== null
-      ? {
-          position: "absolute",
-          left: layout.left - placed.stackLeft,
-          bottom: placed.stackBottom - layout.bottom,
-          width: layout.width,
-        }
-      : undefined;
-
-  return createPortal(
+  return (
     <div
-      ref={setStrip}
-      data-say-strip={layout.kind === "side" ? "left" : "dock"}
+      data-say-strip={docked ? "dock" : "left"}
       data-say-strip-state={status}
       data-say-strip-folded={folded}
       className={cn(
         "group/say pointer-events-auto flex flex-col text-sm leading-relaxed",
-        layout.kind === "dock" && (folded ? "pb-1" : "pb-2"),
+        docked && (folded ? "pb-1" : "pb-2"),
         // quiet until it speaks; it brightens under the pointer so it reads easily
         active
           ? "text-muted-foreground"
           : "text-muted-foreground/75 transition-colors hover:text-muted-foreground",
       )}
-      style={sideStyle}
-    >
-      <div
+    >      <div
         className={cn(
           "-ms-1.5 flex items-center gap-1 transition-opacity duration-200",
           // folded and silent, the row is a faint mark until the pointer finds it
@@ -345,7 +240,6 @@ export const SayStrip = memo(function SayStrip({
           />
         </div>
       </div>
-    </div>,
-    slot,
+    </div>
   );
 });
