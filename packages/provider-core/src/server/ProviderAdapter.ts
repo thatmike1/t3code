@@ -1134,5 +1134,16 @@ export class ProviderAdapter extends Context.Service<
       readonly runtimePolicy: ProviderAdapterRuntimePolicy;
       readonly question: string;
     }) => Effect.Effect<string, ProviderAdapterError>;
+    /**
+     * Streams the answer to a self-contained prompt from a fresh one-shot query: no conversation,
+     * no tools, nothing saved. Emits the answer's text in pieces as the model writes it.
+     */
+    readonly streamLightAnswer?: (input: {
+      readonly threadId: ThreadId;
+      readonly providerSessionId: ProviderSessionId;
+      readonly modelSelection: ModelSelection;
+      readonly systemPrompt: string;
+      readonly prompt: string;
+    }) => Stream.Stream<string, ProviderAdapterError>;
   }
 >()("@t3tools/provider-core/server/ProviderAdapter") {}
