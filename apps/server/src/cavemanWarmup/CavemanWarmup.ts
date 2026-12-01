@@ -3,11 +3,12 @@
  */
 
 /**
- * Small and fast: the reader clicks away if the first words take long. Haiku 5.5 still thinks
- * before about one answer in three, which costs 5 to 12 s; "claude-haiku-4-5" never thinks here
- * and starts in under 2 s, with similar warm-ups on the 1 Dec 2026 samples.
+ * Small and fast: the reader clicks away if the first words take long. Haiku 4.5, not 5.5: through
+ * Claude Code, Haiku 5.5 cannot be kept from thinking first, which held its first words back 5 to
+ * 16 s on most clicks in the app; Haiku 4.5 starts in about 1.2 s with warm-ups as good on the
+ * 1 Dec 2026 samples. Switching back is this one line.
  */
-export const CAVEMAN_WARMUP_MODEL = "claude-haiku-5-5";
+export const CAVEMAN_WARMUP_MODEL = "claude-haiku-4-5";
 
 const SAY_COMMENT_PATTERN = /<!--\s*say:[\s\S]*?(?:-->|$)/gi;
 
