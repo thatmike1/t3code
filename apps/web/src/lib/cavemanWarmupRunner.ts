@@ -52,6 +52,29 @@ export function toggleCavemanWarmup(input: {
   startCavemanWarmup(input);
 }
 
+/**
+ * The keyboard's way in: opens the message's warm-up, starting it if there is none yet, and once
+ * it is the one showing, folds or unfolds it instead of closing it.
+ */
+export function openOrFoldCavemanWarmup(input: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly messageId: string;
+  readonly text: string;
+}): void {
+  const store = useCavemanWarmupStore.getState();
+  const { open } = store;
+  if (
+    open?.messageId === input.messageId &&
+    open.threadId === input.threadId &&
+    open.environmentId === input.environmentId
+  ) {
+    store.toggleFolded();
+    return;
+  }
+  toggleCavemanWarmup(input);
+}
+
 function startCavemanWarmup(input: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;

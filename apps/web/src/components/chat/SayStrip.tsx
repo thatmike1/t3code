@@ -18,6 +18,7 @@ import { useSayStripStore } from "~/sayStripStore";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { GutterPanelLabel, VoiceSpeedSlider } from "./VoiceSpeedSlider";
 
 /**
  * The strip's shortcuts, live while a server thread is open: play or pause,
@@ -116,11 +117,17 @@ export const SayStrip = memo(function SayStrip({
   messageId,
   say,
   docked,
+  labelled = false,
+  showSpeed = false,
 }: {
   messageId: string;
   say: string;
   /** Whether the gutter docked above the composer rather than sitting beside it. */
   docked: boolean;
+  /** Names the strip "Summary", for when a warm-up shows above it. */
+  labelled?: boolean;
+  /** Whether the shared reading-speed slider sits in this row. */
+  showSpeed?: boolean;
 }) {
   const folded = useSayStripStore((state) => state.collapsed);
   const toggleCollapsed = useSayStripStore((state) => state.toggleCollapsed);
@@ -157,7 +164,8 @@ export const SayStrip = memo(function SayStrip({
           ? "text-muted-foreground"
           : "text-muted-foreground/75 transition-colors hover:text-muted-foreground",
       )}
-    >      <div
+    >
+      <div
         className={cn(
           "-ms-1.5 flex items-center gap-1 transition-opacity duration-200",
           // folded and silent, the row is a faint mark until the pointer finds it
@@ -194,6 +202,9 @@ export const SayStrip = memo(function SayStrip({
             <ShortcutHint label={playLabel} shortcut={playShortcut} />
           </TooltipPopup>
         </Tooltip>
+        {labelled ? <GutterPanelLabel>Summary</GutterPanelLabel> : null}
+        <span className="ms-auto" />
+        {showSpeed ? <VoiceSpeedSlider /> : null}
         <Tooltip>
           <TooltipTrigger
             delay={0}
@@ -204,7 +215,7 @@ export const SayStrip = memo(function SayStrip({
                 onClick={toggleCollapsed}
                 type="button"
                 className={cn(
-                  "ms-auto inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-[opacity,color,background-color] hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pointer-coarse:opacity-100",
+                  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-[opacity,color,background-color] hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pointer-coarse:opacity-100",
                   // open, the fold control waits for the pointer; folded, it is the way back
                   !folded && "opacity-0 group-hover/say:opacity-100",
                 )}
