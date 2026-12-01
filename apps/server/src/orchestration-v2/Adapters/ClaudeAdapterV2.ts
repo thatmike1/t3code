@@ -2824,6 +2824,8 @@ export function claudeLightQueryOptions(
         : {
             ...settings,
             disableAllHooks: true,
+            // a user's alwaysThinkingEnabled would make even a low-effort rewrite think first
+            alwaysThinkingEnabled: false,
             env: { ...settings?.env, ...CLAUDE_LIGHT_QUERY_ENV },
           },
     env: { ...rest.env, ...CLAUDE_LIGHT_QUERY_ENV },
