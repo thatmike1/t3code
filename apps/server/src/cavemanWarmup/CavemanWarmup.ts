@@ -2,7 +2,11 @@
  * Pure side of the caveman warm-up: what the model sees and what it is told.
  */
 
-/** Small and fast: the reader clicks away if the first words take long. */
+/**
+ * Small and fast: the reader clicks away if the first words take long. Haiku 5.5 still thinks
+ * before about one answer in three, which costs 5 to 12 s; "claude-haiku-4-5" never thinks here
+ * and starts in under 2 s, with similar warm-ups on the 1 Dec 2026 samples.
+ */
 export const CAVEMAN_WARMUP_MODEL = "claude-haiku-5-5";
 
 const SAY_COMMENT_PATTERN = /<!--\s*say:[\s\S]*?(?:-->|$)/gi;

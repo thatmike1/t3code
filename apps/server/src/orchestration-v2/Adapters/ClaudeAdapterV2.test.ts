@@ -305,7 +305,7 @@ describe("claudeLightQueryOptions", () => {
       tools: [],
     });
 
-  it("keeps the model and credentials but drops Claude Code's prompt, tools and extensions", () => {
+  it("keeps the model and credentials but drops Claude Code's prompt, tools, thinking and extensions", () => {
     const thread = base();
     const options = ClaudeAdapterV2.claudeLightQueryOptions(thread, {
       managedMcpConfig: false,
@@ -315,7 +315,7 @@ describe("claudeLightQueryOptions", () => {
     assert.equal(options.model, thread.model);
     assert.equal(options.systemPrompt, "Rewrite it.");
     assert.equal(options.effort, "low");
-    assert.isUndefined(options.thinking);
+    assert.deepEqual(options.thinking, { type: "disabled" });
     assert.deepEqual(options.tools, []);
     assert.deepEqual(options.settingSources, ["user"]);
     assert.deepEqual(options.skills, []);
