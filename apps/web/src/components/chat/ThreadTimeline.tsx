@@ -1,5 +1,8 @@
 import { liveVoiceMessagesFromTimeline, useLiveVoice } from "../../hooks/useLiveVoice";
 import { latestSaySummary } from "~/lib/sayStrip.logic";
+import { useCavemanWarmupStore } from "~/cavemanWarmupStore";
+import { CavemanWarmupPanel } from "./CavemanWarmupPanel";
+import { ComposerGutter } from "./ComposerGutter";
 import { SayStrip, useSayStripCommands } from "./SayStrip";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { type ComponentProps, useLayoutEffect } from "react";
@@ -54,9 +57,18 @@ export function ThreadTimeline({
     timelineEntries: serverEntries,
     settledRunId: liveVoiceSettledRunId,
   });
-  const summary =
-    draftEntries === null ? latestSaySummary(liveVoiceMessagesFromTimeline(serverEntries)) : null;
+  const voiceMessages = draftEntries === null ? liveVoiceMessagesFromTimeline(serverEntries) : [];
+  const summary = draftEntries === null ? latestSaySummary(voiceMessages) : null;
   useSayStripCommands(summary);
+  const openWarmup = useCavemanWarmupStore((state) => state.open);
+  const warmup =
+    draftEntries === null &&
+    threadDetailRef !== null &&
+    openWarmup !== null &&
+    openWarmup.threadId === threadDetailRef.threadId &&
+    openWarmup.environmentId === threadDetailRef.environmentId
+      ? openWarmup
+      : null;
   const entries = draftEntries ?? serverEntries;
   const displayedEntries = resolveThreadSwitchTimeline({
     loading: entries.length === 0 && syncing,
@@ -74,8 +86,23 @@ export function ThreadTimeline({
   return (
     <>
       <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
-      {summary !== null && sayStripSlot !== null ? (
-        <SayStrip messageId={summary.messageId} say={summary.say} slot={sayStripSlot} />
+      {(summary !== null || warmup !== null) && sayStripSlot !== null ? (
+        <ComposerGutter slot={sayStripSlot}>
+          {(kind) => (
+            <>
+              {warmup !== null ? (
+                <CavemanWarmupPanel
+                  target={warmup}
+                  text={voiceMessages.find((message) => message.id === warmup.messageId)?.text ?? null}
+                  docked={kind === "dock"}
+                />
+              ) : null}
+              {summary !== null ? (
+                <SayStrip messageId={summary.messageId} say={summary.say} docked={kind === "dock"} />
+              ) : null}
+            </>
+          )}
+        </ComposerGutter>
       ) : null}
     </>
   );

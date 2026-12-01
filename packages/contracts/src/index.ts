@@ -74,6 +74,7 @@ export * from "./worktreeMcp.ts";
 export * from "./resourceTelemetry.ts";
 export * from "./tabTint.ts";
 export * from "./tidyDraft.ts";
+export * from "./cavemanWarmup.ts";
 export * from "./threadWorkspaces.ts";
 export * from "./rpc.ts";
 export * from "./worktreeSetup.ts";

@@ -215,6 +215,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.attachmentsDelete]: "workspace",
   [WS_METHODS.providerUploadFeedback]: "provider",
   [WS_METHODS.providerTidyDraft]: "provider",
+  [WS_METHODS.providerCavemanWarmup]: "provider",
   [WS_METHODS.mcpAppsCallTool]: "provider",
   [WS_METHODS.mcpAppsToolInfo]: "provider",
   [WS_METHODS.mcpAppsUpdateModelContext]: "provider",
