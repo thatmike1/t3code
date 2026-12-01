@@ -345,6 +345,7 @@ describe("claudeLightQueryOptions", () => {
       env?: Record<string, string>;
     };
     assert.isTrue(settings.disableAllHooks);
+    assert.isFalse((settings as { alwaysThinkingEnabled?: boolean }).alwaysThinkingEnabled);
     assert.equal(settings.env?.DISABLE_PROMPT_CACHING, "1");
   });
 
