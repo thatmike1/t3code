@@ -4,11 +4,9 @@ import * as Schema from "effect/Schema";
 import { TrimmedNonEmptyString } from "./baseSchemas.ts";
 
 /**
- * a widget is one JSON file in the environment's widgets directory
- * (`<state dir>/widgets/<id>.json`), written by whatever process owns the
- * state: a tray daemon, a cron job, a shell script. the server watches the
- * directory and streams the decoded set to clients, which render each widget
- * as a small icon in the sidebar. v1 is view only: no actions.
+ * a widget is one JSON file, `<state dir>/widgets/<id>.json`, written by whatever process
+ * owns the state (tray daemon, cron job, script). the server streams the decoded set to
+ * clients, which show each as a small sidebar icon. v1 is view only: no actions.
  */
 export const WidgetId = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9_-]{0,63}$/));
 export type WidgetId = typeof WidgetId.Type;

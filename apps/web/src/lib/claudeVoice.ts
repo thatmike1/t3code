@@ -1,11 +1,7 @@
 /**
- * Text side of the fork's voice feature: which part of an assistant message is
- * spoken, how it is split for the local speech service, and which messages the
- * per-thread live voice mode reads aloud.
- *
- * Claude ends the final reply of a turn with `<!-- say: ... -->`, a few
- * sentences written for the ear. That comment is invisible in the rendered
- * message and stripped from copies.
+ * Text side of the fork's voice feature: which part of a reply is spoken, how it is split
+ * for the speech service, and which messages live voice reads. The spoken part is the
+ * final reply's `<!-- say: ... -->`, invisible when rendered and stripped from copies.
  */
 
 const HTML_COMMENT_PATTERN = /<!--[\s\S]*?(?:-->|$)/g;
@@ -204,14 +200,10 @@ function baseline(input: LiveVoiceInput): LiveVoiceTracker {
 }
 
 /**
- * Advances the live voice tracker and returns the messages to queue, oldest
- * first. A message is spoken once, when it finishes streaming after the toggle
- * went on: its streaming flag flips off, it arrives already finished with a
- * timestamp after the baseline, or it is still flagged streaming but has been
- * superseded by a later assistant message or its run has settled (providers
- * can leave the flag stuck). History present at the baseline is never spoken,
- * and the baseline is only taken once the thread is ready, so whatever loads
- * or catches up before that counts as history.
+ * Advances the live voice tracker; returns messages to queue, oldest first. Each is spoken
+ * once, when it finishes after the toggle went on: its streaming flag clears, it arrives
+ * finished after the baseline, or a later message or settled run supersedes a stuck flag.
+ * The baseline waits for the thread to be ready, so what loads before it is history.
  */
 export function advanceLiveVoice(
   previous: LiveVoiceTracker | null,

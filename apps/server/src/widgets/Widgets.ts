@@ -1,16 +1,8 @@
 import * as Deferred from "effect/Deferred";
 /**
- * Widgets - status tiles any process on this machine publishes.
- *
- * A tray daemon, a cron job, or a shell script writes
- * `<stateDir>/widgets/<id>.json`; this service watches that directory and
- * streams the decoded set to connected clients, which render each widget as a
- * small icon in the sidebar. The filename is the widget id, so a publisher
- * rewriting its file keeps the same tile rather than growing a new one, and a
- * body `id` that disagrees with the filename loses. v1 is view only.
- *
- * Widgets are cosmetic, so every failure degrades to "that file is not
- * published" rather than emptying the set or failing the subscription.
+ * Widgets - status tiles any local process publishes as `<stateDir>/widgets/<id>.json`,
+ * streamed to clients; the filename is the id. Widgets are cosmetic: a bad file counts as
+ * unpublished, never as an empty set or a failed subscription.
  *
  * @module Widgets
  */
@@ -114,7 +106,7 @@ const readWidgets = Effect.fn("widgets.readWidgets")(function* (widgetsDir: stri
  */
 const snapshotKey = (snapshot: WidgetsSnapshot): string => JSON.stringify(snapshot);
 
-/** @public Service construction is part of the canonical Effect module API. */
+/** @public */
 export const make = Effect.fn("widgets.make")(function* () {
   const { widgetsDir } = yield* ServerConfig.ServerConfig;
   const fs = yield* FileSystem.FileSystem;

@@ -1,27 +1,7 @@
 /**
- * TabTint - the colour a browser tab was given by hand, shown on the thread
- * that opened it.
- *
- * Two read-only sources, polled together:
- * - Firefox's session store (`recovery.jsonlz4` in the default profile),
- *   where Sidebery keeps each tab's `customColor`. Firefox rewrites it about
- *   every 15 s, so it is re-read only when its mtime or size moves.
- * - The orchestration V2 `command_execution` turn items, the shell commands
- *   every thread ran; `xdg-open` and friends in there are the opens. On
- *   start the projection table (`orchestration_v2_projection_turn_items`)
- *   gives every item as it stands, then the shared event log
- *   (`orchestration_events`, V2 `turn-item.updated` rows) is tailed by
- *   sequence for new and changed items. The log's high-water mark is read
- *   before the snapshot, and events commit together with their projection,
- *   so nothing falls between the two. Both are read in bounded batches, so
- *   neither startup nor a poll holds the database for long. Nothing is
- *   persisted: a restart rebuilds the index from the projection again.
- *
- * The items carry no directory, so a relative path resolves against the
- * provider session's `cwd`, else the thread's worktree, else its project root.
- *
- * Nothing is written anywhere. No Firefox, no profile, or an unreadable
- * session all mean "no coloured tabs", never an error on the subscription.
+ * TabTint - a tab's hand-set Sidebery colour, shown on the thread that opened it. Polls
+ * Firefox's session store and the V2 command turn items (projection snapshot, then the
+ * event log tailed from a high-water mark read first). Read-only; failures mean no tabs.
  *
  * @module TabTint
  */
@@ -106,7 +86,7 @@ const decodeJsonExit = Schema.decodeUnknownExit(Schema.fromJsonString(Schema.Unk
 
 const snapshotKey = (snapshot: TabTintSnapshot): string => JSON.stringify(snapshot.tints);
 
-/** @public Service construction is part of the canonical Effect module API. */
+/** @public */
 export const make = Effect.fn("tabTint.make")(function* (options: TabTintOptions = {}) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;

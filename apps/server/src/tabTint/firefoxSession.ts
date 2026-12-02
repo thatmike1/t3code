@@ -1,10 +1,7 @@
 /**
- * Reading Sidebery's per-tab colours out of a Firefox session store.
- *
- * Sidebery keeps its tab state through `browser.sessions.setTabValue`, which
- * Firefox persists into the session file under each tab's `extData`, keyed by
- * the extension id. The value is a JSON string; its optional `customColor` is
- * the colour the user picked for that tab.
+ * Reading Sidebery's per-tab colours out of a Firefox session store: its
+ * `sessions.setTabValue` state lands in each tab's `extData` under the extension id,
+ * as a JSON string whose optional `customColor` is the colour the user picked.
  *
  * @module firefoxSession
  */
@@ -82,11 +79,9 @@ export function extractColoredTabs(session: unknown): Array<ColoredTab> {
 }
 
 /**
- * The directory of the profile Firefox starts by default, from `profiles.ini`.
- * An `[Install…]` section's `Default=` is what current Firefox actually
- * launches, so it wins over the legacy `Default=1` flag on a `[Profile…]`
- * section. The result is relative to the Firefox directory unless it is an
- * absolute path (a profile created with `IsRelative=0`).
+ * The default profile's directory from `profiles.ini`. An `[Install…]` section's
+ * `Default=` is what Firefox launches, so it beats the legacy `Default=1` flag. The
+ * result is relative to the Firefox directory unless absolute (`IsRelative=0`).
  */
 export function defaultProfilePath(profilesIni: string): string | null {
   const sections: Array<{ name: string; values: Map<string, string> }> = [];
