@@ -57,7 +57,8 @@ describe("buildTidyDraftQuestion", () => {
 
 describe("isTidyCacheCold", () => {
   const now = Date.parse("2026-11-27T12:00:00.000Z");
-  const minutesAgo = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+  const minutesAgo = (minutes: number) =>
+    DateTime.formatIso(DateTime.makeUnsafe(now - minutes * 60_000));
   const turn = (
     minutes: number,
     extra: { promptCacheExpiresAt?: string; status?: string } = {},
