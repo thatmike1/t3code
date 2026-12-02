@@ -1,12 +1,7 @@
 /**
- * Tab focus: asking the browser to bring an already open tab forward.
- *
- * Nothing outside Firefox can select one of its tabs, so the request is a new
- * tab whose URL carries a marker. A hook in the browser's startup script sees
- * the marker, switches to the open tab with the same URL and closes the new
- * one. The marker format is a contract with that hook: it strips exactly a
- * trailing `#t3-focus` or `&t3-focus` before comparing URLs, so the rest of
- * the string has to stay byte for byte what the browser reported.
+ * Tab focus: a new browser tab whose URL carries a marker; a Firefox startup hook switches
+ * to the open tab with the same URL and closes the new one. The hook strips exactly a
+ * trailing `#t3-focus` or `&t3-focus`, so the rest must stay byte for byte as reported.
  *
  * @module tabFocus
  */

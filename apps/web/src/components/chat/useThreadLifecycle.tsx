@@ -717,11 +717,9 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
         }),
       );
     };
-  // mod+w with no right panel open closes the thread like a browser tab: it
-  // settles through V2's own thread.settle, then lands on the most recently
-  // visited other thread that is still open. It never closes the window. The
-  // server refuses to settle a busy thread; that reason is shown and the
-  // thread stays put rather than being forced.
+  // mod+w with no right panel open settles the thread like closing a browser tab
+  // (V2 thread.settle), then lands on the most recent other open thread; never the
+  // window. The server refuses a busy thread; the reason is shown and it stays.
   const closingThreadKeyRef = useRef<string | null>(null);
   // the thread this view shows right now; cleared on unmount so a settle that
   // lands after the user moved on never navigates.

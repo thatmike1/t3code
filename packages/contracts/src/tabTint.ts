@@ -3,11 +3,9 @@ import * as Schema from "effect/Schema";
 import { ThreadId } from "./baseSchemas.ts";
 
 /**
- * tab tint: a colour the user gave a browser tab by hand (Sidebery's
- * per-tab `customColor` in Firefox), carried back to the thread that opened
- * that tab. the server reads the browser's session file and T3's own tool
- * activity; nothing is ever written to the browser, so removing the colour
- * there removes the marker here.
+ * tab tint: a colour the user gave a browser tab by hand (Sidebery's `customColor`),
+ * carried back to the thread that opened it. read from Firefox's session file and T3's
+ * tool activity; nothing is written to the browser, so clearing it there clears it here.
  */
 export const TabTintColor = Schema.Literals([
   "blue",

@@ -107,11 +107,9 @@ function ShortcutHint({ label, shortcut }: { label: string; shortcut: string | n
 }
 
 /**
- * The spoken summary of the newest reply, readable without hovering. A thin
- * row on top holds play and fold, the words run the strip's full width below.
- * It lives in the composer gutter, left of the composer where there is room,
- * otherwise above it; folded, only the faint row stays, so a summary can still
- * be played without opening it.
+ * The spoken summary of the newest reply, readable without hovering: a thin play and fold
+ * row over full-width words, in the composer gutter left of the composer when there is
+ * room, else above it. Folded, only the row stays, so the summary can still be played.
  */
 export const SayStrip = memo(function SayStrip({
   messageId,
