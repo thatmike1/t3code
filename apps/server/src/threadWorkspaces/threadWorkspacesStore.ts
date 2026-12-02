@@ -11,7 +11,7 @@ import {
 
 export const STORE_FILE_NAME = "thread-workspaces.json";
 /** a thread whose classification came back unsure is asked again from this many user messages */
-export const RETRY_AT_USER_MESSAGES = 3;
+const RETRY_AT_USER_MESSAGES = 3;
 /** the first message must be this old, so the generated title can land first */
 export const FIRST_MESSAGE_SETTLE_MS = 15_000;
 

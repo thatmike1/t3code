@@ -30,7 +30,7 @@ const SOURCE_LABEL: Record<ThreadWorkspaceSource, string> = {
 
 type WorkspaceThread = Pick<EnvironmentThreadShell, "id" | "projectId" | "lineage">;
 
-export function buildThreadWorkspaceMenuItem(
+function buildThreadWorkspaceMenuItem(
   thread: WorkspaceThread,
   readParent: (parentId: string) => WorkspaceThread | null,
 ): ContextMenuItem | null {
@@ -64,9 +64,7 @@ export function buildThreadWorkspaceMenuItem(
   };
 }
 
-export function buildProjectWorkspaceMenuItem(
-  projectIds: ReadonlyArray<string>,
-): ContextMenuItem | null {
+function buildProjectWorkspaceMenuItem(projectIds: ReadonlyArray<string>): ContextMenuItem | null {
   const snapshot = readThreadWorkspacesSnapshot();
   if (snapshot === null || projectIds.length === 0) return null;
   const current = projectIds

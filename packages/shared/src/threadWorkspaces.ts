@@ -22,14 +22,6 @@ export const DEFAULT_THREAD_WORKSPACES: ReadonlyArray<ThreadWorkspace> = [
   },
 ];
 
-export const EMPTY_THREAD_WORKSPACES_SNAPSHOT: ThreadWorkspacesSnapshot = {
-  workspaces: DEFAULT_THREAD_WORKSPACES,
-  projectDefaults: {},
-  manual: {},
-  auto: {},
-  autoTagging: false,
-};
-
 export const MAX_THREAD_WORKSPACES = 8;
 const MAX_NAME_LENGTH = 24;
 const MAX_HINT_LENGTH = 200;

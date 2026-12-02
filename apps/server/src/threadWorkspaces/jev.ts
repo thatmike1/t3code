@@ -8,9 +8,9 @@
 import type { ThreadWorkspace } from "@t3tools/contracts";
 
 export const JEV_API_URL = "https://api.typesafe.ai/v1/systemone";
-export const JEV_MODEL = "jev-1.13.0";
+const JEV_MODEL = "jev-1.13.0";
 /** below this the classifier's pick is not trusted and the thread stays untagged */
-export const JEV_MIN_CONFIDENCE = 0.6;
+const JEV_MIN_CONFIDENCE = 0.6;
 const MAX_MESSAGE_CHARS = 3000;
 const QUESTION_KEY = "workspace";
 

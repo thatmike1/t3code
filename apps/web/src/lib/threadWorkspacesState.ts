@@ -15,7 +15,6 @@ import {
 import {
   ALL_WORKSPACES,
   isThreadInWorkspace,
-  resolveThreadWorkspace,
   resolveWorkspaceView,
   type ThreadWorkspaceSubject,
 } from "@t3tools/shared/threadWorkspaces";
@@ -179,7 +178,7 @@ export function useWorkspaceThreads<T extends EnvironmentThreadShell>(
 }
 
 /** for handlers outside React: whether the thread belongs in the current workspace. */
-export function isThreadShellInWorkspaceView(
+function isThreadShellInWorkspaceView(
   thread: Pick<EnvironmentThreadShell, "id" | "projectId" | "lineage">,
   readParent: (
     parentId: string,
@@ -203,5 +202,3 @@ export function isThreadInCurrentWorkspace(
     readThreadShell(scopeThreadRef(thread.environmentId, parentId as ThreadId)),
   );
 }
-
-export { resolveThreadWorkspace };
