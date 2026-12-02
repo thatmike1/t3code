@@ -409,7 +409,13 @@ describe("claudeLightQueryOptions", () => {
     assert.isFalse(options.persistSession);
     // the reader waits on the first words, so the answer streams
     assert.isTrue(options.includePartialMessages);
-    for (const key of ["plugins", "hooks", "mcpServers", "additionalDirectories", "extraArgs"] as const) {
+    for (const key of [
+      "plugins",
+      "hooks",
+      "mcpServers",
+      "additionalDirectories",
+      "extraArgs",
+    ] as const) {
       assert.isUndefined(options[key], key);
     }
     assert.equal(options.env?.HOME, "/home/test");
@@ -447,16 +453,28 @@ describe("claudeLightAnswerDelta", () => {
   it("reads text deltas of the answer", () => {
     assert.equal(
       ClaudeAdapterV2.claudeLightAnswerDelta(
-        event({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Bug " } }),
+        event({
+          type: "content_block_delta",
+          index: 0,
+          delta: { type: "text_delta", text: "Bug " },
+        }),
       ),
       "Bug ",
     );
   });
 
   it("ignores thinking, subagent text, empty deltas and other messages", () => {
-    const text = { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "x" } };
+    const text = {
+      type: "content_block_delta",
+      index: 0,
+      delta: { type: "text_delta", text: "x" },
+    };
     for (const message of [
-      event({ type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "hm" } }),
+      event({
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "thinking_delta", thinking: "hm" },
+      }),
       event({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "" } }),
       event({ type: "message_start", message: {} }),
       event(text, "toolu_1"),
