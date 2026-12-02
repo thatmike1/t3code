@@ -33,7 +33,7 @@ export const VoiceSpeedSlider = memo(function VoiceSpeedSlider() {
         value={rate}
         onChange={(event) => setRate(Number(event.currentTarget.value))}
         className={cn(
-          "h-1 w-16 cursor-pointer appearance-none rounded-full bg-muted-foreground/25 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "h-1 w-16 cursor-pointer appearance-none rounded-full bg-muted-foreground/25 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           "[&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-muted-foreground [&::-webkit-slider-thumb]:transition-colors hover:[&::-webkit-slider-thumb]:bg-foreground",
           "[&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-muted-foreground hover:[&::-moz-range-thumb]:bg-foreground",
         )}
