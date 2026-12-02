@@ -7,14 +7,10 @@ import * as DesktopIpc from "../DesktopIpc.ts";
 import { OPEN_TAB_FOCUS_CHANNEL } from "../channels.ts";
 
 /**
- * Hands a tab-focus request to the system browser through the same
- * `shell.openExternal` the external-link route uses, so the desktop passes
- * window focus along with it. It is its own channel because that route
- * refuses `file:` URLs, and a coloured tab is often a local page; here a
- * `file:` URL is taken only when it ends in the focus marker.
- *
- * The string goes out untouched rather than re-serialised: the browser hook
- * compares it with the open tab's URL exactly.
+ * Hands a tab-focus request to the system browser via `shell.openExternal`, so window
+ * focus goes along. Own channel because the external-link route refuses `file:` URLs;
+ * here one is taken only when it ends in the focus marker. The string goes out untouched:
+ * the browser hook compares it with the open tab's URL exactly.
  */
 export const openTabFocusUrl = (rawUrl: unknown): Effect.Effect<boolean> =>
   isTabFocusUrl(rawUrl)

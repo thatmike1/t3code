@@ -52,11 +52,9 @@ export function useThreadTabTint(
 }
 
 /**
- * Asks the system browser to bring the tab showing `focusUrl` forward, by
- * opening that URL with the focus marker on it; a hook in the browser swaps
- * the new tab for the one already open. Goes through the desktop shell, the
- * way an external link does, so the desktop hands window focus to the
- * browser. Resolves false when nothing could be opened.
+ * Asks the system browser to bring the `focusUrl` tab forward by opening it with the focus
+ * marker (a browser hook swaps the new tab for the open one), through the desktop shell so
+ * window focus follows. Resolves false when nothing could be opened.
  */
 export async function focusTintedTab(focusUrl: string): Promise<boolean> {
   const marked = appendTabFocusMarker(focusUrl);
