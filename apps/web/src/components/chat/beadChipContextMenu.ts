@@ -14,15 +14,9 @@ const BEAD_CHIP_OPEN_IN_PREVIEW_ITEM = {
 } as const satisfies ContextMenuItem<BeadChipContextMenuAction>;
 
 /**
- * The right-click on a bead chip. The chip is a link to the board, so without this the
- * platform's menu only offers Copy Link, which puts the whole local board URL on the clipboard
- * when the reader wanted the id. Left-click still opens the board.
- *
- * "Open in T3 browser" is offered only where the chip has a thread beside it whose browser panel
- * can take the board, which `openInPreview` being present stands for.
- *
- * A menu that could not be shown resolves quietly; a failed copy rejects so the caller can say so.
- * The open reports its own failures.
+ * The right-click on a bead chip, so a copy gives the id rather than the board URL; left-click
+ * still opens the board. "Open in T3 browser" shows only when `openInPreview` is given. A menu
+ * that could not show resolves quietly, a failed copy rejects, the open reports its own errors.
  */
 export async function showBeadChipContextMenu(options: {
   readonly id: string;
