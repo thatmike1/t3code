@@ -53,6 +53,7 @@ Enable **Settings → Source control & issues → Automatically pull** to fast-f
 Create and manage scheduled tasks in **Settings → Scheduled tasks** (web, desktop, and mobile).
 
 - **Schedules**: Recurring fixed-time schedules use the target environment's time zone. **Once** uses your local time zone (runs on reconnect if offline).
+- **Catch up today if missed**: A fixed-time run missed by more than ten minutes (environment off or asleep) is normally skipped until the next scheduled day. With this on, it runs once as soon as the environment is back the same day. Any run that day counts as the day's run, including **Run now**. It never replays an earlier day, and the environment must run a T3 Code version that supports it.
 - **Destination**: Choose **New thread each run**, **One thread (continue conversation)**, or **One thread (fresh session each run)**. Deleting a target thread deletes tasks bound to it; archiving a target thread causes runs to fail (settle it instead).
 - **Controls**: Edit, pause, resume, run now (except webhook tasks), or delete from the list.
 

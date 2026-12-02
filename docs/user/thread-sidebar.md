@@ -27,6 +27,7 @@ Threads don't require a project. Pick **No project** (or press `mod+alt+n` on we
 - **Drop files onto a thread** (web/desktop): Drag files from your computer onto any thread row to open it and attach them to its composer.
 - **Pin and reorder**: Pin a thread from its menu or drag threads between **Pinned**, **Active**, and **Settled** (or drag out of **Snoozed** to wake). On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu. Custom order syncs across devices (requires an up-to-date server).
 - **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
+- **Narrow the list** (web/desktop): The project filter beside the sidebar search shows one project's threads. Right-click a project there to pin it or make it the home project that `mod+alt+shift+n` opens a new thread in. With more than one machine connected, the machine filter next to it shows only the threads of the machines you check; it resets when T3 Code restarts and never changes where new threads start.
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
 
 ### Working section (beta)
