@@ -120,7 +120,10 @@ export const ComposerGutter = memo(function ComposerGutter({
     <div
       ref={setColumn}
       data-composer-gutter={layout.kind === "side" ? "left" : "dock"}
-      className={cn("pointer-events-none flex flex-col", layout.kind === "side" ? "gap-4" : "gap-1")}
+      className={cn(
+        "pointer-events-none flex flex-col",
+        layout.kind === "side" ? "gap-4" : "gap-1",
+      )}
       style={sideStyle}
     >
       {children(layout.kind)}

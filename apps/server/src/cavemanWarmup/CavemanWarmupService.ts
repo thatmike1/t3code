@@ -50,7 +50,9 @@ const make = Effect.gen(function* () {
               ? Stream.fail(fail("The warm-up needs Claude, and no Claude provider is enabled."))
               : answer.pipe(
                   Stream.map((piece): CavemanWarmupChunk => ({ text: piece })),
-                  Stream.mapError((cause) => fail(`Claude could not write the warm-up. ${cause.message}`)),
+                  Stream.mapError((cause) =>
+                    fail(`Claude could not write the warm-up. ${cause.message}`),
+                  ),
                 ),
           ),
         ),

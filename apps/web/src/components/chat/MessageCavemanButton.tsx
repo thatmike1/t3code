@@ -67,7 +67,9 @@ export const MessageCavemanButton = memo(function MessageCavemanButton({
         <div className="flex flex-col gap-1 py-0.5">
           <p className="font-medium">{label}</p>
           {open ? null : (
-            <p className="text-muted-foreground">A short version to read first, beside the composer.</p>
+            <p className="text-muted-foreground">
+              A short version to read first, beside the composer.
+            </p>
           )}
         </div>
       </TooltipPopup>
