@@ -2948,11 +2948,8 @@ const CLAUDE_LIGHT_QUERY_ENV = {
 } as const;
 
 /**
- * Narrows query options to a bare one-shot question: the given model and the instance's
- * credentials, the caller's system prompt in place of Claude Code's, no tools, MCP servers, hooks,
- * plugins, skills or memory files, no prompt caching, and nothing saved. User settings still load,
- * because they can hold the credentials (an apiKeyHelper) the instance runs on. Partial messages
- * stay on, so the answer can be shown while it is written.
+ * A bare one-shot question: no tools, MCP, hooks, plugins, skills, memory, caching or saving.
+ * User settings still load because they can hold the instance's credentials (an apiKeyHelper).
  */
 export function claudeLightQueryOptions(
   base: ClaudeAgentSdkQueryOptions,
@@ -2975,11 +2972,8 @@ export function claudeLightQueryOptions(
   return {
     ...rest,
     systemPrompt: input.systemPrompt,
-    // thinking holds back the first words by 5 to 12 s. Claude Code 2.1.333 sends adaptive
-    // thinking whatever this says, and CLAUDE_CODE_DISABLE_THINKING (in the env below) only omits
-    // the field, which is no thinking on Haiku 4.5 but adaptive on Haiku 5.5; there, low effort is
-    // what makes most answers skip it (seen through a logging proxy, 1 Dec 2026). The explicit
-    // setting stays for a Claude Code that passes it on.
+    // Claude Code 2.1.333 sends adaptive thinking whatever this says (Haiku 5.5 then thinks
+    // unless effort is low, seen 1 Dec 2026); kept for a Claude Code that passes it on.
     effort: input.effort,
     thinking: { type: "disabled" },
     // A title skips the extra request Claude Code sends to name a new session.
