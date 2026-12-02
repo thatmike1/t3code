@@ -7,7 +7,7 @@ import { ThreadId } from "./baseSchemas.ts";
  * before the reply itself. a fresh one-shot query on a small Claude model writes it; it sees only
  * the message text, never the thread.
  */
-export const CAVEMAN_WARMUP_MAX_LENGTH = 200_000;
+const CAVEMAN_WARMUP_MAX_LENGTH = 200_000;
 
 export const CavemanWarmupInput = Schema.Struct({
   /** the thread the message belongs to; names the query in logs, its conversation is not read. */
