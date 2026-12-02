@@ -29,6 +29,8 @@ const state = vi.hoisted(() => ({
   browserAssetMints: 0,
   openedBrowserUrls: [] as string[],
   diffWorkersReady: true,
+  // fork: host files are editable, so a test needing the read-only viewer drops write access.
+  canWriteFiles: true,
 }));
 
 vi.mock(import("@t3tools/client-runtime/state/runtime"), async (original) => ({
@@ -39,7 +41,8 @@ vi.mock(import("@t3tools/client-runtime/state/runtime"), async (original) => ({
 vi.mock(import("~/state/session"), async (original) => ({
   ...(await original()),
   readEnvironmentScope: () => true,
-  useEnvironmentScope: () => true,
+  useEnvironmentScope: (_environmentId: unknown, scope: string) =>
+    scope !== "filesystem:write" || state.canWriteFiles,
 }));
 vi.mock(import("~/state/filesystem"), async (original) => ({
   ...(await original()),
@@ -205,6 +208,7 @@ function setup() {
   state.assetResources = [];
   state.openedBrowserUrls = [];
   state.diffWorkersReady = true;
+  state.canWriteFiles = true;
   let mints = 0;
   state.mintUrl.mockReset().mockImplementation(async () => `/assets/report.docx?mint=${++mints}`);
   state.writeFile.mockReset().mockResolvedValue(AsyncResult.success(undefined));
@@ -464,7 +468,8 @@ describe("source file scroll", () => {
       (_, i) =>
         `Line ${i + 1}. ${"Notes that wrap across the preview. ".repeat(2 + ((i * 7) % 9))}`,
     ).join("\n");
-    // A file outside the workspace is read-only, which CodeView renders.
+    // A file opened without write access is read-only, which CodeView renders.
+    state.canWriteFiles = false;
     const hostFile = (reveal: { line: number; requestId: number } | null) => {
       const relativePath = "/outside/notes.txt";
       state.file = { relativePath, contents, byteLength: contents.length, truncated: false };
