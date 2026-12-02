@@ -47,7 +47,7 @@ ${draft}
  */
 export const TIDY_COLD_CACHE_AFTER_MS = 55 * 60_000;
 /** Overrides TIDY_COLD_CACHE_AFTER_MS in milliseconds, so the warm-up can be tried without waiting. */
-export const TIDY_COLD_CACHE_AFTER_ENV = "T3CODE_TIDY_COLD_AFTER_MS";
+const TIDY_COLD_CACHE_AFTER_ENV = "T3CODE_TIDY_COLD_AFTER_MS";
 
 export function tidyColdCacheAfterMs(environment: Readonly<Record<string, string | undefined>>) {
   const raw = environment[TIDY_COLD_CACHE_AFTER_ENV]?.trim();

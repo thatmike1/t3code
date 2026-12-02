@@ -67,7 +67,7 @@ export function useCavemanWarmupCommand(
 }
 
 /** The player's key for a warm-up, apart from the summary of the same message. */
-export function warmupVoiceKey(messageId: string): string {
+function warmupVoiceKey(messageId: string): string {
   return `caveman-warmup:${messageId}`;
 }
 
