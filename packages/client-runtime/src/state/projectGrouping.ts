@@ -119,11 +119,9 @@ function resolveProjectGroupingMode(
   );
 }
 
-// a per-repo deploy key lives behind an ssh config alias such as
-// `git@github-ccchat:owner/repo.git`, and the server keeps the alias as the
-// key's host. every `github-<name>` alias points at github.com; a dotless host
-// is never a public https host, so only aliases match. the remote url itself
-// stays untouched because git needs the alias.
+// per-repo deploy keys use ssh aliases like `git@github-ccchat:owner/repo.git`, kept by
+// the server as the host. every `github-<name>` alias means github.com (a dotless host is
+// never a public https host); the remote url stays untouched because git needs the alias.
 const GITHUB_SSH_ALIAS_HOST = /^github-[^./]+\//i;
 
 function deriveRepositoryScopedKey(

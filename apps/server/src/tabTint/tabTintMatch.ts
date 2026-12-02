@@ -1,14 +1,8 @@
 // @effect-diagnostics nodeBuiltinImport:off - pure string and URL helpers, no I/O.
 /**
- * Which thread opened which browser tab, and so which thread a coloured tab
- * belongs to.
- *
- * The evidence is the thread's own command turn items: a command such as
- * `xdg-open http://127.0.0.1:1346/` or `cd site && xdg-open index.html` is an
- * open. Commands are read with a small shell lexer rather than a regex so a
- * `cd` earlier in the same command moves the directory a relative path
- * resolves against, and so text that merely mentions `xdg-open` (a heredoc
- * body, a quoted argument) does not count.
+ * Which thread opened which browser tab, from its command turn items (`xdg-open ...`).
+ * A small shell lexer, not a regex, so an earlier `cd` moves the base for relative paths
+ * and a heredoc or quoted mention of `xdg-open` does not count.
  *
  * @module tabTintMatch
  */
@@ -29,11 +23,10 @@ interface ShellWord {
 }
 
 /**
- * Splits a shell command into simple commands, each a list of words. Quotes
- * and backslashes are honoured, `;` `&` `|` newlines, parentheses and
- * backticks separate commands, redirections and their targets are dropped,
- * comments and heredoc bodies are skipped. It is not a full shell parser; it
- * only has to find the commands that open things and the `cd`s before them.
+ * Splits a shell command into simple commands, each a list of words: quotes and
+ * backslashes honoured; `;` `&` `|` newlines, parentheses and backticks separate;
+ * redirections, comments and heredoc bodies dropped. Not a full parser: it only has to
+ * find the commands that open things and the `cd`s before them.
  */
 function lexShell(command: string): Array<Array<ShellWord>> {
   const commands: Array<Array<ShellWord>> = [];
@@ -359,13 +352,9 @@ function trimTrailingSlash(path: string): string {
 }
 
 /**
- * How strongly an opened URL claims a tab, or null when it does not.
- *
- * An exact page match is strongest. Otherwise an http(s) open claims the
- * whole first path segment it sits under, so opening `/proto/x` claims every
- * tab under `/proto/`, but not the site root; only opening the root itself
- * claims the whole origin. A longer claimed prefix beats a shorter one. File
- * URLs only ever match exactly.
+ * How strongly an opened URL claims a tab, or null. An exact page match is strongest; an
+ * http(s) open otherwise claims its first path segment (`/proto/x` claims `/proto/`) and
+ * only the root claims the whole origin. Longer prefixes win; file URLs match only exactly.
  */
 function claimStrength(opened: ParsedUrl, tab: ParsedUrl): number | null {
   if (opened.isFile !== tab.isFile || opened.origin !== tab.origin) return null;
@@ -380,20 +369,10 @@ function claimStrength(opened: ParsedUrl, tab: ParsedUrl): number | null {
 }
 
 /**
- * The tint each live thread earns from the coloured tabs.
- *
- * Each tab goes to the claim that matches it most strongly (see
- * `claimStrength`), and among equally strong claims to the thread that opened
- * it most recently. Claims from threads not in `liveThreadIds` (archived or
- * deleted) are ignored before that contest, so a live thread still gets a tab
- * an archived one also opened. A thread whose tabs carry several colours
- * shows the colour most of them carry, ties going to Sidebery's palette
- * order. Tabs no live thread claims are ignored.
- *
- * `focusUrl` is the tab a click on the marker brings forward: among the
- * thread's tabs in the colour it shows, the one whose winning claim the
- * thread opened most recently, ties going to the smaller URL string so the
- * choice does not depend on tab order in the browser.
+ * The tint each live thread earns: each tab goes to its strongest claim, ties to the latest
+ * opener, after claims from non-live threads are dropped. A thread shows its majority colour
+ * (ties by Sidebery's palette order); `focusUrl` is its latest-claimed tab in that colour,
+ * ties to the smaller URL so browser tab order does not matter.
  */
 export function matchTabTints(
   tabs: ReadonlyArray<ColoredTab>,

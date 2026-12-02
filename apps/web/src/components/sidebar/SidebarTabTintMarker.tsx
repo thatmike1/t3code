@@ -9,17 +9,10 @@ import { toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
 /**
- * The colour the user gave, in Sidebery, to browser tabs this thread opened.
- * A quiet stripe on the leading edge of a sidebar row; it follows the
- * browser, so clearing the colour there clears it here. Clicking it brings
- * the browser forward on that tab. The stripe is 3 px, so the button around
- * it is a wider invisible strip and the stripe only thickens under the
- * pointer. It stays out of the tab order (the row is the keyboard target),
- * and only `click` is stopped: pointer-down still reaches the row for
- * dragging and a right click still opens the row's menu.
- *
- * Renders nothing when the thread has no tinted tab. The parent row must be
- * positioned, since the marker is absolutely placed against it.
+ * The Sidebery colour of browser tabs this thread opened, as a 3 px stripe on the row's
+ * leading edge; clicking brings that tab forward. Only `click` is stopped, so the row still
+ * drags and opens its menu. Renders nothing without a tinted tab; the parent row must be
+ * positioned.
  */
 export const SidebarTabTintMarker = memo(function SidebarTabTintMarker(props: {
   readonly environmentId: EnvironmentId;

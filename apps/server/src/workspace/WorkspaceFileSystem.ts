@@ -155,12 +155,9 @@ export class WorkspaceFileSystem extends Context.Service<
       WorkspaceFileSystemError | WorkspacePaths.WorkspacePathOutsideRootError
     >;
     /**
-     * Write a file relative to the workspace root, or update an existing host
-     * file by absolute path when its original contents are supplied.
-     *
-     * Workspace-relative paths can create parent directories and cannot escape
-     * the workspace root. Host paths update regular files, or create one on an
-     * explicit request.
+     * Write a file relative to the workspace root (may create parents, cannot escape
+     * it), or update an existing host file by absolute path when its original contents
+     * are supplied; a host path creates a file only on an explicit request.
      */
     readonly writeFile: (
       input: ProjectWriteFileInput,
