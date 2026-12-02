@@ -216,7 +216,8 @@ function buttonsLabelled(container: HTMLElement, label: string) {
 
 const USER_MESSAGE = { userMessage: true };
 
-it("keeps decimal markers in nested user lists while documents keep their counter styles", async () => {
+// fork: user messages number a point's sub-points a, b, c (the Tidy button writes them).
+it("letters nested user list markers while documents keep their counter styles", async () => {
   setup();
   const text = "1. Outer\n   1. Nested\n   7. Skipped\n      1. Deeper\n      4. Fourth";
   await using screen = await render(
@@ -240,7 +241,7 @@ it("keeps decimal markers in nested user lists while documents keep their counte
   const [message, preview] = screen.container.querySelectorAll(".chat-markdown");
   expect(
     [...message!.querySelectorAll("ol")].map((list) => getComputedStyle(list).listStyleType),
-  ).toEqual(["decimal", "decimal", "decimal"]);
+  ).toEqual(["decimal", "lower-alpha", "lower-alpha"]);
   expect(
     [...preview!.querySelectorAll("ol")].map((list) => getComputedStyle(list).listStyleType),
   ).toEqual(["decimal", "lower-alpha", "lower-roman"]);
