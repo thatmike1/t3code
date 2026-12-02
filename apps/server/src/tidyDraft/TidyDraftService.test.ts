@@ -22,7 +22,6 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 
 import { ClaudeProviderCapabilitiesV2 } from "../orchestration-v2/Adapters/ClaudeAdapterV2.ts";
@@ -239,7 +238,7 @@ const tidy = Effect.fn("test.tidy")(function* (options: {
         }),
     }),
     Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
-      get: (id) => Effect.succeed(Option.some({ ...runtime, providerSessionId: id })),
+      get: (id) => Effect.succeedSome({ ...runtime, providerSessionId: id }),
       askDetachedSideQuestion: () => Effect.die("unexpected detached query"),
     }),
   );

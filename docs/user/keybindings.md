@@ -24,7 +24,7 @@ To free a default shortcut, choose **Unassign** from its row menu (**Reset to de
 
 Configure whether `Enter` sends or requires `mod+Enter` in **Settings → Chat → Send shortcut** (`Shift+Enter` always inserts a newline).
 
-In a new thread, `alt+1` selects Opus 5.5, `alt+3` GPT-6.1 Sol, `alt+4` Fable 5.1, `alt+6` Astra, and `alt+9` Luna without opening the model picker. These model shortcuts leave started threads alone. Change their keys in **Settings → Keybindings** by searching for **Model: Select**. `alt+2` and `alt+5` continue to decrease and increase effort. In **Settings → General → Model shortcut targets**, each row shows its key and a model picker limited to that shortcut's provider family, listing the selected environment's catalog. The reset arrow beside a row restores the default. Targets are saved for this client, separately from the keys.
+Nine numbered model shortcuts, **Model shortcut 1** to **Model shortcut 9**, each pick one model for a new thread without opening the model picker. They leave started threads alone. In **Settings → Keybindings**, each one's row shows its key and, beside it, a picker for the model it selects; the clear arrow empties the slot. A new install starts with every slot empty, and an empty slot only shows a hint when pressed. Slots 1, 3, 4, 6, 7, 8 and 9 default to `alt+1` and so on; slots 2 and 5 start unbound so `alt+2` and `alt+5` stay free for effort. Models are saved for this client, separately from the keys. Builds before the slots had named shortcuts on `alt+1/3/4/6/9`; updating moves each one into the slot of the same digit with the model it picked.
 
 In the model picker, use `Left`/`Shift+Tab` to move to the provider list, `Right` to return to search or move into effort levels, and `Up`/`Down`/`Enter` to select.
 
@@ -89,6 +89,7 @@ The last matching rule in `keybindings.json` wins, even across different command
 - `thread.undo` (`mod+z`): Undoes recent sidebar actions (unpin, settle, snooze, archive, discard draft) within 5 seconds, including consecutive actions of the same kind.
 - `navigation.back` (`mod+[`) / `navigation.forward` (`mod+]`): Moves through visited pages.
 - `chat.new` / `chat.newLocal` / `chat.newWithoutProject` (`mod+alt+n`): Start new threads using your [new-thread defaults](./thread-sidebar.md#start-a-thread) or [without a project](./thread-sidebar.md#start-without-a-project).
+- `chat.newHome` (`mod+alt+shift+n`): Always starts the thread in your home project, wherever you are. Choose the home project by right-clicking a project in the sidebar's project filter and picking **Set as home project**.
 
 ## Reserved and platform shortcuts
 
