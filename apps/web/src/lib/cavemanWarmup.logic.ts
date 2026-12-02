@@ -8,7 +8,7 @@ import { stripSayComments } from "./claudeVoice";
 export const CAVEMAN_WARMUP_MIN_CHARS = 1500;
 
 /** How many finished warm-ups are remembered across restarts. */
-export const CAVEMAN_WARMUP_CACHE_LIMIT = 40;
+const CAVEMAN_WARMUP_CACHE_LIMIT = 40;
 
 /** Whether a settled assistant message is long enough to offer a warm-up; the say part does not count. */
 export function offersCavemanWarmup(text: string): boolean {
