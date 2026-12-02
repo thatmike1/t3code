@@ -7,7 +7,7 @@ import { ThreadId } from "./baseSchemas.ts";
  * marks which asks of its last reply the draft answers. it asks a side question using the session's prompt
  * cache, with a normal warm-up turn first if Claude's cache is cold.
  */
-export const TIDY_DRAFT_MAX_LENGTH = 50_000;
+const TIDY_DRAFT_MAX_LENGTH = 50_000;
 
 export const TidyDraftInput = Schema.Struct({
   threadId: ThreadId,
