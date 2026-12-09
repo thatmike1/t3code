@@ -1,9 +1,10 @@
 /**
- * A warm-up's short Markdown as blocks of styled words plus the plain text the player reads. Each
- * spoken word carries the index the player reports for it, so the panel can light the word read.
+ * A warm-up's short Markdown as blocks of styled words plus the plain text read aloud. Each
+ * spoken word carries its offset in that text, which is where the read-aloud controller reports
+ * it, so the voice dock can light the word being read and read from a clicked one.
  */
 
-import { isSpeakableSentence, splitSentences } from "./claudeVoice";
+import { isSpeakableSentence } from "./claudeVoice";
 
 export type WarmupStyle = "plain" | "bold" | "code";
 
@@ -14,8 +15,8 @@ export interface WarmupWordPart {
 
 export interface WarmupWord {
   readonly parts: ReadonlyArray<WarmupWordPart>;
-  /** Index among the spoken words, as the player counts them; null for a word that is not read. */
-  readonly index: number | null;
+  /** Offset in the spoken text; null for a word that is not read. */
+  readonly offset: number | null;
 }
 
 export interface WarmupBlock {
@@ -29,7 +30,7 @@ export interface WarmupBlock {
 
 export interface WarmupSpeech {
   readonly blocks: ReadonlyArray<WarmupBlock>;
-  /** What the play button sends to the player: one line per block, no Markdown. */
+  /** What is read aloud: one line per block, no Markdown. */
   readonly spoken: string;
 }
 
@@ -93,7 +94,8 @@ export function warmupSpokenText(markdown: string): string {
 export function parseWarmup(markdown: string): WarmupSpeech {
   const blocks: WarmupBlock[] = [];
   const spokenLines: string[] = [];
-  let next = 0;
+  // where the next spoken line starts in `spoken`
+  let lineStart = 0;
   let gap = false;
   let fence: string | null = null;
 
@@ -109,7 +111,7 @@ export function parseWarmup(markdown: string): WarmupSpeech {
           kind: "code",
           depth: 0,
           gapBefore: gap,
-          words: words.map((text) => ({ parts: [{ text, style: "code" }], index: null })),
+          words: words.map((text) => ({ parts: [{ text, style: "code" }], offset: null })),
         });
         gap = false;
       }
@@ -136,25 +138,26 @@ export function parseWarmup(markdown: string): WarmupSpeech {
 
     const parts = runsToWords(inlineRuns(line, base));
     const texts = parts.map(wordText);
-    // the player splits a line into sentences at whitespace and skips ones with nothing to say
-    const indices: Array<number | null> = [];
-    for (const sentence of splitSentences(texts.join(" "))) {
-      const count = sentence.length === 0 ? 0 : sentence.split(/\s+/).length;
-      const speakable = isSpeakableSentence(sentence);
-      for (let word = 0; word < count; word += 1) indices.push(speakable ? next++ : null);
-    }
     if (parts.length === 0) continue;
+    const plain = texts.join(" ");
+    const spoken = isSpeakableSentence(plain);
+    let at = lineStart;
     blocks.push({
       kind,
       depth,
       gapBefore: gap,
-      words: parts.map((wordParts, at) => ({ parts: wordParts, index: indices[at] ?? null })),
+      words: texts.map((text, index) => {
+        const offset = spoken ? at : null;
+        at += text.length + 1;
+        return { parts: parts[index]!, offset };
+      }),
     });
     gap = false;
-    const plain = texts.join(" ");
-    if (isSpeakableSentence(plain)) {
+    if (spoken) {
       // a line with no closing mark gets one, so the voice pauses between bullets
-      spokenLines.push(/[.!?…:;,]$/.test(plain) ? plain : `${plain}.`);
+      const line = /[.!?…:;,]$/.test(plain) ? plain : `${plain}.`;
+      spokenLines.push(line);
+      lineStart += line.length + 1;
     }
   }
 

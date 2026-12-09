@@ -1,6 +1,6 @@
 /**
- * Text side of the fork's voice feature: which part of a reply is spoken, how it is split
- * for the speech service, and which messages live voice reads. The spoken part is the
+ * Text side of the fork's voice feature: which part of a reply is spoken, and which messages
+ * live voice reads. The spoken part is the
  * final reply's `<!-- say: ... -->`, invisible when rendered and stripped from copies.
  */
 
@@ -11,11 +11,6 @@ const OPEN_SAY_COMMENT_PATTERN = /<!--\s*say:[\s\S]*$/i;
 
 /** Spoken text longer than this, with no say part, is cut to its first paragraph in live mode. */
 export const LIVE_VOICE_FULL_TEXT_LIMIT = 600;
-
-/** Upper bound for one request to the speech service; a short clip renders in about half a second. */
-const SPEECH_CHUNK_MAX_CHARS = 350;
-/** The first chunk is kept shorter so audio starts quickly. */
-const SPEECH_FIRST_CHUNK_MAX_CHARS = 200;
 
 /** Returns the content of the last `<!-- say: ... -->` comment, or null when there is none. */
 export function extractSay(text: string): string | null {
@@ -33,22 +28,8 @@ export function stripSayComments(text: string): string {
   return stripped === text ? text : stripped.replace(/\n{3,}/g, "\n\n").trimEnd();
 }
 
-function stripHtmlComments(text: string): string {
+export function stripHtmlComments(text: string): string {
   return text.replace(HTML_COMMENT_PATTERN, "");
-}
-
-/** What the speak button reads: the say part when present, otherwise the text without HTML comments. */
-export function spokenText(text: string): string {
-  return extractSay(text) ?? stripHtmlComments(text).trim();
-}
-
-/** What the speak button's tooltip previews: the say part verbatim, or a note that the whole message is read. */
-export type SpeakPreview = { kind: "say"; text: string } | { kind: "whole-message" };
-
-/** Tooltip preview for the speak button, matching what {@link spokenText} reads. */
-export function speakPreview(text: string): SpeakPreview {
-  const say = extractSay(text);
-  return say === null ? { kind: "whole-message" } : { kind: "say", text: say };
 }
 
 /**
@@ -68,80 +49,9 @@ function firstParagraph(text: string): string {
   return paragraphs.find((paragraph) => paragraph.length > 0 && !paragraph.startsWith("```")) ?? "";
 }
 
-/** Fenced code reads terribly aloud, and a fence split across chunks defeats the service's markdown stripping. */
-function dropFencedCode(text: string): string {
-  return text.replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[^\n]*$|(?![\s\S]))/gm, "");
-}
-
-function splitLongSentence(sentence: string, maxChars: number): string[] {
-  const parts: string[] = [];
-  let rest = sentence;
-  while (rest.length > maxChars) {
-    const window = rest.slice(0, maxChars);
-    const breakAt = Math.max(
-      window.lastIndexOf(", "),
-      window.lastIndexOf("; "),
-      window.lastIndexOf(": "),
-    );
-    const cut = breakAt > maxChars / 3 ? breakAt + 1 : window.lastIndexOf(" ");
-    const end = cut > 0 ? cut : maxChars;
-    parts.push(rest.slice(0, end).trim());
-    rest = rest.slice(end).trim();
-  }
-  if (rest.length > 0) parts.push(rest);
-  return parts;
-}
-
-/** One line's sentences, cut only at whitespace after . ! ? or …, so each is a run of whole words. */
-export function splitSentences(line: string): string[] {
-  return line
-    .trim()
-    .split(/(?<=[.!?…])\s+(?=\S)/)
-    .map((sentence) => sentence.trim());
-}
-
 /** A sentence with no letter or digit (a lone dash, an empty line) is not sent to the speech service. */
 export function isSpeakableSentence(sentence: string): boolean {
   return /[\p{L}\p{N}]/u.test(sentence);
-}
-
-/**
- * Splits text into sentence-aligned chunks for the speech service, so the first
- * clip comes back fast and later ones are fetched while earlier ones play.
- * Never returns an empty chunk (the service rejects empty text).
- */
-export function chunkForSpeech(
-  text: string,
-  options: { maxChars?: number; firstChunkMaxChars?: number } = {},
-): string[] {
-  const maxChars = options.maxChars ?? SPEECH_CHUNK_MAX_CHARS;
-  const firstChunkMaxChars = options.firstChunkMaxChars ?? SPEECH_FIRST_CHUNK_MAX_CHARS;
-  const sentences = dropFencedCode(text)
-    .split(/\n+/)
-    .flatMap(splitSentences)
-    .filter(isSpeakableSentence);
-
-  const chunks: string[] = [];
-  let current = "";
-  const limit = () => (chunks.length === 0 ? firstChunkMaxChars : maxChars);
-  const flush = () => {
-    if (current.length > 0) chunks.push(current);
-    current = "";
-  };
-  for (const sentence of sentences) {
-    for (const piece of splitLongSentence(sentence, maxChars)) {
-      const joined = current.length === 0 ? piece : `${current} ${piece}`;
-      if (joined.length <= limit() || current.length === 0) {
-        current = joined;
-      } else {
-        flush();
-        current = piece;
-      }
-      if (current.length >= limit()) flush();
-    }
-  }
-  flush();
-  return chunks;
 }
 
 export interface LiveVoiceMessage {

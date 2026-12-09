@@ -6,7 +6,6 @@ import {
   readAloudHighlightRoot,
 } from "../../speech/readAloudHighlight";
 import { MessageCavemanButton } from "./MessageCavemanButton";
-import { MessageSpeakButton } from "./MessageSpeakButton";
 import { shouldPreserveAssistantLineBreaks } from "@t3tools/shared/assistantInsights";
 import { MessageId, type TurnItemId } from "@t3tools/contracts";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
@@ -253,11 +252,6 @@ function AssistantMessageMeta({
         showCopyButton={showCopyButton}
         streaming={copyStreaming}
       />
-      <AssistantSpeakButton
-        message={message}
-        showSpeakButton={showCopyButton}
-        streaming={copyStreaming}
-      />
       <AssistantCavemanButton
         message={message}
         showCavemanButton={showCopyButton}
@@ -436,25 +430,6 @@ export function McpAppTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "
       />
     </div>
   );
-}
-
-function AssistantSpeakButton({
-  message,
-  showSpeakButton,
-  streaming,
-}: {
-  message: ChatMessage;
-  showSpeakButton: boolean;
-  streaming: boolean;
-}) {
-  // shown exactly when the copy button is: a settled, non-empty final answer
-  const { visible } = resolveAssistantMessageCopyState({
-    text: message.text ?? null,
-    showCopyButton: showSpeakButton,
-    streaming,
-  });
-  if (!visible) return null;
-  return <MessageSpeakButton messageId={message.id} text={message.text} />;
 }
 
 function AssistantCavemanButton({
