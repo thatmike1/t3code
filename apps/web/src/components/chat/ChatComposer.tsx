@@ -4270,7 +4270,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       data-chat-composer-form="true"
       {...threadContextDropTargetProps()}
     >
-      <ComposerBanner.Dock className="relative">
+      {/* fork: while the voice dock is open, a backing from the composer's left edge to its right
+          keeps the thread's text from showing beside and through the dock */}
+      <ComposerBanner.Dock
+        className={cn(
+          "relative",
+          "has-data-[voice-dock=open]:isolate has-data-[voice-dock=open]:before:pointer-events-none has-data-[voice-dock=open]:before:absolute has-data-[voice-dock=open]:before:-inset-x-(--chat-composer-drawer-inset) has-data-[voice-dock=open]:before:-top-2 has-data-[voice-dock=open]:before:bottom-0 has-data-[voice-dock=open]:before:-z-1 has-data-[voice-dock=open]:before:bg-[linear-gradient(to_bottom,transparent,var(--background)_0.5rem)]",
+        )}
+      >
         <ComposerBanner.Column>
           <ComposerBannerStack items={shelfItems} />
           {/* fork: the voice dock replaces upstream's read-aloud bar */}
