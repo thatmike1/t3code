@@ -1,6 +1,6 @@
 import { createReadAloudController } from "@t3tools/client-runtime/read-aloud";
 import { DEFAULT_READ_ALOUD_SETTINGS } from "@t3tools/contracts";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createLiveVoiceQueue } from "../lib/voiceDock.logic";
 import { createClaudeVoice, type ClaudeVoiceClip, type ClipAudio } from "./claudeVoicePlayback";
@@ -281,6 +281,65 @@ describe("the Claude voice through the read-aloud controller", () => {
     await settle();
     expect(controller.getSnapshot()).toMatchObject({ id: "reply", status: "playing" });
     expect(newer.paused).toBe(false);
+    controller.stop();
+  });
+
+  it("resumes the newer seek's clip while an older seek's open is still held", async () => {
+    let finishOlder!: () => void;
+    const older = new Promise<void>((resolve) => {
+      finishOlder = resolve;
+    });
+    const { controller, opened } = fakeVoice({
+      open: (text) => (text.includes("Paragraph 20 ") ? older : undefined),
+    });
+    const markdown = longReply(45, 38);
+    void controller.start("reply", markdown, SETTINGS);
+    await settle();
+    expect(controller.seek("reply", markdown.indexOf("Paragraph 20 "))).not.toBeNull();
+    await settle();
+    expect(controller.seek("reply", markdown.indexOf("zebra"))).not.toBeNull();
+    await settle();
+    const newer = opened.at(-1)!;
+    expect(newer.text).toContain("zebra");
+    expect(newer.paused).toBe(false);
+    controller.pause();
+    expect(newer.paused).toBe(true);
+    await controller.resume();
+    await settle();
+    expect(controller.getSnapshot()).toMatchObject({ id: "reply", status: "playing" });
+    expect(newer.paused).toBe(false);
+    finishOlder();
+    await settle();
+    expect(newer.paused).toBe(false);
+    controller.stop();
+  });
+});
+
+describe("the Claude voice's deadline", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("gives up on audio whose metadata never loads, and renders it again next time", async () => {
+    vi.useFakeTimers();
+    let hang = true;
+    const { controller, fetched, opened } = fakeVoice({
+      open: () => (hang ? new Promise<void>(() => {}) : undefined),
+    });
+    const reading = controller.start("say", "One two three.", SETTINGS);
+    await settle();
+    expect(controller.getSnapshot().status).toBe("loading");
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(controller.getSnapshot().status).toBe("loading");
+    await vi.advanceTimersByTimeAsync(1);
+    await reading;
+    expect(controller.getSnapshot()).toMatchObject({ id: "say", status: "error" });
+    hang = false;
+    void controller.start("say", "One two three.", SETTINGS);
+    await settle();
+    expect(fetched).toEqual(["One two three.", "One two three."]);
+    expect(opened).toHaveLength(1);
+    expect(controller.getSnapshot().status).toBe("playing");
     controller.stop();
   });
 });

@@ -43,10 +43,14 @@ class MemoryStorage {
   }
 }
 
-/** What the system voice was asked to say. */
+/** What the system voice was asked to say, and the utterances, so a test can end them. */
 const spoken: string[] = [];
+const utterances: FakeUtterance[] = [];
 const fakeSpeechSynthesis = {
-  speak: (utterance: { text: string }) => spoken.push(utterance.text),
+  speak: (utterance: FakeUtterance) => {
+    spoken.push(utterance.text);
+    utterances.push(utterance);
+  },
   resume: () => {},
   pause: () => {},
   cancel: () => {},
@@ -122,15 +126,37 @@ function cutShort() {
   );
 }
 
+/** A response whose body never finishes until the request aborts, as a real fetch's does. */
+function stalled(signal: AbortSignal) {
+  return new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array(16));
+        signal.addEventListener("abort", () => controller.error(signal.reason), { once: true });
+      },
+    }),
+    { headers: { "Content-Type": "audio/wav" } },
+  );
+}
+
+/** A request the service never answers; it rejects only when the request aborts. */
+function hung(signal: AbortSignal) {
+  return new Promise<Response>((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+}
+
 const sent: string[] = [];
-function serviceAnswering(speak: (text: string) => Response | Promise<Response>) {
+function serviceAnswering(
+  speak: (text: string, signal: AbortSignal) => Response | Promise<Response>,
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith("/health")) return Response.json({ ok: true });
       const text = (JSON.parse(String(init?.body)) as { text: string }).text;
       sent.push(text);
-      return speak(text);
+      return speak(text, init!.signal!);
     }),
   );
 }
@@ -139,6 +165,7 @@ const storage = new MemoryStorage();
 
 beforeEach(() => {
   spoken.length = 0;
+  utterances.length = 0;
   sent.length = 0;
   StubAudio.opened = [];
   storage.items.clear();
@@ -161,6 +188,7 @@ beforeEach(() => {
 
 afterEach(() => {
   readAloudController.stop();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -251,6 +279,73 @@ describe("the Claude voice falling back to the chosen provider", () => {
     await settle();
     expect(readAloudController.getSnapshot()).toMatchObject({ id: "reply", status: "playing" });
     expect(spoken[0]).toMatch(/^plain thing about the build/);
+  });
+});
+
+describe("the Claude voice when the service hangs", () => {
+  const withSystemFallback = () =>
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      readAloud: { ...DEFAULT_READ_ALOUD_SETTINGS, provider: "system" },
+    });
+
+  it("keeps the fallback for the rest of the reading once it takes over", async () => {
+    vi.useFakeTimers();
+    withSystemFallback();
+    serviceAnswering((_, signal) => hung(signal));
+    useClaudeVoiceStore.setState({ health: "available" });
+    // the system voice reads in 3,500-character spans, so this reply is three of them
+    const reply = Array.from(
+      { length: 70 },
+      (_, index) =>
+        `Paragraph ${index} says a plain thing about the build, the tests and what is left to do, so a listener can follow.`,
+    ).join("\n\n");
+    expect(reply.length).toBeGreaterThan(7_000);
+    expect(reply.length).toBeLessThan(10_500);
+    const reading = readAloudController.start("reply", reply, currentPlaybackReadAloudSettings());
+    await settle();
+    expect(sent).toHaveLength(1);
+    expect(utterances).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(30_000);
+    await settle();
+    for (let span = 0; span < 3; span += 1) {
+      expect(utterances).toHaveLength(span + 1);
+      utterances[span]!.onend?.();
+      await settle();
+    }
+    await reading;
+    expect(readAloudController.getSnapshot().status).toBe("idle");
+    expect(sent).toHaveLength(1);
+    expect(utterances).toHaveLength(3);
+    expect(utterances.map((utterance) => utterance.text).join(" ")).toMatch(/Paragraph 69 /);
+  });
+
+  it("gives up on a body that stalls at the deadline, falls back, and asks again next time", async () => {
+    vi.useFakeTimers();
+    withSystemFallback();
+    const markdown = "The stalled body never finishes, so the deadline has to end it.";
+    serviceAnswering((_, signal) => stalled(signal));
+    useClaudeVoiceStore.setState({ health: "available" });
+    void readAloudController.start("reply", markdown, currentPlaybackReadAloudSettings());
+    await settle();
+    expect(sent).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(29_999);
+    await settle();
+    expect(spoken).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    await settle();
+    expect(spoken).toEqual([markdown]);
+    expect(readAloudController.getSnapshot()).toMatchObject({ id: "reply", status: "playing" });
+    expect(useClaudeVoiceStore.getState().health).toBe("unavailable");
+    // the service comes back; the failed render is not replayed from the cache
+    readAloudController.stop();
+    serviceAnswering((text) => wav(text));
+    useClaudeVoiceStore.setState({ health: "available" });
+    void readAloudController.start("reply", markdown, currentPlaybackReadAloudSettings());
+    await settle();
+    expect(sent).toEqual([markdown, markdown]);
+    expect(StubAudio.opened).toHaveLength(1);
+    expect(readAloudController.getSnapshot()).toMatchObject({ id: "reply", status: "playing" });
   });
 });
 
