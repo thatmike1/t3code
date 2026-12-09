@@ -4,7 +4,10 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   clampVoiceSpeed,
   createLiveVoiceQueue,
+  DOCK_MORPH_FADE_MS,
+  DOCK_MORPH_MS,
   dockModeOfReading,
+  dockMorphTracks,
   LEGACY_VOICE_RATE_KEY,
   liveVoiceReading,
   migrateVoiceRate,
@@ -186,5 +189,40 @@ describe("resolveDockView", () => {
       }),
     ).toEqual({ modes: ["reply"], mode: "reply" });
     expect(resolveDockView({ ...none, selected: null })).toEqual({ modes: [], mode: null });
+  });
+});
+
+describe("dockMorphTracks", () => {
+  const tab = { left: -24, top: 10, right: -8, bottom: 58 };
+  const dock = { left: 22, top: -90, right: 700, bottom: 17 };
+
+  it("moves every edge from the tab to the dock, the top edge first and the left edge last", () => {
+    const tracks = dockMorphTracks(tab, dock, "unfold");
+    expect(tracks.map(({ edge, from, to }) => [edge, from, to])).toEqual([
+      ["top", 10, -90],
+      ["bottom", 58, 17],
+      ["right", -8, 700],
+      ["left", -24, 22],
+    ]);
+    const byEdge = Object.fromEntries(tracks.map((track) => [track.edge, track]));
+    expect(byEdge.top!.delay).toBe(0);
+    expect(byEdge.left!.delay).toBeGreaterThan(byEdge.right!.delay);
+    for (const track of tracks)
+      expect(track.delay + track.duration).toBeLessThanOrEqual(DOCK_MORPH_MS + 1);
+  });
+
+  it("folds as the unfold mirrored in time, after the crossfade into the shell", () => {
+    const unfold = dockMorphTracks(tab, dock, "unfold");
+    const fold = dockMorphTracks(tab, dock, "fold");
+    for (const [index, track] of fold.entries()) {
+      const forward = unfold[index]!;
+      expect([track.from, track.to]).toEqual([forward.to, forward.from]);
+      expect(track.duration).toBe(forward.duration);
+      // an edge that starts late unfolding finishes early folding
+      expect(track.delay - DOCK_MORPH_FADE_MS).toBe(
+        DOCK_MORPH_MS - forward.delay - forward.duration,
+      );
+    }
+    expect(fold.find((track) => track.edge === "top")!.easing).toBe("cubic-bezier(0.8, 0, 0.7, 1)");
   });
 });
