@@ -65,6 +65,7 @@ import { latestRootProviderFailure } from "@t3tools/shared/orchestrationV2Thread
 import {
   catchesUpToday,
   currentFixedTimeSlot,
+  isTodaysScheduledCatchUpAttempt,
   isMissedFixedTimeRun,
   isSameSchedule,
   nextCatchUpRunAt,
@@ -403,10 +404,20 @@ function requireFutureOnce(
 // now. A stale next_run_at from days ago then fires today's slot once instead
 // of skipping it, and a slot already used by an earlier run today does not fire.
 function isCatchUpDue(
-  task: Pick<ScheduledTask, "enabled" | "schedule" | "lastRunAt">,
+  task: Pick<ScheduledTask, "enabled" | "schedule" | "lastRunAt" | "nextRunAt">,
   now: DateTime.DateTime,
 ): boolean {
   if (!catchesUpToday(task.schedule)) return true;
+  // fork: restart recovery puts an unsent scheduled attempt's run back at or before that
+  // attempt, which no other write does; the retry is due without having used up the day.
+  if (
+    task.enabled &&
+    task.nextRunAt !== null &&
+    task.lastRunAt !== null &&
+    Date.parse(task.nextRunAt) <= Date.parse(task.lastRunAt)
+  ) {
+    return Date.parse(task.nextRunAt) <= DateTime.toEpochMillis(now);
+  }
   const next = nextRunAt(task, now);
   return next !== null && Date.parse(next) <= DateTime.toEpochMillis(now);
 }
@@ -1517,8 +1528,9 @@ export const layer = Layer.effect(
             const decoded = yield* Effect.result(decodeRow(row));
             if (Result.isSuccess(decoded)) {
               const task = decoded.success;
-              // fork: any attempt today uses a catch-up task's slot, so neither recovery branch
-              // below re-sends it; the next run is tomorrow's.
+              // fork: a catch-up task skips both branches below: its slot is any time today. A
+              // manual or sent attempt uses the day; its scheduled run of today, if unsent, is
+              // retried like upstream's slot (catchUpRetryAt).
               const slot =
                 task.enabled && !catchesUpToday(task.schedule)
                   ? currentFixedTimeSlot(task.schedule, now)
@@ -1534,6 +1546,14 @@ export const layer = Layer.effect(
                 DateTime.toEpochMillis(startedAt.value) < DateTime.toEpochMillis(slot)
                   ? iso(slot)
                   : nextRunAfterRun(task, now);
+              const catchUpRetryAt =
+                task.enabled &&
+                catchesUpToday(task.schedule) &&
+                Option.isSome(startedAt) &&
+                Option.isSome(scheduledNext) &&
+                isTodaysScheduledCatchUpAttempt(scheduledNext.value, startedAt.value, now)
+                  ? scheduledNext
+                  : Option.none();
               // A one-time run, or a still-due fixed-time slot inside its grace period, commits
               // its dispatch with an accepted receipt; without one, run it again.
               const retryAt =
@@ -1545,7 +1565,7 @@ export const layer = Layer.effect(
                       Option.isSome(scheduledNext) &&
                       DateTime.toEpochMillis(scheduledNext.value) <= DateTime.toEpochMillis(slot)
                     ? Option.some(slot)
-                    : Option.none();
+                    : catchUpRetryAt;
               const retry =
                 Option.isSome(retryAt) &&
                 Option.isSome(startedAt) &&

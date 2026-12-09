@@ -61,6 +61,22 @@ function sameLocalDay(left: DateTime.DateTime, right: DateTime.DateTime): boolea
   return a.year === b.year && a.month === b.month && a.day === b.day;
 }
 
+/**
+ * fork: whether a catch-up task's attempt that a restart interrupted was its scheduled run of
+ * today. A scheduled run starts once its next run is due and starting leaves `next_run_at` as it
+ * was, so a next run at or before the start marks one; a Run now started before its slot was due.
+ */
+export function isTodaysScheduledCatchUpAttempt(
+  nextRunAt: DateTime.DateTime,
+  startedAt: DateTime.DateTime,
+  now: DateTime.DateTime,
+): boolean {
+  return (
+    DateTime.toEpochMillis(nextRunAt) <= DateTime.toEpochMillis(startedAt) &&
+    sameLocalDay(startedAt, now)
+  );
+}
+
 function todaysSlot(schedule: FixedTimeSchedule, now: DateTime.DateTime): DateTime.DateTime | null {
   const time = parseTimeOfDay(schedule.timeOfDay);
   if (time === null) return null;
@@ -75,10 +91,9 @@ function todaysSlot(schedule: FixedTimeSchedule, now: DateTime.DateTime): DateTi
 }
 
 /**
- * Next run of a fixed-time task that catches up a missed slot the same local
- * day. Any attempt today, scheduled or Run now, used or failed, uses up
- * today's slot; an unused slot already past is returned as is, so the task is
- * due at once. Yesterday's missed slot is never replayed.
+ * Next run of a fixed-time task that catches up a missed slot the same local day. Any attempt
+ * today uses up today's slot, except a scheduled run a restart cut off before sending (recovery
+ * retries it); an unused past slot is returned as is. Yesterday's slot is never replayed.
  */
 export function nextCatchUpRunAt(
   schedule: FixedTimeSchedule,

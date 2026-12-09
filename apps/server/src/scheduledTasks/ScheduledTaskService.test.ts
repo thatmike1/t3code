@@ -486,18 +486,48 @@ it.effect(
     }),
 );
 
-// fork: a catch-up task counts any attempt today as its slot, so neither restart recovery
-// branch sends it again; tomorrow's slot is next.
-it.effect("a catch-up task's scheduled run a restart interrupted is not sent again today", () =>
+// fork: a catch-up task's scheduled run that a restart interrupted before it was sent has not
+// used the day, so it is sent once the server is back, as upstream retries a slot.
+it.effect(
+  "a catch-up task's scheduled run a restart interrupted before dispatch is sent again",
+  () =>
+    Effect.gen(function* () {
+      const { launches, row, nextSlotIso } = yield* restartAfterInterruptedFixedTimeRun({
+        accepted: false,
+        catchUpToday: true,
+      });
+      assert.deepEqual(launches, ["Run task"]);
+      assert.equal(row?.last_run_status, "succeeded");
+      assert.equal(row?.next_run_at, nextSlotIso);
+      assert.equal(row?.run_count, 1);
+    }),
+);
+
+it.effect("a catch-up task's scheduled run a restart interrupted after dispatch uses the day", () =>
   Effect.gen(function* () {
     const { launches, row, nextSlotIso } = yield* restartAfterInterruptedFixedTimeRun({
-      accepted: false,
+      accepted: true,
       catchUpToday: true,
     });
     assert.deepEqual(launches, []);
     assert.equal(row?.last_run_status, "failed");
     assert.equal(row?.next_run_at, nextSlotIso);
   }),
+);
+
+it.effect(
+  "a catch-up task's manual run after its slot, interrupted before dispatch, uses the day",
+  () =>
+    Effect.gen(function* () {
+      const { launches, row, nextSlotIso } = yield* restartAfterInterruptedFixedTimeRun({
+        accepted: false,
+        catchUpToday: true,
+        slotAlreadyCompleted: true,
+      });
+      assert.deepEqual(launches, []);
+      assert.equal(row?.last_run_status, "failed");
+      assert.equal(row?.next_run_at, nextSlotIso);
+    }),
 );
 
 it.effect(
