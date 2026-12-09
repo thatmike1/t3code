@@ -82,20 +82,26 @@ type PrepareSpeech = Parameters<typeof createReadAloudController>[0];
 
 /**
  * fork: the Claude voice, picked in memory by playbackReadAloudSettings. When it fails before any
- * audio, the provider picked in settings reads the same text from the same place.
+ * audio, the provider picked in settings reads the same text from the same place, and keeps the
+ * rest of that reading: the controller passes one signal for every span of a reading, so a span
+ * after the takeover does not wait on the Claude voice again.
  */
-const withClaudeVoice =
-  (prepareProvider: PrepareSpeech): PrepareSpeech =>
-  async (text, settings, signal, from) => {
+const withClaudeVoice = (prepareProvider: PrepareSpeech): PrepareSpeech => {
+  const fellBack = new WeakSet<AbortSignal>();
+  return async (text, settings, signal, from) => {
     if (!isClaudeVoiceSettings(settings)) return prepareProvider(text, settings, signal, from);
+    const fallback = claudeVoiceFallback(settings);
+    if (fallback !== null && fellBack.has(signal))
+      return prepareProvider(text, fallback, signal, from);
     try {
       return await prepareClaudeVoice(text, settings.speed, signal, from);
     } catch (error) {
-      const fallback = claudeVoiceFallback(settings);
       if (signal.aborted || fallback === null) throw error;
+      fellBack.add(signal);
       return prepareProvider(text, fallback, signal, from);
     }
   };
+};
 
 export const readAloudController = createReadAloudController(
   withClaudeVoice(async (text, settings, signal, from) => {

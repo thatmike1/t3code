@@ -48,7 +48,7 @@ export interface ClaudeVoiceDeps {
 // enough for a few replies, so clicking back to an earlier word replays without a new render
 const CLIP_CACHE_SIZE = 24;
 // a render is shared by every reading that wants it, so none can cancel it; it gives up on its own
-// after this, far past the second or two a clip takes
+// after this, far past the second or two a clip takes. Opening its audio gets as long again.
 const CLIP_DEADLINE_MS = 30_000;
 // moves the media clock or starts or stops it
 const CLOCK_EVENTS = ["play", "playing", "pause", "seeked", "ratechange"] as const;
@@ -72,6 +72,18 @@ function unlessAborted<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> 
   });
 }
 
+const deadlineError = () =>
+  new DOMException("The Claude voice took too long to answer.", "TimeoutError");
+
+/** `pending`, or a TimeoutError once `ms` pass without it settling. */
+function withinDeadline<T>(pending: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(deadlineError()), ms);
+  });
+  return Promise.race([pending, expired]).finally(() => clearTimeout(timer));
+}
+
 interface Loaded {
   readonly index: number;
   readonly audio: ClipAudio;
@@ -89,14 +101,25 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
       clips.set(text, cached);
       return cached;
     }
-    // a render outlives the reading that asked for it, so a later seek can reuse it
-    const pending = deps.fetchClip(text, AbortSignal.timeout(CLIP_DEADLINE_MS));
+    // a render outlives the reading that asked for it, so a later seek can reuse it; a timer,
+    // not AbortSignal.timeout, so the deadline runs on the page's clock
+    const deadline = new AbortController();
+    const timer = setTimeout(() => deadline.abort(deadlineError()), CLIP_DEADLINE_MS);
+    const pending = deps.fetchClip(text, deadline.signal);
     clips.set(text, pending);
-    pending.catch(() => {
-      if (clips.get(text) === pending) clips.delete(text);
-    });
+    pending.then(
+      () => clearTimeout(timer),
+      () => {
+        clearTimeout(timer);
+        forget(text, pending);
+      },
+    );
     while (clips.size > CLIP_CACHE_SIZE) clips.delete(clips.keys().next().value!);
     return pending;
+  };
+  /** Drops a failed render, so the next reading that wants it asks the service again. */
+  const forget = (text: string, pending: Promise<ClaudeVoiceClip>) => {
+    if (clips.get(text) === pending) clips.delete(text);
   };
 
   /**
@@ -219,16 +242,22 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
      */
     const load = async (mine: number, index: number, word: number): Promise<Loaded | null> => {
       const chunk: SpokenChunk = chunks[index]!;
-      const clip = await unlessAborted(clipFor(chunk.text), cancelled.signal);
+      const rendering = clipFor(chunk.text);
+      const clip = await unlessAborted(rendering, cancelled.signal);
       if (mine !== generation || stopped) return null;
       const opening = deps.openAudio(clip);
-      const opened = await unlessAborted(opening, cancelled.signal).catch((error: unknown) => {
-        // an element opened after the reading stopped is freed when it arrives
-        if (cancelled.signal.aborted)
-          void opening.then(
-            (late) => late.close(),
-            () => {},
-          );
+      const opened = await unlessAborted(
+        withinDeadline(opening, CLIP_DEADLINE_MS),
+        cancelled.signal,
+      ).catch((error: unknown) => {
+        // an element that opens after the reading stopped or the deadline passed is freed when
+        // it arrives
+        void opening.then(
+          (late) => late.close(),
+          () => {},
+        );
+        // audio that would not open is not kept for the next reading to fail on again
+        if (!cancelled.signal.aborted) forget(chunk.text, rendering);
         throw error;
       });
       if (mine !== generation || stopped) {
@@ -249,11 +278,12 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
       tick();
       return loaded;
     };
-    // a clip being opened plays when it is ready; play() meanwhile only clears the pause
-    let switching = 0;
+    // the switch still opening the clip the reading is on, which plays it when it is ready;
+    // play() meanwhile only clears the pause. A switch a later seek replaced does not count.
+    let switching = -1;
     const switchTo = async (index: number, word: number) => {
-      switching += 1;
       const mine = ++generation;
+      switching = mine;
       try {
         const loaded = await load(mine, index, word);
         if (loaded === null) return;
@@ -263,7 +293,7 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
         // only the newest switch speaks for the reading; one a seek replaced fails quietly
         if (mine === generation && !stopped) failWith(error);
       } finally {
-        switching -= 1;
+        if (switching === mine) switching = -1;
       }
     };
 
@@ -292,7 +322,7 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
       play: async () => {
         paused = false;
         const playing = current;
-        if (playing === null || stopped || switching > 0) return;
+        if (playing === null || stopped || switching === generation) return;
         try {
           await playing.audio.play();
         } catch (error) {
