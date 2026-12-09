@@ -336,11 +336,18 @@ const CI_VARIABLES = [
 ] as const;
 
 /** CI runs are not installs, so telemetry is off there unless `T3CODE_TELEMETRY_ENABLED` says otherwise. */
-export const isCiEnvironment = (env: Readonly<Record<string, string | undefined>>) =>
+const isCiEnvironment = (env: Readonly<Record<string, string | undefined>>) =>
   CI_VARIABLES.some((name) => {
     const value = env[name]?.trim().toLowerCase();
     return value !== undefined && value !== "" && value !== "false" && value !== "0";
   });
+
+// fork: telemetry is opt-in, so an install sends nothing until T3CODE_TELEMETRY_ENABLED is true.
+const FORK_TELEMETRY_OPT_IN = true;
+
+/** Whether product analytics and relay tracing run while `T3CODE_TELEMETRY_ENABLED` is unset. */
+export const isTelemetryOnByDefault = (env: Readonly<Record<string, string | undefined>>) =>
+  !FORK_TELEMETRY_OPT_IN && !isCiEnvironment(env);
 
 /** The cross-tool `DO_NOT_TRACK=1` convention turns off product analytics and relay tracing. */
 export const isDoNotTrackSet = (env: Readonly<Record<string, string | undefined>>) =>
@@ -353,7 +360,7 @@ export const isRelayTracingEnabled = (env: Readonly<Record<string, string | unde
   }).pipe(
     Effect.map(
       ({ telemetry, t3, spec }) =>
-        (telemetry.value ?? !isCiEnvironment(env)) &&
+        (telemetry.value ?? isTelemetryOnByDefault(env)) &&
         !isDoNotTrackSet(env) &&
         !(t3.value ?? spec.value ?? false),
     ),
