@@ -2993,6 +2993,9 @@ export function threadRowItemNode(
     case "spacer":
       return <View className="flex-1" />;
     case "terminals":
+    // fork items, drawn by the web sidebar only.
+    case "forkOrigin":
+    case "tabTint":
       return null;
   }
 }
