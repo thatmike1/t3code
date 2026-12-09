@@ -11,6 +11,8 @@ import {
 import { readPreparedConnection } from "../state/session";
 import { canCapturePlayback, playbackLevels } from "./playbackLevels";
 import { runEnvironmentSpeech } from "./runEnvironmentSpeech";
+import { isClaudeVoiceSettings } from "../claudeVoiceStore";
+import { prepareClaudeVoice } from "./claudeVoiceService";
 
 function systemPlayback(
   text: string,
@@ -71,7 +73,9 @@ const environmentReadAloud = createEnvironmentReadAloud({
   run: (effect, signal) => runEnvironmentSpeech(effect, signal && { signal }),
 });
 
-export const warmReadAloud = environmentReadAloud.warm;
+// fork: the Claude voice runs on this device, so there is no environment model to warm
+export const warmReadAloud: typeof environmentReadAloud.warm = (settings) =>
+  isClaudeVoiceSettings(settings) ? undefined : environmentReadAloud.warm(settings);
 
 // WebKit grants playback to the element touched by the gesture. Start it with one silent
 // WAV sample while the click is still active, then reuse it for each generated chunk.
@@ -88,6 +92,9 @@ function primeAudio() {
 
 export const readAloudController = createReadAloudController(
   async (text, settings, signal, from) => {
+    // fork: the Claude voice, picked in memory by playbackReadAloudSettings
+    if (isClaudeVoiceSettings(settings))
+      return prepareClaudeVoice(text, settings.speed, signal, from);
     if (settings.provider === "system")
       return systemPlayback(text, settings.voice, settings.speed, settings.language);
     const speech = await environmentReadAloud.start(text, settings, signal, from);

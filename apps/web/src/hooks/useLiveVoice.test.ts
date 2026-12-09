@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { LiveVoiceMessage } from "~/lib/claudeVoice";
 
-vi.mock("~/lib/claudeVoicePlayer", () => ({ speak: vi.fn(), stopSpeaking: vi.fn() }));
+vi.mock("~/speech/voiceDock", () => ({ liveVoiceQueue: { enqueue: vi.fn(), stop: vi.fn() } }));
 
 const { liveVoiceMessagesFromTimeline } = await import("./useLiveVoice");
 

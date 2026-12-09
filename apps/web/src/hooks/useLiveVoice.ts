@@ -2,13 +2,9 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useEffect, useRef } from "react";
 
-import {
-  advanceLiveVoice,
-  liveSpokenText,
-  type LiveVoiceMessage,
-  type LiveVoiceTracker,
-} from "~/lib/claudeVoice";
-import { speak } from "~/lib/claudeVoicePlayer";
+import { advanceLiveVoice, type LiveVoiceMessage, type LiveVoiceTracker } from "~/lib/claudeVoice";
+import { liveVoiceReading } from "~/lib/voiceDock.logic";
+import { liveVoiceQueue } from "~/speech/voiceDock";
 import { selectLiveVoiceEnabled, useLiveVoiceStore } from "~/liveVoiceStore";
 
 /** The part of a timeline entry live voice reads; `TimelineEntry` fits it. */
@@ -39,17 +35,20 @@ export function liveVoiceMessagesFromTimeline(
 
 /**
  * Queues each assistant message of the open thread for speech as it finishes,
- * while that thread's live voice toggle is on. History is never replayed.
+ * while that thread's live voice toggle is on. History is never replayed. Each plays through the
+ * voice dock after the one before it; see `liveVoiceReading` for what is read.
  */
 export function useLiveVoice(input: {
   threadRef: ScopedThreadRef | null;
+  /** The key whole-reply readings use, so a short reply read live lights up in the thread. */
+  replyKey: string;
   /** True once the thread's history has loaded and caught up with the server. */
   ready: boolean;
   timelineEntries: ReadonlyArray<LiveVoiceTimelineEntry>;
   /** The latest run's id once it has settled, else null. */
   settledRunId: string | null;
 }) {
-  const { threadRef, ready, timelineEntries, settledRunId } = input;
+  const { threadRef, replyKey, ready, timelineEntries, settledRunId } = input;
   const enabled = useLiveVoiceStore((state) =>
     selectLiveVoiceEnabled(state.byThreadKey, threadRef),
   );
@@ -69,7 +68,8 @@ export function useLiveVoice(input: {
     });
     trackerRef.current = tracker;
     for (const message of toSpeak) {
-      speak(liveSpokenText(message.text), { mode: "queue", messageId: message.id });
+      const reading = liveVoiceReading(message, replyKey);
+      if (reading !== null) liveVoiceQueue.enqueue(reading);
     }
-  }, [enabled, messages, ready, settledRunId, threadKey]);
+  }, [enabled, messages, ready, replyKey, settledRunId, threadKey]);
 }

@@ -79,6 +79,7 @@ import { preferredSpeechLanguages } from "../../speech/preferredSpeechLanguages"
 import { ReadAloudKeyDialog } from "./ReadAloudKeyDialog";
 import { SpeechProviderIcon } from "./SpeechProviderIcon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { ClaudeVoiceSettingsRow } from "./ClaudeVoiceSettingsRow";
 
 function LocalSpeechModel({
   prepared,
@@ -871,6 +872,8 @@ export function ReadAloudSettingsSection() {
           }
         />
       </SettingsSearchTarget>
+      {/* fork: the Claude voice on this device, chosen apart from the provider */}
+      <ClaudeVoiceSettingsRow />
       {pendingCloud && pendingEnvironment && (
         <ReadAloudKeyDialog
           key={`${pendingCloud.environmentId}:${pendingCloud.provider}`}

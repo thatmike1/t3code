@@ -1,11 +1,5 @@
 import { liveVoiceMessagesFromTimeline, useLiveVoice } from "../../hooks/useLiveVoice";
-import { latestSaySummary } from "~/lib/sayStrip.logic";
-import { useCavemanWarmupStore } from "~/cavemanWarmupStore";
-import { useSayStripStore } from "~/sayStripStore";
-import { resolveGutterChrome } from "~/lib/voicePlayback.logic";
-import { CavemanWarmupPanel, useCavemanWarmupCommand } from "./CavemanWarmupPanel";
-import { ComposerGutter } from "./ComposerGutter";
-import { SayStrip, useSayStripCommands } from "./SayStrip";
+import { useVoiceDockSource } from "./VoiceDock";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { type ComponentProps, useLayoutEffect } from "react";
 import { useIncrementalTimelineEntries } from "../../hooks/useIncrementalTimelineEntries";
@@ -29,7 +23,6 @@ import { MessagesTimeline } from "./MessagesTimeline";
  */
 export function ThreadTimeline({
   liveVoiceSettledRunId,
-  sayStripSlot,
   threadDetailRef,
   entriesInput,
   draftEntries,
@@ -40,8 +33,6 @@ export function ThreadTimeline({
 }: Omit<ComponentProps<typeof MessagesTimeline>, "timelineEntries"> & {
   /** Null until the thread's detail may load; see resolveThreadDetailRef. */
   liveVoiceSettledRunId: string | null;
-  /** Where the spoken summary strip renders, at the top of the composer stack; null hides it. */
-  sayStripSlot: HTMLElement | null;
   threadDetailRef: ScopedThreadRef | null;
   /** Without the nodes: every tool call replaces them, so the timeline reads them itself. */
   entriesInput: Omit<TimelineEntriesInput, "visibleTurnItems" | "nodes">;
@@ -63,30 +54,19 @@ export function ThreadTimeline({
     },
     remembered,
   );
+  const voiceThreadRef = draftEntries === null ? threadDetailRef : null;
   useLiveVoice({
-    threadRef: draftEntries === null ? threadDetailRef : null,
+    threadRef: voiceThreadRef,
+    replyKey: timelineProps.routeThreadKey,
     ready: draftEntries === null && !syncing,
     timelineEntries: serverEntries,
     settledRunId: liveVoiceSettledRunId,
   });
-  const voiceMessages = draftEntries === null ? liveVoiceMessagesFromTimeline(serverEntries) : [];
-  const summary = draftEntries === null ? latestSaySummary(voiceMessages) : null;
-  useSayStripCommands(summary);
-  useCavemanWarmupCommand(draftEntries === null ? threadDetailRef : null, voiceMessages);
-  const openWarmup = useCavemanWarmupStore((state) => state.open);
-  const warmupFolded = useCavemanWarmupStore((state) => state.folded);
-  const summaryFolded = useSayStripStore((state) => state.collapsed);
-  const warmup =
-    draftEntries === null &&
-    threadDetailRef !== null &&
-    openWarmup !== null &&
-    openWarmup.threadId === threadDetailRef.threadId &&
-    openWarmup.environmentId === threadDetailRef.environmentId
-      ? openWarmup
-      : null;
-  const chrome = resolveGutterChrome({
-    summary: summary === null ? null : { folded: summaryFolded },
-    warmup: warmup === null ? null : { folded: warmupFolded },
+  // what the voice dock above this thread's composer offers to read
+  useVoiceDockSource({
+    threadRef: voiceThreadRef,
+    replyKey: timelineProps.routeThreadKey,
+    messages: voiceThreadRef === null ? [] : liveVoiceMessagesFromTimeline(serverEntries),
   });
   const entries = draftEntries ?? serverEntries;
   const displayedEntries = resolveThreadSwitchTimeline({
@@ -105,33 +85,6 @@ export function ThreadTimeline({
   return (
     <FileLinkOpenerContext value={openFileLinkFromChat}>
       <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
-      {(summary !== null || warmup !== null) && sayStripSlot !== null ? (
-        <ComposerGutter slot={sayStripSlot}>
-          {(kind) => (
-            <>
-              {warmup !== null ? (
-                <CavemanWarmupPanel
-                  target={warmup}
-                  text={
-                    voiceMessages.find((message) => message.id === warmup.messageId)?.text ?? null
-                  }
-                  docked={kind === "dock"}
-                  showSpeed={chrome.speedIn === "warmup"}
-                />
-              ) : null}
-              {summary !== null ? (
-                <SayStrip
-                  messageId={summary.messageId}
-                  say={summary.say}
-                  docked={kind === "dock"}
-                  labelled={chrome.summaryLabel}
-                  showSpeed={chrome.speedIn === "summary"}
-                />
-              ) : null}
-            </>
-          )}
-        </ComposerGutter>
-      ) : null}
     </FileLinkOpenerContext>
   );
 }

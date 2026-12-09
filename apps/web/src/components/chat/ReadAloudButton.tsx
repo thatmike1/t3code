@@ -3,7 +3,7 @@ import { useGT } from "gt-react";
 import { Volume2Icon } from "lucide-react";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ReadAloudSettings } from "@t3tools/contracts/readAloud";
-import { useClientSettings } from "../../hooks/useSettings";
+import { usePlaybackReadAloudSettings } from "../../claudeVoiceStore";
 import { readAloudButtonAction } from "@t3tools/client-runtime/read-aloud";
 import { readAloudController, warmReadAloud } from "../../speech/readAloud";
 import { Button } from "../ui/button";
@@ -27,7 +27,8 @@ type ReadAloudButtonProps = {
 };
 
 export function ReadAloudButton(props: ReadAloudButtonProps) {
-  const settings = useClientSettings((value) => value.readAloud);
+  // fork: the Claude voice reads when it is on and answering; otherwise the chosen provider
+  const settings = usePlaybackReadAloudSettings();
   if (settings.provider === "off") return null;
   return <EnabledReadAloudButton {...props} settings={settings} />;
 }
