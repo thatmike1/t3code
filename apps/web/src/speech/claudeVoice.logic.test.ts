@@ -6,7 +6,7 @@ import {
   chunkIndexAt,
   chunkSpokenText,
   parseWordTimings,
-  serviceWordCount,
+  serviceWords,
   timeChunkWords,
   timedWordAt,
 } from "./claudeVoice.logic";
@@ -71,10 +71,28 @@ describe("timeChunkWords", () => {
     ]);
   });
 
-  it("counts the words the service splits or drops, as its normalisation does", () => {
-    expect(serviceWordCount("https://example.com/x")).toBe(2);
-    expect(serviceWordCount("**")).toBe(0);
-    expect(serviceWordCount("a|b")).toBe(2);
+  it("traces the service's words to the text, as its normalisation makes them", () => {
+    const traced = (text: string) =>
+      serviceWords(text).map((word) => [word.text, text.slice(word.start, word.end)]);
+    expect(traced("see https://example.com/x now")).toEqual([
+      ["see", "see"],
+      ["a", "h"],
+      ["link", "h"],
+      ["now", "now"],
+    ]);
+    expect(traced("** a|b")).toEqual([
+      ["a", "a"],
+      ["b", "b"],
+    ]);
+    // link syntax reads as its label, inline code as its text, an image not at all
+    expect(traced("Write [the docs](https://example.com/a) `x y` ![logo](l.png) end")).toEqual([
+      ["Write", "Write"],
+      ["the", "the"],
+      ["docs", "docs"],
+      ["x", "x"],
+      ["y", "y"],
+      ["end", "end"],
+    ]);
     // "see" "a link" "now" -> four timed words; the address takes two, the bare mark none
     const words = timeChunkWords(
       "see https://example.com ** now",

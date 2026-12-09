@@ -122,17 +122,85 @@ export function parseWordTimings(header: string | null): WordTimings | null {
   }
 }
 
+/** A word as the service times it, with the stretch of the sent text it came from. */
+export interface ServiceWord {
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+// a character of normalised text and the offset in the sent text it came from; -1 for spaces
+interface Traced {
+  readonly char: string;
+  readonly source: number;
+}
+
 /**
- * How many words the service times for one word of the text. It reads an address as "a link"
- * and turns markdown marks (`* _ # > |`, backticks) into spaces before timing whitespace words,
- * as `speakable()` in projects/claude-voice/serve.py does.
+ * Runs one substitution of the service's normalisation over traced text. `keep` names the capture
+ * group whose characters stay with their offsets; otherwise `insert` replaces the match, its
+ * characters traced to where the match began.
  */
-export function serviceWordCount(word: string): number {
-  const normalised = word
-    .replace(/https?:\/\/\S+/g, " a link ")
-    .replace(/[*_#>|`]+/g, " ")
-    .trim();
-  return normalised.length === 0 ? 0 : normalised.split(/\s+/).length;
+function substitute(
+  traced: Traced[],
+  pattern: RegExp,
+  replacement: { readonly keep: 1 } | { readonly insert: string },
+): Traced[] {
+  const text = traced.map((entry) => entry.char).join("");
+  const out: Traced[] = [];
+  let at = 0;
+  for (const match of text.matchAll(pattern)) {
+    out.push(...traced.slice(at, match.index));
+    if ("keep" in replacement) {
+      const group = match[1] ?? "";
+      const from = match.index + match[0].indexOf(group);
+      out.push(...traced.slice(from, from + group.length));
+    } else {
+      const source = traced[match.index]?.source ?? -1;
+      for (const char of replacement.insert)
+        out.push({ char, source: /\s/.test(char) ? -1 : source });
+    }
+    at = match.index + match[0].length;
+  }
+  out.push(...traced.slice(at));
+  return out;
+}
+
+/**
+ * The words the service times for `text`, each traced to the part of `text` it came from.
+ * Mirrors `speakable()` in projects/claude-voice/serve.py: code fences dropped, backticks,
+ * link and image syntax unwrapped, an address read as "a link", markdown marks read as spaces.
+ */
+export function serviceWords(text: string): ServiceWord[] {
+  // one entry per UTF-16 unit, so match offsets in the joined text index the array
+  let traced: Traced[] = Array.from({ length: text.length }, (_, index) => ({
+    char: text[index]!,
+    source: index,
+  }));
+  traced = substitute(traced, /```[\s\S]*?```/g, { insert: " " });
+  traced = substitute(traced, /`([^`]*)`/g, { keep: 1 });
+  traced = substitute(traced, /!\[[^\]]*\]\([^)]*\)/g, { insert: " " });
+  traced = substitute(traced, /\[([^\]]+)\]\([^)]*\)/g, { keep: 1 });
+  traced = substitute(traced, /https?:\/\/\S+/g, { insert: "a link" });
+  traced = substitute(traced, /[*_#>|]+/g, { insert: " " });
+  const words: ServiceWord[] = [];
+  let current: Traced[] = [];
+  const flush = () => {
+    if (current.length === 0) return;
+    const sources = current.map((entry) => entry.source).filter((source) => source >= 0);
+    const last = current.at(-1)!;
+    words.push({
+      text: current.map((entry) => entry.char).join(""),
+      start: Math.min(...sources),
+      end: Math.max(...sources) + last.char.length,
+    });
+    current = [];
+  };
+  for (const entry of traced) {
+    if (/\s/.test(entry.char)) flush();
+    else current.push(entry);
+  }
+  flush();
+  return words;
 }
 
 // the voice pauses after punctuation, so those words weigh more in an estimate
@@ -144,9 +212,9 @@ function wordWeight(word: string): number {
 }
 
 /**
- * When each word of a clip starts. With the service's timings it maps them word for word,
- * counting the words the service splits or drops the way it does; when the counts still differ
- * it spreads them in order; without timings it estimates from word length over `duration`.
+ * When each word of a clip starts: with the first timed word traced to it (see
+ * {@link serviceWords}), or the next one when the service drops it. Unexpected timing counts are
+ * spread in order; without timings, word lengths estimate it over `duration`.
  */
 export function timeChunkWords(
   chunk: string,
@@ -160,15 +228,13 @@ export function timeChunkWords(
   }));
   if (words.length === 0) return [];
   let starts: number[];
-  const counts = words.map((word) => serviceWordCount(word.text));
-  const total = counts.reduce((sum, count) => sum + count, 0);
-  if (timings !== null && timings.length > 0 && total === timings.length) {
+  const timed = timings !== null && timings.length > 0 ? serviceWords(chunk) : [];
+  if (timings !== null && timings.length > 0 && timed.length === timings.length) {
     let cursor = 0;
-    starts = counts.map((count) => {
-      // a word the service drops starts where the next timed word does
-      const timing = timings[Math.min(cursor, timings.length - 1)]!;
-      cursor += count;
-      return timing[0];
+    starts = words.map((word) => {
+      // the first timed word that ends inside or after this one: its own, or the next one's
+      while (cursor < timed.length - 1 && timed[cursor]!.end <= word.start) cursor += 1;
+      return timings[cursor]![0];
     });
   } else if (timings !== null && timings.length > 0) {
     starts = words.map(

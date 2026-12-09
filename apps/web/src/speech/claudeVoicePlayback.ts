@@ -37,7 +37,7 @@ export interface ClipAudio {
 }
 
 export interface ClaudeVoiceDeps {
-  /** One clip from the service; rejects on network or service errors. */
+  /** One clip from the service; rejects on network or service errors, or when `signal` aborts. */
   readonly fetchClip: (text: string, signal: AbortSignal) => Promise<ClaudeVoiceClip>;
   /** An audio element for a clip, and how to free it. Resolves once its duration is known. */
   readonly openAudio: (clip: ClaudeVoiceClip) => Promise<{ audio: ClipAudio; close: () => void }>;
@@ -47,8 +47,30 @@ export interface ClaudeVoiceDeps {
 
 // enough for a few replies, so clicking back to an earlier word replays without a new render
 const CLIP_CACHE_SIZE = 24;
+// a render is shared by every reading that wants it, so none can cancel it; it gives up on its own
+// after this, far past the second or two a clip takes
+const CLIP_DEADLINE_MS = 30_000;
 // moves the media clock or starts or stops it
 const CLOCK_EVENTS = ["play", "playing", "pause", "seeked", "ratechange"] as const;
+
+/** `pending`, or a rejection with the abort reason as soon as `signal` aborts. */
+function unlessAborted<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener("abort", abort, { once: true });
+    pending.then(
+      (value) => {
+        signal.removeEventListener("abort", abort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener("abort", abort);
+        reject(error);
+      },
+    );
+  });
+}
 
 interface Loaded {
   readonly index: number;
@@ -60,7 +82,6 @@ interface Loaded {
 /** A Claude voice player factory with one clip cache shared by every reading. */
 export function createClaudeVoice(deps: ClaudeVoiceDeps) {
   const clips = new Map<string, Promise<ClaudeVoiceClip>>();
-  const neverAborted = new AbortController().signal;
   const clipFor = (text: string): Promise<ClaudeVoiceClip> => {
     const cached = clips.get(text);
     if (cached) {
@@ -69,7 +90,7 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
       return cached;
     }
     // a render outlives the reading that asked for it, so a later seek can reuse it
-    const pending = deps.fetchClip(text, neverAborted);
+    const pending = deps.fetchClip(text, AbortSignal.timeout(CLIP_DEADLINE_MS));
     clips.set(text, pending);
     pending.catch(() => {
       if (clips.get(text) === pending) clips.delete(text);
@@ -96,11 +117,14 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
     let current: Loaded | null = null;
     // counts clip switches, so a load that a seek or stop replaced drops its result
     let generation = 0;
-    let reported: number | null = null;
+    // the word last reported, replayed to a listener that subscribes after it
+    let reported: SpokenWord | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const wordListeners = new Set<(word: SpokenWord | null) => void>();
     const levelListeners = new Set<(level: number) => void>();
     let unmeasure: (() => void) | null = null;
+    // aborts when this reading stops, so nothing it waits on keeps it waiting
+    const cancelled = new AbortController();
     let done: () => void = () => {};
     let fail: (error: unknown) => void = () => {};
     const finished = new Promise<void>((resolve, reject) => {
@@ -110,6 +134,7 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
     void finished.catch(() => {});
 
     const report = (word: SpokenWord | null) => {
+      reported = word;
       for (const listener of wordListeners) listener(word);
     };
     const tick = () => {
@@ -121,10 +146,8 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
       const chunk = chunks[index]!;
       const word = words[at];
       const key = word ? chunk.start + word.start : null;
-      if (key !== reported) {
-        reported = key;
+      if (key !== (reported?.start ?? null))
         report(word ? { start: chunk.start + word.start, end: chunk.start + word.end } : null);
-      }
       const next = words[at + 1];
       if (!audio.paused && next)
         timer = setTimeout(
@@ -151,22 +174,26 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
       loaded.audio.pause();
       loaded.close();
     };
-    const stop = () => {
-      if (stopped) return;
+    /** Frees everything the reading holds; false when it was already over. */
+    const cleanup = () => {
+      if (stopped) return false;
       stopped = true;
       generation += 1;
+      cancelled.abort(new DOMException("The reading stopped.", "AbortError"));
       clearTimeout(timer);
       unmeasure?.();
       unmeasure = null;
       release(current);
       current = null;
       wordListeners.clear();
-      done();
+      return true;
+    };
+    const stop = () => {
+      if (cleanup()) done();
     };
     const failWith = (error: unknown) => {
-      if (stopped) return;
-      stop();
-      fail(error instanceof Error ? error : new Error("The Claude voice could not play this."));
+      if (cleanup())
+        fail(error instanceof Error ? error : new Error("The Claude voice could not play this."));
     };
     function onEnded() {
       if (current === null || stopped) return;
@@ -186,46 +213,62 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
       if (chunk) void clipFor(chunk.text).catch(() => undefined);
     };
 
-    /** Opens clip `index` at its word `word`; plays it unless the reading is paused. */
-    const load = async (index: number, word: number): Promise<boolean> => {
-      const mine = ++generation;
+    /**
+     * Opens clip `index` at its word `word` as switch `mine`; null when a later switch or a stop
+     * replaced it. Stops waiting as soon as the reading stops.
+     */
+    const load = async (mine: number, index: number, word: number): Promise<Loaded | null> => {
       const chunk: SpokenChunk = chunks[index]!;
-      const clip = await clipFor(chunk.text);
-      if (mine !== generation || stopped) return false;
-      const opened = await deps.openAudio(clip);
+      const clip = await unlessAborted(clipFor(chunk.text), cancelled.signal);
+      if (mine !== generation || stopped) return null;
+      const opening = deps.openAudio(clip);
+      const opened = await unlessAborted(opening, cancelled.signal).catch((error: unknown) => {
+        // an element opened after the reading stopped is freed when it arrives
+        if (cancelled.signal.aborted)
+          void opening.then(
+            (late) => late.close(),
+            () => {},
+          );
+        throw error;
+      });
       if (mine !== generation || stopped) {
         opened.close();
-        return false;
+        return null;
       }
       const words = timeChunkWords(chunk.text, clip.timings, opened.audio.duration);
       opened.audio.defaultPlaybackRate = opened.audio.playbackRate = rate;
       opened.audio.currentTime = words[word]?.startSeconds ?? 0;
       release(current);
-      current = { index, audio: opened.audio, close: opened.close, words };
+      const loaded: Loaded = { index, audio: opened.audio, close: opened.close, words };
+      current = loaded;
       for (const type of CLOCK_EVENTS) opened.audio.addEventListener(type, tick);
       opened.audio.addEventListener("ended", onEnded);
       opened.audio.addEventListener("error", onError);
       prefetch(index + 1);
       follow();
       tick();
-      return true;
+      return loaded;
     };
     // a clip being opened plays when it is ready; play() meanwhile only clears the pause
     let switching = 0;
     const switchTo = async (index: number, word: number) => {
       switching += 1;
+      const mine = ++generation;
       try {
-        if (!(await load(index, word))) return;
-        if (!paused && current) await current.audio.play();
-        tick();
+        const loaded = await load(mine, index, word);
+        if (loaded === null) return;
+        if (!paused) await loaded.audio.play();
+        if (current === loaded) tick();
       } catch (error) {
-        failWith(error);
+        // only the newest switch speaks for the reading; one a seek replaced fails quietly
+        if (mine === generation && !stopped) failWith(error);
       } finally {
         switching -= 1;
       }
     };
 
     signal.addEventListener("abort", stop, { once: true });
+    if (signal.aborted) stop();
     if (first === -1) {
       stop();
       return { play: async () => {}, pause: () => {}, stop, finished };
@@ -236,19 +279,28 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
       Math.max(0, from - startChunk.start),
     );
     try {
-      await load(first, startWord);
+      await load(++generation, first, startWord);
     } catch (error) {
+      const stoppedFirst = stopped;
       stop();
-      throw error;
+      signal.throwIfAborted();
+      if (!stoppedFirst) throw error;
     }
     signal.throwIfAborted();
 
     return {
       play: async () => {
         paused = false;
-        if (current === null || stopped || switching > 0) return;
-        await current.audio.play();
-        tick();
+        const playing = current;
+        if (playing === null || stopped || switching > 0) return;
+        try {
+          await playing.audio.play();
+        } catch (error) {
+          // a seek that replaced this clip plays its own
+          if (playing === current && !stopped) throw error;
+          return;
+        }
+        if (playing === current) tick();
       },
       pause: () => {
         paused = true;
@@ -259,6 +311,8 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
       finished,
       words: (listener) => {
         wordListeners.add(listener);
+        // the clip's first word was found before anyone listened
+        if (reported !== null) listener(reported);
         return () => {
           wordListeners.delete(listener);
         };
@@ -278,10 +332,7 @@ export function createClaudeVoice(deps: ClaudeVoiceDeps) {
         const untimed = timeChunkWords(target.text, null, 0);
         const word = wordIndexFrom(untimed, at - target.start);
         const local = untimed[word];
-        if (local) {
-          reported = target.start + local.start;
-          report({ start: target.start + local.start, end: target.start + local.end });
-        }
+        if (local) report({ start: target.start + local.start, end: target.start + local.end });
         // the old clip goes quiet without reporting its own word over the new one
         release(current);
         current = null;
