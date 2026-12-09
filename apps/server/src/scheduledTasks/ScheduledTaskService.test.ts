@@ -415,6 +415,9 @@ const restartAfterInterruptedFixedTimeRun = (options: {
   readonly rescheduledForTomorrow?: boolean;
   readonly storedNextAfterSlot?: boolean;
   readonly restartBeforeSlot?: boolean;
+  // fork: the catch-up flag, and a run started before the 09:00 slot that the restart follows.
+  readonly catchUpToday?: boolean;
+  readonly startedBeforeSlot?: boolean;
 }) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
@@ -425,8 +428,9 @@ const restartAfterInterruptedFixedTimeRun = (options: {
       );
     const slot = at(9, 0, 9);
     const nextSlot = at(9, 0, 10);
-    const startedAt =
-      options.rescheduledForTomorrow || options.storedNextAfterSlot
+    const startedAt = options.startedBeforeSlot
+      ? at(8, 0, 9)
+      : options.rescheduledForTomorrow || options.storedNextAfterSlot
         ? at(8, 59, 9, 59)
         : options.slotAlreadyCompleted
           ? at(9, 2, 9)
@@ -446,7 +450,9 @@ const restartAfterInterruptedFixedTimeRun = (options: {
             : slotIso,
         enabled: 1,
         status: "running",
-        scheduleJson: '{"type":"fixed_time","timeOfDay":"09:00"}',
+        scheduleJson: options.catchUpToday
+          ? '{"type":"fixed_time","timeOfDay":"09:00","catchUpToday":true}'
+          : '{"type":"fixed_time","timeOfDay":"09:00"}',
       },
       options.rescheduledForTomorrow
         ? DateTime.formatIso(DateTime.toUtc(at(9, 0, 9, 30)))
@@ -469,7 +475,7 @@ const restartAfterInterruptedFixedTimeRun = (options: {
     yield* TestClock.setTime(
       options.restartBeforeSlot
         ? DateTime.toEpochMillis(slot) - 2_000
-        : DateTime.toEpochMillis(startedAt) + 60_000,
+        : DateTime.toEpochMillis(options.startedBeforeSlot ? slot : startedAt) + 60_000,
     );
     const launches = yield* Ref.make<ReadonlyArray<string>>([]);
     yield* Effect.scoped(
@@ -572,6 +578,48 @@ it.effect("a restart still sends today's slot when the stored time is from anoth
     assert.deepEqual(launches, ["Run task"]);
     assert.equal(row?.next_run_at, nextSlotIso);
   }),
+);
+
+// fork: a catch-up task counts any attempt today as its slot, so neither restart recovery
+// branch sends it again; tomorrow's slot is next.
+it.effect("a catch-up task's scheduled run a restart interrupted is not sent again today", () =>
+  Effect.gen(function* () {
+    const { launches, row, nextSlotIso } = yield* restartAfterInterruptedFixedTimeRun({
+      accepted: false,
+      catchUpToday: true,
+    });
+    assert.deepEqual(launches, []);
+    assert.equal(row?.last_run_status, "failed");
+    assert.equal(row?.next_run_at, nextSlotIso);
+  }),
+);
+
+it.effect(
+  "a catch-up task's manual run before the slot, interrupted by a restart after it, uses the slot",
+  () =>
+    Effect.gen(function* () {
+      const { launches, row, nextSlotIso } = yield* restartAfterInterruptedFixedTimeRun({
+        accepted: false,
+        catchUpToday: true,
+        startedBeforeSlot: true,
+      });
+      assert.deepEqual(launches, []);
+      assert.equal(row?.last_run_status, "failed");
+      assert.equal(row?.next_run_at, nextSlotIso);
+    }),
+);
+
+it.effect(
+  "a plain task's run before the slot, interrupted by a restart after it, sends the slot",
+  () =>
+    Effect.gen(function* () {
+      const { launches, row, nextSlotIso } = yield* restartAfterInterruptedFixedTimeRun({
+        accepted: false,
+        startedBeforeSlot: true,
+      });
+      assert.deepEqual(launches, ["Run task"]);
+      assert.equal(row?.next_run_at, nextSlotIso);
+    }),
 );
 
 it.effect("thread cleanup notifies subscribers and a finishing run cannot recreate the task", () =>
