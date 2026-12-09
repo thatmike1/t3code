@@ -1146,3 +1146,66 @@ export function absoluteFilePathMatches(text: string): Array<{ index: number; pa
 
 // A drive path that has not reached whitespace yet: `C:`, `C:\Users\me`, `C:/work`.
 export const UNFINISHED_DRIVE_PATH = /(?:^|\W)[A-Za-z]:(?:[\\/]\S*)?$/;
+
+// fork: absolute and `~/` paths written in prose. The chat renders them as file chips
+// (apps/web/src/markdown-path-links.ts) and read aloud says them as files, so both use this.
+const PROSE_PATH_SEGMENT = String.raw`[\p{L}\p{M}\p{N}._~+@$=()[\]-]+`;
+/** a path starts a word: `and/or`, `km/h`, `x.com/a/b` and `https://x/y` are not paths. */
+const NOT_A_PROSE_PATH_START = String.raw`[\p{L}\p{M}\p{N}_.\-/\\:~@]`;
+const NOT_A_PROSE_PATH_START_PATTERN = new RegExp(NOT_A_PROSE_PATH_START, "u");
+/** the start boundary sits in the pattern, so a long slash-separated token is rejected fast. */
+export const PROSE_PATH_PATTERN = new RegExp(
+  String.raw`(?<!${NOT_A_PROSE_PATH_START})(?:~(?:/${PROSE_PATH_SEGMENT})+|(?:/${PROSE_PATH_SEGMENT}){2,})(?::\d+(?::\d+)?)?`,
+  "gu",
+);
+
+/** sentence punctuation after a path, and a closing bracket without its opening one inside. */
+function trimProsePathPunctuation(token: string): string {
+  let parens = 0;
+  let squares = 0;
+  for (const character of token) {
+    if (character === "(") parens -= 1;
+    else if (character === ")") parens += 1;
+    else if (character === "[") squares -= 1;
+    else if (character === "]") squares += 1;
+  }
+  let end = token.length;
+  while (end > 0) {
+    const last = token[end - 1];
+    if (last === ".") end -= 1;
+    else if (last === ")" && parens > 0) {
+      parens -= 1;
+      end -= 1;
+    } else if (last === "]" && squares > 0) {
+      squares -= 1;
+      end -= 1;
+    } else break;
+  }
+  return token.slice(0, end);
+}
+
+/** the path a prose token links to, or null when it is not one. */
+export function prosePathLinkCandidate(token: string): string | null {
+  const candidate = inlineCodeFilePathCandidate(token);
+  return candidate !== null && parseMarkdownFileLink(candidate) !== null ? candidate : null;
+}
+
+/** the path a PROSE_PATH_PATTERN match starts with, or null; `before` is the character before. */
+export function prosePathFromMatch(matched: string, before: string | undefined): string | null {
+  if (before !== undefined && NOT_A_PROSE_PATH_START_PATTERN.test(before)) return null;
+  const path = trimProsePathPunctuation(matched);
+  const target = path.includes("/", 1) || path.startsWith("~/") ? path : null;
+  return target === null || prosePathLinkCandidate(target) === null ? null : target;
+}
+
+/** every prose path in `text`, by its offset there. */
+export function findProsePaths(
+  text: string,
+): Array<{ readonly index: number; readonly path: string }> {
+  const found: Array<{ readonly index: number; readonly path: string }> = [];
+  for (const match of text.matchAll(PROSE_PATH_PATTERN)) {
+    const path = prosePathFromMatch(match[0], text[match.index - 1]);
+    if (path !== null) found.push({ index: match.index, path });
+  }
+  return found;
+}

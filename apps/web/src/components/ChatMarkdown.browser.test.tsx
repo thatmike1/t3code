@@ -335,6 +335,39 @@ it.each([
   await reading;
 });
 
+// fork: a bare prose path renders as a file chip (markdown-path-links), while speech reads it
+// from the plain text, so a paragraph that starts with one must still light up word by word.
+it("highlights a bare path chip and then the prose of the paragraph it starts", async () => {
+  const markdown = "~/src/app.ts:12 is ready.";
+  await using screen = await render(
+    <div ref={readAloudHighlightRoot("reply")}>
+      <ChatMarkdown cwd="/tmp/project" text={markdown} />
+    </div>,
+  );
+  await vi.waitFor(() =>
+    expect(screen.container.querySelector(".chat-markdown-file-link")).not.toBeNull(),
+  );
+  const reading = readAloudController.start("reply", markdown, {
+    ...DEFAULT_READ_ALOUD_SETTINGS,
+    provider: "system",
+  });
+  await vi.waitFor(() => expect(readAloudController.getSnapshot().status).toBe("playing"));
+  const spoken = readAloudText(markdown, true);
+  const painted = async (at: number, length: number) => {
+    await act(() => readAloudWords.emit({ start: at, end: at + length }));
+    return [...(CSS.highlights.get("t3-read-aloud-word") ?? [])].map(
+      (range) =>
+        `${range.startContainer.parentElement?.closest(".chat-markdown-file-link") ? "chip" : "prose"}: ${String(range)}`,
+    );
+  };
+  expect(spoken).toBe("app.ts line 12 is ready.");
+  expect(await painted(0, "app.ts".length)).toEqual(["chip: app.ts"]);
+  expect(await painted(spoken.indexOf("12"), 2)).toEqual(["chip: 12"]);
+  expect(await painted(spoken.indexOf("ready"), "ready".length)).toEqual(["prose: ready"]);
+  readAloudController.stop();
+  await reading;
+});
+
 it("finds a paragraph whose last word is a rendered formula, not an earlier heading that starts alike", async () => {
   settingsOverrides.mathRenderingEnabled = true;
   const spokenMath: Record<string, string> = {

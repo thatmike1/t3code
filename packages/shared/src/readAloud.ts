@@ -4,6 +4,7 @@ import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import { markdownMathRanges, mayContainMath, parseMarkdownWithMath } from "./markdownMath.ts";
 import {
+  findProsePaths,
   inlineCodeFilePathCandidate,
   isMarkdownFileLinkLabel,
   parseMarkdownFileLink,
@@ -390,12 +391,47 @@ export function readAloudSpeech(
       if (bare) return spread(` ${spokenUrl(node.url)} `, node);
     }
     if ("children" in node) return concat(node.children.map(inline));
-    if (node.type === "text" || node.type === "inlineCode") {
-      const keys = sayAs(located(markdown, node.value, node), KEYS, sayKeys, named);
-      const emoji = words.emoji;
-      return node.type === "text" && emoji ? sayAs(keys, EMOJI, emoji, named) : keys;
+    if (node.type === "text") {
+      const paths = prosePathRuns(node);
+      if (paths) return paths;
     }
+    if (node.type === "text" || node.type === "inlineCode") return proseText(node.value, node);
     return "value" in node ? located(markdown, node.value, node) : added("");
+  };
+  const proseText = (value: string, node: Positioned & { readonly type: string }): Run => {
+    const keys = sayAs(located(markdown, value, node), KEYS, sayKeys, named);
+    const emoji = words.emoji;
+    return node.type === "text" && emoji ? sayAs(keys, EMOJI, emoji, named) : keys;
+  };
+  // fork: bare prose paths show as file chips, so they are said as files, like a path in code.
+  // Only where the text is its source verbatim, so each piece keeps its offsets.
+  const prosePathRuns = (node: Positioned & { readonly value: string }): Run | null => {
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    if (start === undefined || end === undefined || markdown.slice(start, end) !== node.value)
+      return null;
+    const paths = findProsePaths(node.value).flatMap(({ index, path }) => {
+      const file = spokenFile(path);
+      return file ? [{ index, path, file }] : [];
+    });
+    if (paths.length === 0) return null;
+    const at = (from: number, to: number) => ({
+      type: "text",
+      position: {
+        start: { line: 0, column: 0, offset: start + from },
+        end: { line: 0, column: 0, offset: start + to },
+      },
+    });
+    const runs: Run[] = [];
+    let cursor = 0;
+    for (const { index, path, file } of paths) {
+      if (index > cursor) runs.push(proseText(node.value.slice(cursor, index), at(cursor, index)));
+      runs.push(sayFile(file, at(index, index + path.length)));
+      cursor = index + path.length;
+    }
+    if (cursor < node.value.length)
+      runs.push(proseText(node.value.slice(cursor), at(cursor, node.value.length)));
+    return concat(runs);
   };
   const block = (node: Root | RootContent) => {
     if (node.type === "paragraph" || node.type === "heading") speak(inline(node), node);
