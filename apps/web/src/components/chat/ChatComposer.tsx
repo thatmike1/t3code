@@ -4275,7 +4275,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       <ComposerBanner.Dock
         className={cn(
           "relative",
-          "has-data-[voice-dock=open]:isolate has-data-[voice-dock=open]:before:pointer-events-none has-data-[voice-dock=open]:before:absolute has-data-[voice-dock=open]:before:-inset-x-(--chat-composer-drawer-inset) has-data-[voice-dock=open]:before:-top-2 has-data-[voice-dock=open]:before:bottom-0 has-data-[voice-dock=open]:before:-z-1 has-data-[voice-dock=open]:before:bg-[linear-gradient(to_bottom,transparent,var(--background)_0.5rem)]",
+          "has-data-[voice-dock=open]:isolate has-data-[voice-dock=open]:before:pointer-events-none has-data-[voice-dock=open]:before:absolute has-data-[voice-dock=open]:before:-inset-x-(--chat-composer-drawer-inset) has-data-[voice-dock=open]:before:top-0 has-data-[voice-dock=open]:before:bottom-0 has-data-[voice-dock=open]:before:-z-1 has-data-[voice-dock=open]:before:bg-background",
+          // a short fade above it, so the thread's text eases out instead of stopping at a line
+          "has-data-[voice-dock=open]:after:pointer-events-none has-data-[voice-dock=open]:after:absolute has-data-[voice-dock=open]:after:-inset-x-(--chat-composer-drawer-inset) has-data-[voice-dock=open]:after:-top-2 has-data-[voice-dock=open]:after:h-2 has-data-[voice-dock=open]:after:-z-1 has-data-[voice-dock=open]:after:bg-linear-to-b has-data-[voice-dock=open]:after:from-transparent has-data-[voice-dock=open]:after:to-background",
         )}
       >
         <ComposerBanner.Column>
