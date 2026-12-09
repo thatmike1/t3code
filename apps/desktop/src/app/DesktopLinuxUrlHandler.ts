@@ -217,49 +217,49 @@ export const make = Effect.gen(function* () {
   const themeIconDir = environment.path.join(hicolorDir, LINUX_THEME_ICON_SIZE, "apps");
 
   // fork: packaged builds pass the icon of the chosen artwork; without one the entry has no Icon=
-  const writeDesktopEntry = (entryIconPath?: string) =>
-    Effect.gen(function* () {
-    // Distribution packages that run on a shared Electron set
-    // T3CODE_DESKTOP_LAUNCHER_PATH, because process.execPath is that Electron.
-    // Inside the mounted AppImage, process.execPath points at a transient
-    // /tmp/.mount_* path — the handler must reach the AppImage itself.
-    const launcherPath = Option.getOrUndefined(environment.desktopLauncherPath);
-    const appImagePath = Option.getOrUndefined(environment.appImagePath);
-    let execTarget = launcherPath ?? process.execPath;
-    if (launcherPath === undefined && appImagePath !== undefined) {
-      const script = renderAppImageUrlHandler({
-        appImagePath,
-        executablePath: process.execPath,
-        pid: process.pid,
-      });
-      const currentScript = yield* fileSystem
-        .readFileString(appImageHandlerPath)
-        .pipe(Effect.orElseSucceed(() => null));
-      if (currentScript !== script) {
-        yield* fileSystem.makeDirectory(environment.path.dirname(appImageHandlerPath), {
-          recursive: true,
+  const writeDesktopEntry = Effect.fn("writeDesktopEntry")(
+    function* (entryIconPath: string | undefined) {
+      // Distribution packages that run on a shared Electron set
+      // T3CODE_DESKTOP_LAUNCHER_PATH, because process.execPath is that Electron.
+      // Inside the mounted AppImage, process.execPath points at a transient
+      // /tmp/.mount_* path — the handler must reach the AppImage itself.
+      const launcherPath = Option.getOrUndefined(environment.desktopLauncherPath);
+      const appImagePath = Option.getOrUndefined(environment.appImagePath);
+      let execTarget = launcherPath ?? process.execPath;
+      if (launcherPath === undefined && appImagePath !== undefined) {
+        const script = renderAppImageUrlHandler({
+          appImagePath,
+          executablePath: process.execPath,
+          pid: process.pid,
         });
-        // A link opened now must not read a half-written script.
-        const staging = `${appImageHandlerPath}.${process.pid}.tmp`;
-        yield* fileSystem.writeFileString(staging, script, { mode: 0o755 });
-        yield* fileSystem.rename(staging, appImageHandlerPath);
+        const currentScript = yield* fileSystem
+          .readFileString(appImageHandlerPath)
+          .pipe(Effect.orElseSucceed(() => null));
+        if (currentScript !== script) {
+          yield* fileSystem.makeDirectory(environment.path.dirname(appImageHandlerPath), {
+            recursive: true,
+          });
+          // A link opened now must not read a half-written script.
+          const staging = `${appImageHandlerPath}.${process.pid}.tmp`;
+          yield* fileSystem.writeFileString(staging, script, { mode: 0o755 });
+          yield* fileSystem.rename(staging, appImageHandlerPath);
+        }
+        execTarget = appImageHandlerPath;
       }
-      execTarget = appImageHandlerPath;
-    }
-    const content = renderUrlHandlerDesktopEntry({
-      displayName: environment.displayName,
-      execTarget,
-      scheme,
-      ...(entryIconPath === undefined ? {} : { iconPath: entryIconPath }),
-    });
-    // Avoid truncating the pre-ready entry while the portal may be reading it.
-    const existing = yield* fileSystem
-      .readFileString(desktopEntryPath)
-      .pipe(Effect.orElseSucceed(() => null));
-    if (existing === content) return;
-    yield* fileSystem.makeDirectory(environment.linuxApplicationsDir, { recursive: true });
-    yield* fileSystem.writeFileString(desktopEntryPath, content);
-  }).pipe(
+      const content = renderUrlHandlerDesktopEntry({
+        displayName: environment.displayName,
+        execTarget,
+        scheme,
+        ...(entryIconPath === undefined ? {} : { iconPath: entryIconPath }),
+      });
+      // Avoid truncating the pre-ready entry while the portal may be reading it.
+      const existing = yield* fileSystem
+        .readFileString(desktopEntryPath)
+        .pipe(Effect.orElseSucceed(() => null));
+      if (existing === content) return;
+      yield* fileSystem.makeDirectory(environment.linuxApplicationsDir, { recursive: true });
+      yield* fileSystem.writeFileString(desktopEntryPath, content);
+    },
     Effect.mapError(
       (cause) =>
         new DesktopLinuxUrlHandlerRegistrationError({

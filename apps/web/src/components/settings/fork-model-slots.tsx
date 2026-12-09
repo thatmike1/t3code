@@ -46,10 +46,8 @@ export function ForkModelSlotPicker({ command }: { command: QuickModelKeybinding
     <span className="flex items-center gap-1">
       {target ? (
         <SettingResetButton
-          ariaLabel={gt("Clear the model of model shortcut {n}", {
-            n: modelShortcutSlotNumber(command),
-          })}
-          tooltip={gt("Clear the model")}
+          ariaLabel={gt`Clear the model of model shortcut ${{ n: modelShortcutSlotNumber(command) }}`}
+          tooltip={gt`Clear the model`}
           onClick={() =>
             saveSlots(Object.fromEntries(Object.entries(slots).filter(([key]) => key !== command)))
           }
@@ -63,9 +61,7 @@ export function ForkModelSlotPicker({ command }: { command: QuickModelKeybinding
         instanceEntries={entries}
         modelOptionsByInstance={modelOptions}
         triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
-        triggerAriaLabel={gt("Model for model shortcut {n}", {
-          n: modelShortcutSlotNumber(command),
-        })}
+        triggerAriaLabel={gt`Model for model shortcut ${{ n: modelShortcutSlotNumber(command) }}`}
         onInstanceModelChange={(instanceId, model) => {
           const entry = entries.find((candidate) => candidate.instanceId === instanceId);
           if (entry) saveSlots({ ...slots, [command]: { driver: entry.driverKind, model } });
