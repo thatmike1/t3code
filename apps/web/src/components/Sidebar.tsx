@@ -1584,6 +1584,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     toggleSettledShelf,
     snoozedShelfExpanded,
     toggleSnoozedShelf,
+    workingShelfEnabled,
     workingShelfExpanded,
     toggleWorkingShelf,
     projectFolders,
