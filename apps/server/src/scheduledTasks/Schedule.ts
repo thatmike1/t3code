@@ -63,8 +63,8 @@ function sameLocalDay(left: DateTime.DateTime, right: DateTime.DateTime): boolea
 
 /**
  * fork: whether a catch-up task's attempt that a restart interrupted was its scheduled run of
- * today. A scheduled run starts once its next run is due and starting leaves `next_run_at` as it
- * was, so a next run at or before the start marks one; a Run now started before its slot was due.
+ * today. A scheduled run starts once its next run is due and leaves `next_run_at` as it was, so a
+ * next run at or before the start marks one; a Run now moves `next_run_at` past today as it starts.
  */
 export function isTodaysScheduledCatchUpAttempt(
   nextRunAt: DateTime.DateTime,

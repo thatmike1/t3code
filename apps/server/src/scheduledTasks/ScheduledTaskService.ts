@@ -409,12 +409,17 @@ function isCatchUpDue(
 ): boolean {
   if (!catchesUpToday(task.schedule)) return true;
   // fork: restart recovery puts an unsent scheduled attempt's run back at or before that
-  // attempt, which no other write does; the retry is due without having used up the day.
+  // attempt, which no other write does; the retry is due without having used up the day, until
+  // that day ends. After midnight the ordinary rule below decides.
   if (
     task.enabled &&
     task.nextRunAt !== null &&
     task.lastRunAt !== null &&
-    Date.parse(task.nextRunAt) <= Date.parse(task.lastRunAt)
+    isTodaysScheduledCatchUpAttempt(
+      DateTime.makeUnsafe(task.nextRunAt),
+      DateTime.makeUnsafe(task.lastRunAt),
+      now,
+    )
   ) {
     return Date.parse(task.nextRunAt) <= DateTime.toEpochMillis(now);
   }
@@ -843,10 +848,18 @@ export const layer = Layer.effect(
           ),
         );
 
-    const markRunning = (id: ScheduledTaskId, startedAtIso: string, webhookDeliveryId?: string) =>
+    // fork: `nextRunAtIso` moves the next run as the run starts; undefined leaves it as it is.
+    const markRunning = (
+      id: ScheduledTaskId,
+      startedAtIso: string,
+      webhookDeliveryId?: string,
+      nextRunAtIso?: string | null,
+    ) =>
       sql<{ task_id: string }>`
         UPDATE scheduled_tasks
         SET updated_at = ${startedAtIso},
+            next_run_at = CASE WHEN ${nextRunAtIso === undefined ? 1 : 0} = 1
+              THEN next_run_at ELSE ${nextRunAtIso ?? null} END,
             last_run_at = ${startedAtIso},
             last_run_webhook_delivery_id = ${webhookDeliveryId ?? null},
             last_run_status = 'running',
@@ -1204,7 +1217,17 @@ export const layer = Layer.effect(
           if (reason !== null) return yield* new WebhookDeliverySkipped({ reason });
         }
 
-        if (webhook === undefined) yield* markRunning(active.id, startedAtIso);
+        if (webhook === undefined)
+          yield* markRunning(
+            active.id,
+            startedAtIso,
+            undefined,
+            // fork: a catch-up task's manual run uses the day as it starts, so a crash before
+            // dispatch cannot leave it looking like today's scheduled run, which recovery retries
+            trigger === "manual" && catchesUpToday(active.schedule)
+              ? nextRunAfterRun({ ...active, lastRunAt: startedAtIso }, startedAt)
+              : undefined,
+          );
         else
           yield* sql
             .withTransaction(

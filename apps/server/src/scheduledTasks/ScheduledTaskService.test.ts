@@ -558,6 +558,155 @@ it.effect(
     }),
 );
 
+// fork: the service with launches recorded, or held forever so a run stops partway. Its poll
+// pass lands in `poll` and runs only when the test runs it.
+const catchUpServiceLayer = (
+  launch: (text: string) => Effect.Effect<void>,
+  poll: Ref.Ref<Effect.Effect<void>>,
+) =>
+  Layer.provideMerge(
+    ScheduledTaskService.layer,
+    Layer.mergeAll(
+      ManagedPolicy.layerTest(),
+      Layer.mock(ThreadLaunchService.ThreadLaunchService)({
+        launch: (input) =>
+          launch(input.initialMessage?.text ?? "").pipe(
+            Effect.as({ threadId: ThreadId.make("thread:fixed"), resumed: false } as never),
+          ),
+      }),
+      Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
+        namedProjectsRoot: "/projects",
+        isScratchProject: () => Effect.succeed(false),
+      }),
+      Layer.mock(ThreadManagementService.ThreadManagementService)({}),
+      Layer.mock(SecretRequests.SecretRequests)({}),
+      NodeCrypto.layer,
+      Layer.mock(Scheduler.Scheduler)({
+        register: (name, work) =>
+          name !== "scheduled-tasks"
+            ? Effect.void
+            : Effect.context<Effect.Services<typeof work>>().pipe(
+                Effect.flatMap((context) =>
+                  Ref.set(poll, work.pipe(Effect.provideContext(context), Effect.ignore)),
+                ),
+              ),
+      }),
+    ),
+  );
+
+const localAt = (hour: number, minute: number, day: number, second = 0) =>
+  DateTime.makeZonedUnsafe(
+    { year: 2026, month: 9, day, hour, minute, second, millisecond: 0 },
+    { timeZone: DateTime.zoneMakeLocal(), adjustForTimeZone: true },
+  );
+const isoAt = (hour: number, minute: number, day: number, second = 0) =>
+  DateTime.formatIso(DateTime.toUtc(localAt(hour, minute, day, second)));
+
+const readCatchUpRow = (sql: SqlClient.SqlClient) =>
+  sql<{
+    last_run_at: string | null;
+    last_run_status: string;
+    next_run_at: string | null;
+  }>`SELECT last_run_at, last_run_status, next_run_at FROM scheduled_tasks WHERE task_id = 'catch-up'`.pipe(
+    Effect.map((rows) => rows[0]),
+  );
+
+it.effect(
+  "a catch-up task's Run now on its unused overdue slot, cut off by a crash before dispatch, sends nothing and uses the day",
+  () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* insertRow(
+        sql,
+        {
+          id: "catch-up",
+          next: isoAt(9, 0, 9),
+          enabled: 1,
+          status: "never",
+          scheduleJson: '{"type":"fixed_time","timeOfDay":"09:00","catchUpToday":true}',
+        },
+        isoAt(8, 0, 9),
+      );
+      // Run now at 09:02, before a poll picks the unused 09:00 slot up
+      yield* TestClock.setTime(DateTime.toEpochMillis(localAt(9, 2, 9)));
+      const poll = yield* Ref.make<Effect.Effect<void>>(Effect.void);
+      const crashed = yield* Effect.scoped(
+        Effect.gen(function* () {
+          const context = yield* Layer.build(catchUpServiceLayer(() => Effect.never, poll));
+          return yield* Effect.gen(function* () {
+            const service = yield* ScheduledTaskService.ScheduledTaskService;
+            yield* service.runNow({ id: ScheduledTaskId.make("catch-up") }).pipe(Effect.forkChild);
+            for (let step = 0; step < 50; step += 1) yield* Effect.yieldNow;
+            const row = yield* readCatchUpRow(sql);
+            assert.equal(row?.last_run_status, "running");
+            return row!;
+          }).pipe(Effect.provide(context));
+        }),
+      );
+      // the process died there: nothing it would have released on the way out was written
+      yield* sql`
+        UPDATE scheduled_tasks
+        SET last_run_at = ${crashed.last_run_at}, last_run_status = 'running',
+            next_run_at = ${crashed.next_run_at}
+        WHERE task_id = 'catch-up'
+      `;
+      const launches = yield* Ref.make<ReadonlyArray<string>>([]);
+      yield* TestClock.adjust("1 minute");
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          yield* Layer.build(
+            catchUpServiceLayer((text) => Ref.update(launches, (all) => [...all, text]), poll),
+          );
+          yield* Effect.flatten(Ref.get(poll));
+        }),
+      );
+      const row = yield* readCatchUpRow(sql);
+      assert.deepEqual(yield* Ref.get(launches), []);
+      assert.equal(row?.last_run_status, "failed");
+      assert.equal(row?.next_run_at, isoAt(9, 0, 10));
+    }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
+it.effect(
+  "a catch-up retry recovered just before midnight does not run after it, before the next day's slot",
+  () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      // a scheduled run of the 09:00 slot started and was cut off before it was sent
+      yield* insertRow(
+        sql,
+        {
+          id: "catch-up",
+          next: isoAt(9, 0, 9),
+          enabled: 1,
+          status: "running",
+          scheduleJson: '{"type":"fixed_time","timeOfDay":"09:00","catchUpToday":true}',
+        },
+        isoAt(8, 0, 9),
+      );
+      yield* sql`UPDATE scheduled_tasks SET last_run_at = ${isoAt(9, 0, 9, 1)} WHERE task_id = 'catch-up'`;
+      // the server is back at 23:59:57: recovery keeps the retry for today, and the first poll
+      // comes after midnight
+      yield* TestClock.setTime(DateTime.toEpochMillis(localAt(23, 59, 9, 57)));
+      const launches = yield* Ref.make<ReadonlyArray<string>>([]);
+      const poll = yield* Ref.make<Effect.Effect<void>>(Effect.void);
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          yield* Layer.build(
+            catchUpServiceLayer((text) => Ref.update(launches, (all) => [...all, text]), poll),
+          );
+          const recovered = yield* readCatchUpRow(sql);
+          assert.equal(recovered?.next_run_at, isoAt(9, 0, 9));
+          yield* TestClock.adjust("5 seconds");
+          yield* Effect.flatten(Ref.get(poll));
+        }),
+      );
+      const row = yield* readCatchUpRow(sql);
+      assert.deepEqual(yield* Ref.get(launches), []);
+      assert.equal(row?.next_run_at, isoAt(9, 0, 10));
+    }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
 it.effect("thread cleanup notifies subscribers and a finishing run cannot recreate the task", () =>
   Effect.gen(function* () {
     const started = yield* Deferred.make<void>();
