@@ -10,7 +10,7 @@ import { spokenWordAt } from "@t3tools/shared/read-aloud";
 import { readPreparedConnection } from "../state/session";
 import { canCapturePlayback, playbackLevels } from "./playbackLevels";
 import { runEnvironmentSpeech } from "./runEnvironmentSpeech";
-import { isClaudeVoiceSettings } from "../claudeVoiceStore";
+import { claudeVoiceFallback, isClaudeVoiceSettings } from "../claudeVoiceStore";
 import { prepareClaudeVoice } from "./claudeVoiceService";
 
 function systemPlayback(
@@ -78,11 +78,27 @@ const environmentReadAloud = createEnvironmentReadAloud({
 export const warmReadAloud: typeof environmentReadAloud.warm = (settings) =>
   isClaudeVoiceSettings(settings) ? undefined : environmentReadAloud.warm(settings);
 
-export const readAloudController = createReadAloudController(
+type PrepareSpeech = Parameters<typeof createReadAloudController>[0];
+
+/**
+ * fork: the Claude voice, picked in memory by playbackReadAloudSettings. When it fails before any
+ * audio, the provider picked in settings reads the same text from the same place.
+ */
+const withClaudeVoice =
+  (prepareProvider: PrepareSpeech): PrepareSpeech =>
   async (text, settings, signal, from) => {
-    // fork: the Claude voice, picked in memory by playbackReadAloudSettings
-    if (isClaudeVoiceSettings(settings))
-      return prepareClaudeVoice(text, settings.speed, signal, from);
+    if (!isClaudeVoiceSettings(settings)) return prepareProvider(text, settings, signal, from);
+    try {
+      return await prepareClaudeVoice(text, settings.speed, signal, from);
+    } catch (error) {
+      const fallback = claudeVoiceFallback(settings);
+      if (signal.aborted || fallback === null) throw error;
+      return prepareProvider(text, fallback, signal, from);
+    }
+  };
+
+export const readAloudController = createReadAloudController(
+  withClaudeVoice(async (text, settings, signal, from) => {
     if (settings.provider === "system")
       return systemPlayback(text, settings.voice, settings.speed, settings.language);
     const speech = await environmentReadAloud.start(text, settings, signal, from);
@@ -151,7 +167,7 @@ export const readAloudController = createReadAloudController(
       levels: (listener) =>
         measured ? timedWords().followLevels(listener) : playbackLevels(audio, listener),
     };
-  },
+  }),
   m,
   prepareReadAloudMath,
 );

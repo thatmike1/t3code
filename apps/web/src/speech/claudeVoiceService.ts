@@ -1,7 +1,8 @@
 /**
  * The Claude voice wired to the real service and the page's audio: clips come from
- * 127.0.0.1:1357/speak, play in an audio element, and a failure marks the voice unavailable so
- * the next reading falls back to the provider picked in settings.
+ * 127.0.0.1:1357/speak and play in an audio element. A reading the service fails before any
+ * audio is read by the provider picked in settings (see `readAloud.ts`), and the failure marks
+ * the voice unavailable, so the next reading starts there.
  */
 
 import { CLAUDE_VOICE_URL, checkClaudeVoice, useClaudeVoiceStore } from "../claudeVoiceStore";
@@ -9,7 +10,16 @@ import { parseWordTimings } from "./claudeVoice.logic";
 import { createClaudeVoice, type ClaudeVoiceClip } from "./claudeVoicePlayback";
 import { playbackLevels } from "./playbackLevels";
 
+/**
+ * One clip from the service. Any failure, a refused connection, an error status, a body cut
+ * short or the render deadline, marks the voice unavailable, so later readings start on the
+ * fallback until a health check finds it again.
+ */
 async function fetchClip(text: string, signal: AbortSignal): Promise<ClaudeVoiceClip> {
+  const unavailable = (message: string, cause?: unknown): never => {
+    useClaudeVoiceStore.getState().setHealth("unavailable");
+    throw new Error(message, { cause });
+  };
   let response: Response;
   try {
     // text/plain keeps this a simple CORS request: no preflight to the loopback service
@@ -20,15 +30,17 @@ async function fetchClip(text: string, signal: AbortSignal): Promise<ClaudeVoice
       signal,
     });
   } catch (error) {
-    if (!signal.aborted) useClaudeVoiceStore.getState().setHealth("unavailable");
-    throw new Error("The Claude voice is not answering on this device.", { cause: error });
+    return unavailable("The Claude voice is not answering on this device.", error);
   }
-  if (!response.ok) throw new Error(`The Claude voice answered ${response.status}.`);
+  if (!response.ok) return unavailable(`The Claude voice answered ${response.status}.`);
+  let audio: Blob;
+  try {
+    audio = await response.blob();
+  } catch (error) {
+    return unavailable("The Claude voice stopped partway through a clip.", error);
+  }
   useClaudeVoiceStore.getState().setHealth("available");
-  return {
-    audio: await response.blob(),
-    timings: parseWordTimings(response.headers.get("X-Word-Timings")),
-  };
+  return { audio, timings: parseWordTimings(response.headers.get("X-Word-Timings")) };
 }
 
 function openAudio(clip: ClaudeVoiceClip) {

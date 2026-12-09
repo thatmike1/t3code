@@ -7,12 +7,13 @@ import { m } from "~/i18n/messages";
 import { msg } from "gt-react";
 
 import { currentPlaybackReadAloudSettings } from "../claudeVoiceStore";
+import { ensureClientSettingsHydrated, persistClientSettingsUpdate } from "../hooks/useSettings";
 import {
-  ensureClientSettingsHydrated,
-  getClientSettings,
-  updateClientSettings,
-} from "../hooks/useSettings";
-import { createLiveVoiceQueue, migrateVoiceRate, type VoiceReading } from "../lib/voiceDock.logic";
+  createLiveVoiceQueue,
+  migrateVoiceRate,
+  trackFailedReadings,
+  type VoiceReading,
+} from "../lib/voiceDock.logic";
 import { toastManager } from "../components/ui/toast";
 import { readAloudController } from "./readAloud";
 
@@ -38,14 +39,19 @@ async function startReading(reading: VoiceReading, from?: number) {
   toastFailure(reading.id);
 }
 
-/** Plays `reading`, or pauses and resumes it while it is the one being read. */
+const failedReadings = trackFailedReadings(readAloudController);
+
+/**
+ * Plays `reading`, or pauses and resumes it while it is the one being read. A reading that failed
+ * partway plays on from the last word it spoke.
+ */
 export function toggleReading(reading: VoiceReading) {
   const state = readAloudController.getSnapshot();
   if (state.id === reading.id && state.status === "paused")
     return void readAloudController.resume();
   if (state.id === reading.id && (state.status === "playing" || state.status === "loading"))
     return readAloudController.pause();
-  void startReading(reading);
+  void startReading(reading, failedReadings.resumeAt(reading.id));
 }
 
 /** Reads from the word at markdown offset `from`; a click that ends a text selection is left alone. */
@@ -57,8 +63,14 @@ export function readFromWord(reading: VoiceReading, from: number) {
 }
 
 export const liveVoiceQueue = createLiveVoiceQueue({
-  start: (reading) =>
-    readAloudController.start(reading.id, reading.markdown, currentPlaybackReadAloudSettings()),
+  start: async (reading) => {
+    await readAloudController.start(
+      reading.id,
+      reading.markdown,
+      currentPlaybackReadAloudSettings(),
+    );
+    toastFailure(reading.id);
+  },
   stop: () => readAloudController.stop(),
   getSnapshot: () => readAloudController.getSnapshot(),
   subscribe: (listener) => readAloudController.subscribe(listener),
@@ -78,9 +90,13 @@ export function migrateSavedVoiceRate() {
   migrated = true;
   void ensureClientSettingsHydrated()
     .then(() =>
-      migrateVoiceRate(window.localStorage, (speed) =>
-        updateClientSettings({ readAloud: { ...getClientSettings().readAloud, speed } }),
-      ),
+      migrateVoiceRate(window.localStorage, async (speed) => {
+        // rejects when the write fails, unlike updateClientSettings, so the old speed stays
+        await persistClientSettingsUpdate((current) => ({
+          ...current,
+          readAloud: { ...current.readAloud, speed },
+        }));
+      }),
     )
     .catch(() => {
       migrated = false;
