@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { sayWords } from "./sayStrip.logic";
 import { parseWarmup, warmupSpokenText } from "./warmupSpeech.logic";
 
 const SAMPLE = `**Done, pushed to \`chertik-lab\`.** Čert now stocky, shaggy, horned. Mike decides if OK.
@@ -16,12 +15,6 @@ const SAMPLE = `**Done, pushed to \`chertik-lab\`.** Čert now stocky, shaggy, h
 
 # Where
 See [the notes](https://example.com/notes) — then stop.`;
-
-function spokenIndices(markdown: string): number[] {
-  return parseWarmup(markdown)
-    .blocks.flatMap((block) => block.words)
-    .flatMap((word) => (word.index === null ? [] : [word.index]));
-}
 
 describe("warmupSpokenText", () => {
   it("drops bold markers, backticks, list markers, headings and link targets", () => {
@@ -50,10 +43,14 @@ describe("warmupSpokenText", () => {
 });
 
 describe("parseWarmup", () => {
-  it("numbers every spoken word exactly as the player counts them", () => {
-    const { spoken } = parseWarmup(SAMPLE);
-    const indices = spokenIndices(SAMPLE);
-    expect(indices).toEqual(sayWords(spoken).map((_, index) => index));
+  it("places every spoken word at its offset in the spoken text", () => {
+    const { spoken, blocks } = parseWarmup(SAMPLE);
+    const words = blocks.flatMap((block) => block.words).filter((word) => word.offset !== null);
+    for (const word of words) {
+      const text = word.parts.map((part) => part.text).join("");
+      expect(spoken.slice(word.offset!, word.offset! + text.length)).toBe(text);
+    }
+    expect(words.length).toBe(spoken.split(/\s+/).length);
   });
 
   it("keeps bold and code looks on the words", () => {
@@ -82,10 +79,10 @@ describe("parseWarmup", () => {
     ]);
   });
 
-  it("does not count a sentence with no words, which the player skips the player skips", () => {
-    const parsed = parseWarmup("First part. … Second part.");
-    const words = parsed.blocks[0]!.words;
-    expect(words.map((word) => word.index)).toEqual([0, 1, null, 2, 3]);
-    expect(sayWords(parsed.spoken)).toEqual(["First", "part.", "Second", "part."]);
+  it("leaves a line with nothing to say unread", () => {
+    const parsed = parseWarmup("First part. … Second part.\n\n—");
+    expect(parsed.blocks[0]!.words.map((word) => word.offset)).toEqual([0, 6, 12, 14, 21]);
+    expect(parsed.blocks[1]!.words.map((word) => word.offset)).toEqual([null]);
+    expect(parsed.spoken).toBe("First part. … Second part.");
   });
 });

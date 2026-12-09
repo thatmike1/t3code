@@ -9,7 +9,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { resolveStorage } from "./lib/storage";
-import { stopSpeaking } from "./lib/claudeVoicePlayer";
+import { liveVoiceQueue } from "./speech/voiceDock";
 
 const LIVE_VOICE_STORAGE_KEY = "t3code:live-voice:v1";
 
@@ -26,7 +26,7 @@ export const useLiveVoiceStore = create<LiveVoiceStoreState>()(
       setLiveVoice: (ref, enabled) => {
         const threadKey = scopedThreadKey(ref);
         // switching it off silences whatever live mode had queued
-        if (!enabled) stopSpeaking();
+        if (!enabled) liveVoiceQueue.stop();
         set((state) => {
           if ((state.byThreadKey[threadKey] === true) === enabled) return state;
           const byThreadKey = { ...state.byThreadKey };
