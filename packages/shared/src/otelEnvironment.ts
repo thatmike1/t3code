@@ -251,6 +251,11 @@ const endpointSignal = (name: OtlpSignalName, own: Settings, generic: Settings):
   };
 };
 
+// fork: the OpenTelemetry export is opt-in, like product analytics (see isTelemetryOnByDefault).
+const FORK_OTEL_OFF_BY_DEFAULT = true;
+const FORK_OTEL_OFF_WARNING =
+  "OpenTelemetry export is off by default in this build, so the configured endpoint is not used; set T3CODE_OTEL_SDK_DISABLED=false to export";
+
 const sdkFlags = {
   t3: flag(
     "T3CODE_OTEL_SDK_DISABLED",
@@ -282,7 +287,9 @@ export const load: Effect.Effect<OtelEnvironment> = Config.all({
   }),
 }).pipe(
   Effect.map(({ t3, spec, resource, generic, exporters, ...own }) => {
-    const disabled = t3.value ?? spec.value ?? false;
+    // fork: off unless T3CODE_OTEL_SDK_DISABLED or OTEL_SDK_DISABLED says false
+    const byDefault = t3.value === undefined && spec.value === undefined;
+    const disabled = t3.value ?? spec.value ?? FORK_OTEL_OFF_BY_DEFAULT;
     const signals = disabled
       ? undefined
       : {
@@ -299,7 +306,12 @@ export const load: Effect.Effect<OtelEnvironment> = Config.all({
       resource.warning,
       ...Array.from(used, (setting) => setting.warning),
     ].filter((warning) => warning !== undefined);
-    if (disabled) {
+    const configured = [generic, own.traces, own.metrics, own.logs].some((settings) =>
+      isClaimed(settings.endpoint),
+    );
+    if (disabled && byDefault) {
+      if (configured) warnings.push(FORK_OTEL_OFF_WARNING);
+    } else if (disabled) {
       warnings.push(
         t3.value
           ? "T3CODE_OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it"
