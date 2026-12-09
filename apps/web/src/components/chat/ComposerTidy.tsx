@@ -74,16 +74,16 @@ export function useComposerTidy(input: {
           const error = squashAtomCommandFailure(outcome);
           toastManager.add({
             type: "error",
-            title: gt("Tidy failed"),
-            description: error instanceof Error ? error.message : gt("Try again."),
+            title: gt`Tidy failed`,
+            description: error instanceof Error ? error.message : gt`Try again.`,
           });
           return;
         }
         if (!input.replacePrompt(outcome.value.draft, draft)) {
           toastManager.add({
             type: "info",
-            title: gt("Draft changed while tidying"),
-            description: gt("Your edits are kept. Press Tidy again to tidy the new draft."),
+            title: gt`Draft changed while tidying`,
+            description: gt`Your edits are kept. Press Tidy again to tidy the new draft.`,
           });
           return;
         }
@@ -103,8 +103,8 @@ export function useComposerTidy(input: {
     if (!input.replacePrompt(result.previous, result.tidied)) {
       toastManager.add({
         type: "info",
-        title: gt("Nothing to undo"),
-        description: gt("The draft changed after tidying, so it stays as it is."),
+        title: gt`Nothing to undo`,
+        description: gt`The draft changed after tidying, so it stays as it is.`,
       });
     }
     setStored(null);
@@ -123,7 +123,7 @@ const keepFocus = (event: PointerEvent) => event.preventDefault();
 
 export function ComposerTidyButton(props: { tidy: ComposerTidy; disabled: boolean }) {
   const gt = useGT();
-  const label = props.tidy.running ? gt("Tidying the draft…") : gt("Tidy draft");
+  const label = props.tidy.running ? gt`Tidying the draft…` : gt`Tidy draft`;
   return (
     <Tooltip>
       <TooltipTrigger
@@ -148,9 +148,7 @@ export function ComposerTidyButton(props: { tidy: ComposerTidy; disabled: boolea
         <div className="flex flex-col gap-1 py-0.5">
           <p className="font-medium">{label}</p>
           <p className="text-muted-foreground">
-            {gt(
-              "The thread's agent rewrites your draft in your words and checks which of its questions the draft answers.",
-            )}
+            {gt`The thread's agent rewrites your draft in your words and checks which of its questions the draft answers.`}
           </p>
         </div>
       </TooltipPopup>
@@ -218,13 +216,10 @@ export function ComposerTidyAsks(props: { tidy: ComposerTidy }) {
 
   const summary =
     total === 0
-      ? gt("Tidied. The last reply asked for nothing.")
+      ? gt`Tidied. The last reply asked for nothing.`
       : open === 0
-        ? gt("Your draft answers everything the last reply asked.")
-        : gt("{open} of {total} asks still open. Click one to add a line for it.", {
-            open,
-            total,
-          });
+        ? gt`Your draft answers everything the last reply asked.`
+        : gt`${{ open }} of ${{ total }} asks still open. Click one to add a line for it.`;
 
   return (
     <>
@@ -265,16 +260,14 @@ export function ComposerTidyAsks(props: { tidy: ComposerTidy }) {
             <ListChecksIcon />
           </ComposerBanner.Icon>
           <ComposerBanner.Content>
-            {total === 0
-              ? gt("Tidied")
-              : gt("Asks", { $context: "noun, what the agent asked for" })}
+            {total === 0 ? gt`Tidied` : gt({ context: "noun, what the agent asked for" })`Asks`}
           </ComposerBanner.Content>
           {total > 0 ? (
             <ComposerBanner.Actions>
               <ComposerBanner.Count
                 className={cn(open > 0 ? "text-warning-foreground" : "text-muted-foreground")}
               >
-                {open > 0 ? gt("{open} open", { open }) : <CheckIcon className="size-3" />}
+                {open > 0 ? gt`${{ open }} open` : <CheckIcon className="size-3" />}
               </ComposerBanner.Count>
             </ComposerBanner.Actions>
           ) : null}
@@ -301,7 +294,7 @@ export function ComposerTidyAsks(props: { tidy: ComposerTidy }) {
             {summary}
             {result.warmed ? (
               <span className="block">
-                {gt("The thread had gone quiet, so Tidy warmed it with a short message first.")}
+                {gt`The thread had gone quiet, so Tidy warmed it with a short message first.`}
               </span>
             ) : null}
           </p>
@@ -314,7 +307,7 @@ export function ComposerTidyAsks(props: { tidy: ComposerTidy }) {
             onClick={props.tidy.undo}
           >
             <Undo2Icon className="size-3" />
-            {gt("Undo tidy")}
+            {gt`Undo tidy`}
           </Button>
         </TidyStackCard>
         {result.asks.map((ask, index) => (
@@ -327,7 +320,7 @@ export function ComposerTidyAsks(props: { tidy: ComposerTidy }) {
               ? {}
               : {
                   onClick: () => props.tidy.addAsk(ask.ask),
-                  label: gt("Open, add a line for it: {ask}", { ask: ask.ask }),
+                  label: gt`Open, add a line for it: ${{ ask: ask.ask }}`,
                 })}
           >
             {ask.answered ? (
@@ -344,10 +337,10 @@ export function ComposerTidyAsks(props: { tidy: ComposerTidy }) {
               {ask.ask}
             </span>
             {ask.answered ? (
-              <span className="shrink-0 text-muted-foreground">{gt("answered")}</span>
+              <span className="shrink-0 text-muted-foreground">{gt`answered`}</span>
             ) : (
               <span className="shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/card:opacity-100">
-                {gt("add a line")}
+                {gt`add a line`}
               </span>
             )}
           </TidyStackCard>

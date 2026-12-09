@@ -586,7 +586,7 @@ export function AppearanceSettingsPanel() {
           resetAction={
             settings.chatAlignment !== DEFAULT_UNIFIED_SETTINGS.chatAlignment ? (
               <SettingResetButton
-                ariaLabel={gt("Reset chat alignment to default")}
+                ariaLabel={gt`Reset chat alignment to default`}
                 onClick={() =>
                   updateSettings({ chatAlignment: DEFAULT_UNIFIED_SETTINGS.chatAlignment })
                 }
@@ -618,7 +618,7 @@ export function AppearanceSettingsPanel() {
           resetAction={
             settings.chatLeftGutter !== DEFAULT_UNIFIED_SETTINGS.chatLeftGutter ? (
               <SettingResetButton
-                ariaLabel={gt("Reset chat left gutter to default")}
+                ariaLabel={gt`Reset chat left gutter to default`}
                 onClick={() =>
                   updateSettings({ chatLeftGutter: DEFAULT_UNIFIED_SETTINGS.chatLeftGutter })
                 }

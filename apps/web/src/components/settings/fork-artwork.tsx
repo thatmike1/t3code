@@ -27,7 +27,7 @@ export function ForkArtworkSettings() {
       resetAction={
         artwork !== DEFAULT_CLIENT_SETTINGS.forkArtwork ? (
           <SettingResetButton
-            ariaLabel={gt("Reset fork artwork to default")}
+            ariaLabel={gt`Reset fork artwork to default`}
             onClick={() => void update({ forkArtwork: DEFAULT_CLIENT_SETTINGS.forkArtwork })}
           />
         ) : null

@@ -1777,7 +1777,12 @@ const CHAT_MARKDOWN_COMPONENTS = {
         homeDirectory,
       );
       return pathLinkMeta ? (
-        fileLinkChip(pathLinkMeta, pathLink, inlineCodeFilePathCandidate(pathLink) ?? pathLink)
+        fileLinkChip(
+          pathLinkMeta,
+          pathLink,
+          true,
+          inlineCodeFilePathCandidate(pathLink) ?? pathLink,
+        )
       ) : (
         <>{children}</>
       );
