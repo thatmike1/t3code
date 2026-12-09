@@ -790,7 +790,9 @@ export const layer = Layer.effect(
       const providerSource = buildSnapshotSource(instance);
       const refreshUsage =
         options?.usage === true
-          ? instance.snapshot.refreshUsage?.pipe(Effect.tapError(Effect.logError), Effect.orDie)
+          ? instance.snapshot
+              .refreshUsage?.({ fresh: true })
+              .pipe(Effect.tapError(Effect.logError), Effect.orDie)
           : undefined;
       // Enrichment can publish a newer snapshot before refresh returns its pre-enrichment probe.
       const probe = yield* (refreshUsage ?? providerSource.refresh).pipe(

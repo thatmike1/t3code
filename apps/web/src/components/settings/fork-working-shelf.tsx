@@ -53,7 +53,7 @@ export function WorkingShelfSettings() {
           settings.sidebarWorkingShelfReturn !==
           DEFAULT_CLIENT_SETTINGS.sidebarWorkingShelfReturn ? (
             <SettingResetButton
-              ariaLabel={gt("Reset return placement to default")}
+              ariaLabel={gt`Reset return placement to default`}
               onClick={() =>
                 void update({
                   sidebarWorkingShelfReturn: DEFAULT_CLIENT_SETTINGS.sidebarWorkingShelfReturn,
@@ -95,7 +95,7 @@ export function WorkingShelfSettings() {
         resetAction={
           settings.sidebarWorkingShelfScope !== DEFAULT_CLIENT_SETTINGS.sidebarWorkingShelfScope ? (
             <SettingResetButton
-              ariaLabel={gt("Reset shelf scope to default")}
+              ariaLabel={gt`Reset shelf scope to default`}
               onClick={() =>
                 void update({
                   sidebarWorkingShelfScope: DEFAULT_CLIENT_SETTINGS.sidebarWorkingShelfScope,

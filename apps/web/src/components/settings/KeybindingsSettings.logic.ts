@@ -585,7 +585,7 @@ export function commandLabel(command: KeybindingCommand, resolve: MessageResolve
   const lateLabel = LATE_COMMAND_LABELS[command];
   if (lateLabel) return resolve(lateLabel);
   const modelSlot = modelShortcutSlotNumber(command);
-  if (modelSlot !== null) return resolve(msg("Model shortcut {n}", { n: modelSlot }));
+  if (modelSlot !== null) return resolve(msg`Model shortcut ${{ n: modelSlot }}`);
   const raw = String(command);
   if (raw.startsWith("thread.jump.")) {
     return resolve(msg`Thread: Jump: ${{ n: raw.slice("thread.jump.".length) }}`);

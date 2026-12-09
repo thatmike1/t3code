@@ -453,7 +453,11 @@ describe("filterThreadsToMachines", () => {
     ]);
 
     expect(
-      ids(filterVisibleThreadListThreads(filterThreadsToMachines(threads, new Set([localEnvironmentId])))),
+      ids(
+        filterVisibleThreadListThreads(
+          filterThreadsToMachines(threads, new Set([localEnvironmentId])),
+        ),
+      ),
     ).toEqual(["local-shared", "local-other"]);
     expect(
       ids(
@@ -463,14 +467,13 @@ describe("filterThreadsToMachines", () => {
         ),
       ),
     ).toEqual(["local-shared"]);
-    expect(ids(
+    expect(
+      ids(
         filterVisibleThreadListThreads(filterThreadsToMachines(threads, null), {
           scopedProjectKeys: sharedProjectKeys,
         }),
-      )).toEqual([
-      "local-shared",
-      "remote-shared",
-    ]);
+      ),
+    ).toEqual(["local-shared", "remote-shared"]);
   });
 });
 

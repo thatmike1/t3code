@@ -1271,7 +1271,7 @@ function TaskForm({
                   <T>Catch up today if missed</T>
                 </Text>
                 <ThemedSwitch
-                  accessibilityLabel={gt("Catch up today if missed")}
+                  accessibilityLabel={gt`Catch up today if missed`}
                   value={draft.schedule.catchUpToday}
                   onValueChange={(catchUpToday) =>
                     setDraft((current) => ({

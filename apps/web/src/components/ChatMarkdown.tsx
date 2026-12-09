@@ -1501,7 +1501,12 @@ const CHAT_MARKDOWN_COMPONENTS = {
     if (pathLink.length > 0) {
       const pathLinkMeta = resolveInlineCodeFileLinkMeta(pathLink, cwd, imageBaseDir ?? cwd);
       return pathLinkMeta ? (
-        fileLinkChip(pathLinkMeta, pathLink, inlineCodeFilePathCandidate(pathLink) ?? pathLink)
+        fileLinkChip(
+          pathLinkMeta,
+          pathLink,
+          true,
+          inlineCodeFilePathCandidate(pathLink) ?? pathLink,
+        )
       ) : (
         <>{children}</>
       );

@@ -163,6 +163,8 @@ import * as ProjectService from "../src/project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../src/project/ProjectSetupScriptRunner.ts";
 import * as RepositoryIdentityResolver from "../src/project/RepositoryIdentityResolver.ts";
 import * as ThreadWorkspaceService from "../src/project/ThreadWorkspaceService.ts";
+import * as TabTint from "../src/tabTint/TabTint.ts";
+import * as Widgets from "../src/widgets/Widgets.ts";
 import * as WorktreeSetupTracker from "../src/project/WorktreeSetupTracker.ts";
 import * as AcpRegistrySessions from "../src/provider/AcpRegistrySessions.ts";
 import * as AntigravityInstallation from "../src/provider/AntigravityInstallation.ts";
@@ -1411,6 +1413,9 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(WorkspaceFileSystem.WorkspaceFileSystem)({}),
         Layer.mock(WorktreeSetupTracker.WorktreeSetupTracker)({}),
         Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+        // fork: sidebar widgets and tab tints, unused by the wire benchmark.
+        Layer.mock(Widgets.Widgets)({}),
+        Layer.mock(TabTint.TabTint)({}),
         Layer.mock(VcsProcess.VcsProcess)({
           run: (input) =>
             Effect.fail(

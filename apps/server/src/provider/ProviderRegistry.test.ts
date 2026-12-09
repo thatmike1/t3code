@@ -3056,10 +3056,11 @@ it.layer(
             getSnapshot: Ref.get(snapshotRef),
             // The generic refresh may answer from the usage cache, so a usage refresh must not use it.
             refresh: Effect.die(new Error("usage refresh used the cached provider refresh")),
-            refreshUsage: Ref.update(snapshotRef, (provider) => ({
-              ...provider,
-              usageLimits: freshUsage,
-            })),
+            refreshUsage: () =>
+              Ref.update(snapshotRef, (provider) => ({
+                ...provider,
+                usageLimits: freshUsage,
+              })),
             streamChanges: Stream.empty,
             applyUsageLimits: () => Effect.void,
           },

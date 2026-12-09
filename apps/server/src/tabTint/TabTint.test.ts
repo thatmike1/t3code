@@ -16,6 +16,7 @@ import {
   type ThreadTabTint,
   TurnItemId,
 } from "@t3tools/contracts";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
@@ -320,7 +321,10 @@ const layerDatabase = SqlitePersistence.layerMemory;
 const layerStores = Layer.mergeAll(
   layerDatabase,
   EventStore.layer.pipe(Layer.provideMerge(layerDatabase)),
-  ProjectionStore.layer.pipe(Layer.provideMerge(layerDatabase)),
+  ProjectionStore.layer.pipe(
+    Layer.provide(NodeCrypto.layerDigest),
+    Layer.provideMerge(layerDatabase),
+  ),
 );
 const layerTest = Layer.mergeAll(
   NodeServices.layer,

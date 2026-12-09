@@ -71,7 +71,10 @@ import { formatRelativeTimeLabel } from "../timestampFormat";
 import { useUiStateStore } from "../uiStateStore";
 import {
   hasUnseenCompletion,
-  resolveSidebarThreadStatus,
+  resolveThreadListStatus,
+  type ThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
+import {
   resolveThreadLastVisitedAt,
   resolveWorkingStartedAt,
   type SidebarV2TopStatusKind,
@@ -195,10 +198,12 @@ const TOP_STATUS_PRESENTATION: Record<
 
 // the row's own order in SidebarThreadRow: live states first, then unread done.
 function resolveTopStatus(
-  status: ReturnType<typeof resolveSidebarThreadStatus>,
+  status: ThreadListStatus,
   isUnread: boolean,
 ): SidebarV2TopStatusKind | null {
   if (status === "ready") return isUnread ? "done" : null;
+  // the switcher shows run states only; a machine's connection state is the sidebar's.
+  if (status === "connecting" || status === "reconnecting" || status === "offline") return null;
   return status;
 }
 
@@ -209,7 +214,7 @@ function ThreadSwitcherStatus(props: {
   const { thread } = props;
   const threadKey = scopedThreadKey({ environmentId: thread.environmentId, threadId: thread.id });
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
-  const status = resolveSidebarThreadStatus(thread);
+  const status = resolveThreadListStatus(thread);
   const topStatus = resolveTopStatus(
     status,
     hasUnseenCompletion({
