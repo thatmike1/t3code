@@ -398,6 +398,9 @@ export function renderThreadRowToken(
     case "spacer":
       return <View layout={FLEX_GROW_LAYOUT} />;
     case "terminals":
+    // fork items, drawn by the web sidebar only.
+    case "forkOrigin":
+    case "tabTint":
       return null;
   }
 }

@@ -8,6 +8,7 @@ import {
   type ProviderInstanceId,
   RunId,
   RuntimeRequestId,
+  type TabTintColor,
   ThreadId,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
@@ -41,6 +42,10 @@ interface PreviewSpec {
   /** Running subagents; a thread waiting on them reads as Waiting, as in the sidebar. */
   readonly subagents: number;
   readonly pinned?: boolean;
+  /** fork: the title index of the thread this one was forked from */
+  readonly forkedFrom?: number;
+  /** fork: the colour of the browser tabs this thread opened */
+  readonly tabTint?: TabTintColor;
 }
 
 export interface PreviewThread {
@@ -49,6 +54,10 @@ export interface PreviewThread {
   readonly project: EnvironmentProject;
   readonly wokeAt: string | null;
   readonly remote: boolean;
+  /** fork: the parent's title for a forked sample, which exists nowhere to be looked up */
+  readonly forkParentTitle: string | null;
+  /** fork: a sample's tab colour; the live colours come from the browser session */
+  readonly tabTint: TabTintColor | null;
 }
 
 const TITLES = [
@@ -96,6 +105,7 @@ const EXAMPLES: ReadonlyArray<PreviewSpec> = [
     minutesAgo: 12,
     remote: true,
     subagents: 0,
+    tabTint: "purple",
   },
   {
     title: 2,
@@ -107,6 +117,7 @@ const EXAMPLES: ReadonlyArray<PreviewSpec> = [
     minutesAgo: 35,
     remote: false,
     subagents: 0,
+    forkedFrom: 0,
   },
   {
     title: 6,
@@ -216,8 +227,27 @@ function randomSpecs(random: () => number): ReadonlyArray<PreviewSpec> {
       remote: random() < 0.4,
       subagents: status === "waiting" ? 1 + Math.floor(random() * 3) : 0,
       pinned: random() < 0.15,
+      ...forkSpecExtras(random, title, pick),
     };
   });
+}
+
+const TAB_TINTS: ReadonlyArray<TabTintColor> = ["blue", "green", "orange", "pink", "purple"];
+
+// fork: some random samples are forks, some have a coloured tab.
+function forkSpecExtras(
+  random: () => number,
+  title: number,
+  pick: <T>(values: ReadonlyArray<T>) => T,
+): Pick<PreviewSpec, "forkedFrom" | "tabTint"> {
+  const forked = random() < 0.2;
+  const parent = (title + 1 + Math.floor(random() * (TITLES.length - 1))) % TITLES.length;
+  const tinted = random() < 0.25;
+  const tabTint = pick(TAB_TINTS);
+  return {
+    ...(forked ? { forkedFrom: parent } : {}),
+    ...(tinted ? { tabTint } : {}),
+  };
 }
 
 const iso = (now: number, minutesAgo: number) =>
@@ -260,6 +290,8 @@ function previewThread(
   const project = context.projects[spec.project];
   const id = ThreadId.make(`preview-thread-${index}`);
   const title = context.resolve(TITLES[spec.title]) ?? "";
+  const forkParentId =
+    spec.forkedFrom === undefined ? null : ThreadId.make(`preview-parent-${spec.forkedFrom}`);
   const at = (minutesAgo: number) => DateTime.makeUnsafe(iso(now, minutesAgo));
   const ran = spec.status !== "idle" || spec.minutesAgo < 600;
   const running =
@@ -280,7 +312,10 @@ function previewThread(
     branch: spec.branch,
     worktreePath: null,
     activeProviderThreadId: null,
-    lineage: { rootThreadId: id, parentThreadId: null, relationshipToParent: null },
+    lineage:
+      forkParentId === null
+        ? { rootThreadId: id, parentThreadId: null, relationshipToParent: null }
+        : { rootThreadId: forkParentId, parentThreadId: forkParentId, relationshipToParent: "fork" },
     forkedFrom: null,
     createdBy: "user",
     creationSource: "web",
@@ -358,6 +393,9 @@ function previewThread(
     wokeAt: spec.status === "woke" ? iso(now, 2) : null,
     pinned: spec.pinned === true,
     remote: spec.remote,
+    forkParentTitle:
+      spec.forkedFrom === undefined ? null : (context.resolve(TITLES[spec.forkedFrom]) ?? ""),
+    tabTint: spec.tabTint ?? null,
   };
 }
 

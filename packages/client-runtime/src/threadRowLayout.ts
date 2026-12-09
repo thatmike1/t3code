@@ -27,21 +27,32 @@ export const SIDEBAR_ROW_ITEMS = [
     })`Time and status`,
   },
   { id: "spacer", label: msg({ context: "flexible empty space in a layout" })`Spacer` },
+  // fork items. A stock client skips these ids on load, and its editor drops them when it saves.
+  {
+    id: "forkOrigin",
+    label: msg({ context: "the thread a forked thread was forked from" })`Forked from`,
+  },
+  {
+    id: "tabTint",
+    label: msg({ context: "the colour of the browser tabs a thread opened" })`Tab colour`,
+  },
 ] as const;
 
 export type SidebarRowItemId = (typeof SIDEBAR_ROW_ITEMS)[number]["id"];
-export type SidebarRowItemForm = "wide" | "compact" | "truncate" | "wrap";
+export type SidebarRowItemForm = "wide" | "compact" | "truncate" | "wrap" | "stripe" | "dot";
 
 /**
  * Items with more than one look; the first form is the default. Environment and branch show as
  * icon and name ("wide") or icon only ("compact"); the title stays on one line ("truncate") or
- * wraps onto a second ("wrap").
+ * wraps onto a second ("wrap"). The tab colour is a stripe on the card's edge wherever the item
+ * sits ("stripe"), or a dot at its place in the line ("dot").
  */
 const SIDEBAR_ROW_ITEM_FORMS: Partial<Record<SidebarRowItemId, ReadonlyArray<SidebarRowItemForm>>> =
   {
     environment: ["wide", "compact"],
     branch: ["wide", "compact"],
     title: ["truncate", "wrap"],
+    tabTint: ["stripe", "dot"],
   };
 
 /** The forms an item can take, in their default-first order; empty for items with one look. */
@@ -78,7 +89,8 @@ type DefaultStoredLayout = Readonly<Record<SidebarRowLine, ReadonlyArray<string>
 // it. Running subagents is new; it only shows while a thread runs some.
 const DEFAULT_STORED_LAYOUT: DefaultStoredLayout = {
   top: ["projectIcon", "projectName", "spacer", "time"],
-  middle: ["title"],
+  // the fork origin glyph sits just before the title, and the tab colour on the card's edge.
+  middle: ["forkOrigin", "title", "tabTint:stripe"],
   bottom: [
     "environment:wide",
     "spacer",
@@ -108,7 +120,16 @@ export const MOBILE_DEFAULT_STORED_LAYOUT: DefaultStoredLayout = {
   top: ["projectIcon", "title:wrap", "time"],
   middle: [],
   bottom: ["environment:wide", "spacer", "pullRequest", "agents"],
-  hidden: ["projectName", "branch:wide", "terminals", "subagents", "issues"],
+  // mobile draws neither fork item.
+  hidden: [
+    "projectName",
+    "branch:wide",
+    "terminals",
+    "subagents",
+    "issues",
+    "forkOrigin",
+    "tabTint:stripe",
+  ],
   keep: ["middle", "bottom"],
 };
 
@@ -151,6 +172,7 @@ export function resolveSidebarRowLayout(
       if (token) place(line, token);
     }
   }
+  if (hasStored) placeForkItemsByTitle(layout, placed, defaults);
   // Items a saved layout never mentions, such as ones added later, take their default line.
   for (const line of SIDEBAR_ROW_LINES) {
     for (const value of defaults[line]) {
@@ -159,6 +181,32 @@ export function resolveSidebarRowLayout(
     }
   }
   return layout;
+}
+
+/**
+ * fork: a layout saved before the fork items existed gets them beside its title, where they sat
+ * before they could be arranged: the fork origin just before it, the tab colour as the edge stripe
+ * after it. Appended to their default line instead, they could fill an empty line kept for the
+ * same card height and make every card a line taller. Skipped where the defaults hide them.
+ */
+function placeForkItemsByTitle(
+  layout: MutableLayout,
+  placed: Set<string>,
+  defaults: DefaultStoredLayout,
+) {
+  const hiddenByDefault = new Set(defaults.hidden.map((value) => value.split(":")[0]));
+  const titleLine = SIDEBAR_ROW_LINES.find((line) =>
+    layout[line].some((token) => token.id === "title"),
+  );
+  if (titleLine === undefined) return;
+  const besideTitle = (id: "forkOrigin" | "tabTint", form: SidebarRowItemForm | null) => {
+    if (placed.has(id) || hiddenByDefault.has(id)) return;
+    placed.add(id);
+    const title = layout[titleLine].findIndex((token) => token.id === "title");
+    layout[titleLine].splice(id === "forkOrigin" ? title : title + 1, 0, { id, form, key: id });
+  };
+  besideTitle("forkOrigin", null);
+  besideTitle("tabTint", "stripe");
 }
 
 export const DEFAULT_SIDEBAR_ROW_LAYOUT = resolveSidebarRowLayout({});

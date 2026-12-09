@@ -92,3 +92,67 @@ describe.each([
     }
   });
 });
+
+// fork: the fork origin glyph and the tab colour are row items too.
+describe("fork row items", () => {
+  const lineOf = (layout: SidebarRowLayout, id: string) =>
+    LINES.find((line) => layout[line].some((token) => token.id === id));
+  const formOf = (layout: SidebarRowLayout, id: string) =>
+    LINES.flatMap((line) => layout[line]).find((token) => token.id === id)?.form;
+  // a layout saved before the fork items existed, edited away from the default.
+  const OLD_EDITED = {
+    top: ["projectIcon", "title", "time"],
+    middle: ["branch:compact"],
+    bottom: ["environment:wide", "spacer", "pullRequest"],
+    hidden: ["projectName", "terminals", "subagents", "issues", "agents"],
+  };
+
+  it("place the fork origin before the title and the tab colour as a stripe by default", () => {
+    const layout = resolveSidebarRowLayout({});
+    expect(ids(layout.middle)).toEqual(["forkOrigin", "title", "tabTint"]);
+    expect(formOf(layout, "tabTint")).toBe("stripe");
+    expect(storedSidebarRowLayout(layout)).toEqual({});
+  });
+
+  it("join an old stored layout beside its title, wherever the title sits", () => {
+    const layout = resolveSidebarRowLayout(OLD_EDITED);
+    expect(ids(layout.top)).toEqual(["projectIcon", "forkOrigin", "title", "tabTint", "time"]);
+    // not appended to their default line, where they would fill an empty kept line.
+    expect(ids(layout.middle)).toEqual(["branch"]);
+    expect(formOf(layout, "tabTint")).toBe("stripe");
+    const emptyMiddle = resolveSidebarRowLayout({ ...OLD_EDITED, middle: [], keep: ["middle"] });
+    expect(ids(emptyMiddle.middle)).toEqual([]);
+  });
+
+  it("join an old stored layout that keeps the default title line before and after it", () => {
+    const layout = resolveSidebarRowLayout({ ...OLD_EDITED, top: ["time"], middle: ["title"] });
+    expect(ids(layout.middle)).toEqual(["forkOrigin", "title", "tabTint"]);
+  });
+
+  it("stay where an edited layout put them, form included", () => {
+    const layout = resolveSidebarRowLayout({
+      ...OLD_EDITED,
+      top: ["projectIcon", "forkOrigin", "title", "tabTint:dot", "time"],
+    });
+    expect(ids(layout.top)).toEqual(["projectIcon", "forkOrigin", "title", "tabTint", "time"]);
+    expect(formOf(layout, "tabTint")).toBe("dot");
+    expect(resolveSidebarRowLayout(storedSidebarRowLayout(layout))).toEqual(layout);
+  });
+
+  it("stay hidden when a stored layout hides them, through a save", () => {
+    const stored = { ...OLD_EDITED, hidden: [...OLD_EDITED.hidden, "forkOrigin", "tabTint:dot"] };
+    const layout = resolveSidebarRowLayout(stored);
+    expect(lineOf(layout, "forkOrigin")).toBe("hidden");
+    expect(lineOf(layout, "tabTint")).toBe("hidden");
+    expect(formOf(layout, "tabTint")).toBe("dot");
+    const saved = storedSidebarRowLayout(layout);
+    expect(saved.hidden).toEqual(expect.arrayContaining(["forkOrigin", "tabTint:dot"]));
+    expect(lineOf(resolveSidebarRowLayout(saved), "forkOrigin")).toBe("hidden");
+  });
+
+  it("are hidden on mobile, which does not draw them", () => {
+    const layout = resolveSidebarRowLayout({}, MOBILE_DEFAULT_STORED_LAYOUT);
+    expect(lineOf(layout, "forkOrigin")).toBe("hidden");
+    expect(lineOf(layout, "tabTint")).toBe("hidden");
+  });
+});

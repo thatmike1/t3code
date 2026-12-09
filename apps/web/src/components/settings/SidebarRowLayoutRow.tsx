@@ -14,9 +14,11 @@ import {
   ClockIcon,
   FolderIcon,
   GitBranchIcon,
+  GitForkIcon,
   GripVerticalIcon,
   LaptopIcon,
   PlusIcon,
+  PaletteIcon,
   ShuffleIcon,
   CpuIcon,
   SquareDashedIcon,
@@ -554,7 +556,11 @@ function useFormLabel() {
         ? gt`Icon and name`
         : form === "truncate"
           ? gt({ context: "thread title stays on one line" })`One line`
-          : gt({ context: "thread title may wrap" })`Wrap to two lines`;
+          : form === "stripe"
+            ? gt({ context: "a tab colour drawn as a bar on the row's edge" })`Edge stripe`
+            : form === "dot"
+              ? gt({ context: "a tab colour drawn as a small dot in the row" })`Dot`
+              : gt({ context: "thread title may wrap" })`Wrap to two lines`;
 }
 
 /** Icon only keeps a name, such as a computer's, off the sidebar; hover still shows it. */
@@ -821,6 +827,7 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
                 onCancelRename={noop}
                 isRenaming={false}
                 renamingTitle=""
+                previewExtras={sample}
                 onContextMenu={noop}
                 onSettle={noop}
                 onActionSweepStart={noop}
@@ -855,6 +862,8 @@ const ITEM_ICONS: Record<Exclude<SidebarRowItemId, "spacer">, typeof TypeIcon> =
   issues: IssueGlyph.issue,
   agents: CpuIcon,
   time: ClockIcon,
+  forkOrigin: GitForkIcon,
+  tabTint: PaletteIcon,
 };
 
 function ItemFace(props: { token: SidebarRowToken }) {
