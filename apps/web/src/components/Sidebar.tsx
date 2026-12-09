@@ -1892,6 +1892,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
   };
   const handleThreadClickStable = useStableCallback(handleThreadClick);
+  // fork: stable like the click handler, so a route switch does not re-render every row
+  const activateThreadRowStable = useStableCallback(activateThreadRow);
 
   // Snapshot navigation before partition mutation; background parks use a null plan.
   const planForwardNavigation = (
@@ -4025,7 +4027,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           timestampFormat={timestampFormat}
                           onThreadClick={handleThreadClickStable}
                           onThreadActivate={navigateToThread}
-                          onThreadRowActivate={activateThreadRow}
+                          onThreadRowActivate={activateThreadRowStable}
                           onStartRename={startThreadRename}
                           onRenameTitleChange={setRenamingTitle}
                           onCommitRename={commitThreadRename}
