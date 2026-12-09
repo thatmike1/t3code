@@ -299,70 +299,78 @@ export interface DockBox {
   readonly bottom: number;
 }
 
-export type DockEdge = keyof DockBox;
-
-/** One edge's move, in milliseconds from the moment the morph starts. */
-export interface DockEdgeTrack {
-  readonly edge: DockEdge;
-  readonly from: number;
-  readonly to: number;
-  readonly delay: number;
-  readonly duration: number;
-  readonly easing: string;
-}
-
-/** How long the edges move, and the crossfade between the travelling shell and the dock itself. */
-export const DOCK_MORPH_MS = 520;
-export const DOCK_MORPH_FADE_MS = 120;
-
-type Bezier = readonly [number, number, number, number];
-
-// each edge runs on its own slice of the morph: the tab climbs first, top edge leading so it keeps
-// its length, then its right edge rolls over the composer's corner and sweeps along the top, and
-// the left edge follows last
-const EDGE_TIMING: Record<DockEdge, { start: number; length: number; curve: Bezier }> = {
-  top: { start: 0, length: 1, curve: [0.3, 0, 0.2, 1] },
-  bottom: { start: 0, length: 0.55, curve: [0.5, 0, 0.3, 1] },
-  right: { start: 0.16, length: 0.84, curve: [0.55, 0, 0.15, 1] },
-  left: { start: 0.32, length: 0.68, curve: [0.45, 0, 0.25, 1] },
-};
-
-const bezier = ([x1, y1, x2, y2]: Bezier) => `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`;
-
-/** The top edge's curve, for what moves with it: the dock's slot and the shell's corners. */
-export const DOCK_MORPH_EASING = bezier(EDGE_TIMING.top.curve);
-// the same curve played backwards, so a fold retraces the unfold exactly
-const reversed = ([x1, y1, x2, y2]: Bezier): Bezier => [1 - x2, 1 - y2, 1 - x1, 1 - y1];
+/** How long the dock takes to unfold out of its tab, or fold back in. */
+export const DOCK_SNAKE_MS = 860;
+/** The radius the band turns on round the composer's top-left corner, along its centre line. */
+const DOCK_SNAKE_TURN = 22;
 
 /**
- * The edge moves that carry the folded tab up the composer's left edge, round its top-left
- * corner and out into the open dock, or, folding, the same moves mirrored in time. A fold first
- * crossfades the dock into the shell, so its edges wait {@link DOCK_MORPH_FADE_MS}.
+ * The phases, as fractions of {@link DOCK_SNAKE_MS}: the band snakes out from behind the
+ * composer, then the dock swells up out of it, starting just before the tail settles.
  */
-export function dockMorphTracks(
-  tab: DockBox,
-  dock: DockBox,
-  direction: "unfold" | "fold",
-): DockEdgeTrack[] {
-  return (Object.keys(EDGE_TIMING) as DockEdge[]).map((edge) => {
-    const { start, length, curve } = EDGE_TIMING[edge];
-    const duration = Math.round(length * DOCK_MORPH_MS);
-    if (direction === "unfold")
-      return {
-        edge,
-        from: tab[edge],
-        to: dock[edge],
-        delay: Math.round(start * DOCK_MORPH_MS),
-        duration,
-        easing: bezier(curve),
-      };
-    return {
-      edge,
-      from: dock[edge],
-      to: tab[edge],
-      delay: DOCK_MORPH_FADE_MS + Math.round((1 - start - length) * DOCK_MORPH_MS),
-      duration,
-      easing: bezier(reversed(curve)),
-    };
-  });
+export const DOCK_SNAKE_PHASES = {
+  snake: [0, 0.68],
+  swell: [0.62, 1],
+} as const satisfies Record<string, readonly [number, number]>;
+
+/** The swell's curve, for everything that rises with the dock (its slot and the rows above). */
+export const DOCK_SWELL_EASING = "cubic-bezier(0.33, 1, 0.68, 1)";
+
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const phase = (t: number, [from, to]: readonly [number, number]) =>
+  to === from ? 1 : Math.min(1, Math.max(0, (t - from) / (to - from)));
+
+/** One moment of the band: how much of the path it covers, and where along it it starts. */
+export interface DockSnakeFrame {
+  readonly offset: number;
+  readonly strokeDasharray: string;
+  readonly strokeDashoffset: string;
+}
+
+export interface DockSnake {
+  /** The band's centre line: up from the tab, round the corner, along the composer's top edge. */
+  readonly path: string;
+  /** The band's thickness, the tab's width. */
+  readonly width: number;
+  /** The stroke dash at sampled moments of the whole unfold, for a linear keyframe track. */
+  readonly frames: readonly DockSnakeFrame[];
+}
+
+/**
+ * The band that carries the tab out from behind the composer, round its top-left corner and
+ * along its top edge, as one dash of a round-capped stroke: the tab at rest, the dock's width at
+ * the end, head leading and tail following. Null when the boxes leave no room for the turn.
+ */
+export function dockSnake(tab: DockBox, dock: DockBox, samples = 48): DockSnake | null {
+  const width = tab.right - tab.left;
+  const cap = width / 2;
+  const x = tab.left + cap;
+  const y = -cap;
+  const turn = DOCK_SNAKE_TURN;
+  const rise = tab.bottom - cap - (y + turn);
+  const run = dock.right - cap - (x + turn);
+  const span = dock.right - dock.left - width;
+  if (width <= 0 || rise <= 0 || run <= 0 || span <= 0) return null;
+  const length = rise + (Math.PI / 2) * turn + run;
+  const rest = Math.max(0, tab.bottom - tab.top - width);
+  const settledTail = length - span;
+  const gap = Math.ceil(length * 2);
+  const round = (value: number) => Math.round(value * 100) / 100;
+  const frames: DockSnakeFrame[] = [];
+  for (let index = 0; index <= samples; index++) {
+    const t = index / samples;
+    const snake = phase(t, DOCK_SNAKE_PHASES.snake);
+    const head = rest + (length - rest) * easeInOutCubic(phase(snake, [0, 0.85]));
+    const tail = settledTail * easeInOutCubic(phase(snake, [0.18, 1]));
+    frames.push({
+      offset: round(t * 10_000) / 10_000,
+      strokeDasharray: `${round(Math.max(0.01, head - tail))}px ${gap}px`,
+      strokeDashoffset: `${round(-tail)}px`,
+    });
+  }
+  return {
+    path: `M ${x} ${tab.bottom - cap} L ${x} ${y + turn} A ${turn} ${turn} 0 0 1 ${x + turn} ${y} L ${dock.right - cap} ${y}`,
+    width,
+    frames,
+  };
 }

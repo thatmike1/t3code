@@ -4276,6 +4276,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       <ComposerBanner.Dock
         className={cn(
           "relative isolate",
+          // while the dock slides out, the rows above it cover the band passing under them
+          "has-data-[voice-dock-morph]:z-1",
           "before:pointer-events-none before:absolute before:-inset-x-(--chat-composer-drawer-inset) before:top-0 before:bottom-0 before:-z-1 before:bg-background",
           // a short fade above it, so the thread's text eases out instead of stopping at a line
           "after:pointer-events-none after:absolute after:-inset-x-(--chat-composer-drawer-inset) after:-top-2 after:h-2 after:-z-1 after:bg-linear-to-b after:from-transparent after:to-background",
@@ -4332,7 +4334,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         />
       ) : null}
       <div className="relative">
-        {/* fork: the folded voice dock in the gutter left of the composer, and its unfold morph */}
+        {/* fork: the folded voice dock tucked behind the composer's left edge, and its snake out */}
         <VoiceDockGutter threadRef={routeThreadRef} />
         <div
           data-chat-composer-main-surface="true"
