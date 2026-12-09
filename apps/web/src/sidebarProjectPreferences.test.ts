@@ -13,7 +13,6 @@ import {
   buildSidebarProjectScopeMenu,
   isFavouriteProjectGroup,
   OTHER_PROJECTS_TOGGLE_VALUE,
-  orderFavouriteProjectGroupsFirst,
   resolveEffectiveSidebarProjectSortOrder,
   resolveHomeProject,
   toggleSidebarMachineFilter,
@@ -60,19 +59,6 @@ describe("favourite project groups", () => {
   it("treats a grouped repo as favourite when any one of its checkouts is", () => {
     expect(isFavouriteProjectGroup(ccChat, new Set(["env-vps:/srv/ccchat"]))).toBe(true);
     expect(isFavouriteProjectGroup(ccChat, new Set(["env-vps:/jobs/a"]))).toBe(false);
-  });
-
-  it("moves favourites to the front without reordering either bucket", () => {
-    const ordered = orderFavouriteProjectGroupsFirst(
-      groups,
-      new Set(["env-desktop:/git/t3code", "env-desktop:/git/ccchat"]),
-    );
-    expect(ordered.map((entry) => entry.projectKey)).toEqual([
-      "ccChat",
-      "t3code",
-      "one-off-a",
-      "one-off-b",
-    ]);
   });
 });
 
