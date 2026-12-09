@@ -236,10 +236,10 @@ export function ComposerTidyAsks(props: { tidy: ComposerTidy }) {
       >
         {/* the cards peeking out behind the tab before the stack opens */}
         {total > 1 ? (
-          <TidyPeekCard className="inset-x-2 -top-1 group-data-[expanded=true]/tidy-asks:translate-y-1" />
+          <TidyPeekCard className="inset-x-2.5 -top-1.5 group-data-[expanded=true]/tidy-asks:translate-y-1.5" />
         ) : null}
         {total > 2 ? (
-          <TidyPeekCard className="inset-x-4 -top-2 opacity-60 group-data-[expanded=true]/tidy-asks:translate-y-2" />
+          <TidyPeekCard className="inset-x-5 -top-3 opacity-60 group-data-[expanded=true]/tidy-asks:translate-y-3" />
         ) : null}
         <ComposerBanner.Row
           render={<button type="button" />}
@@ -358,7 +358,7 @@ function TidyPeekCard(props: { className: string }) {
     <span
       aria-hidden
       className={cn(
-        "pointer-events-none absolute z-[-2] h-4 rounded-t-xl border border-b-0 border-(--chat-composer-attached-outline) bg-(--chat-composer-attached-surface)",
+        "pointer-events-none absolute z-[-2] h-4 rounded-t-lg border border-b-0 border-(--chat-composer-attached-outline) bg-(--chat-composer-attached-surface)",
         "transition-[translate,opacity] duration-200 ease-out group-data-[expanded=true]/tidy-asks:opacity-0 motion-reduce:transition-none",
         props.className,
       )}
