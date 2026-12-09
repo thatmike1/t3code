@@ -89,6 +89,7 @@ import { MAX_OVERDUE_ARM_MS } from "../orchestration-v2/usageLimitRecovery.ts";
 import {
   catchesUpToday,
   currentFixedTimeSlot,
+  isTodaysScheduledCatchUpAttempt,
   isMissedFixedTimeRun,
   isSameSchedule,
   makeSlotCorrections,
@@ -459,10 +460,20 @@ function requireFutureOnce(
 // now. A stale next_run_at from days ago then fires today's slot once instead
 // of skipping it, and a slot already used by an earlier run today does not fire.
 function isCatchUpDue(
-  task: Pick<ScheduledTask, "enabled" | "schedule" | "lastRunAt">,
+  task: Pick<ScheduledTask, "enabled" | "schedule" | "lastRunAt" | "nextRunAt">,
   now: DateTime.DateTime,
 ): boolean {
   if (!catchesUpToday(task.schedule)) return true;
+  // fork: restart recovery puts an unsent scheduled attempt's run back at or before that
+  // attempt, which no other write does; the retry is due without having used up the day.
+  if (
+    task.enabled &&
+    task.nextRunAt !== null &&
+    task.lastRunAt !== null &&
+    Date.parse(task.nextRunAt) <= Date.parse(task.lastRunAt)
+  ) {
+    return Date.parse(task.nextRunAt) <= DateTime.toEpochMillis(now);
+  }
   const next = nextRunAt(task, now);
   return next !== null && Date.parse(next) <= DateTime.toEpochMillis(now);
 }
@@ -2143,8 +2154,9 @@ export const layer = Layer.effect(
               const recoveryTime = Option.isSome(startedAt)
                 ? DateTime.max(DateTime.setZone(startedAt.value, now.zone), now)
                 : now;
-              // fork: any attempt today uses a catch-up task's slot, so neither recovery branch
-              // below re-sends it; the next run is tomorrow's.
+              // fork: a catch-up task skips both branches below: its slot is any time today. A
+              // manual or sent attempt uses the day; its scheduled run of today, if unsent, is
+              // retried like upstream's slot (catchUpRetryAt).
               const slot =
                 task.enabled && !catchesUpToday(task.schedule)
                   ? currentFixedTimeSlot(task.schedule, recoveryTime)
@@ -2170,6 +2182,14 @@ export const layer = Layer.effect(
                   : nextRunAfterRun(task, now);
               const hasIntervalSlot =
                 task.enabled && task.schedule.type === "interval" && Option.isSome(scheduledNext);
+              const catchUpRetryAt =
+                task.enabled &&
+                catchesUpToday(task.schedule) &&
+                Option.isSome(startedAt) &&
+                Option.isSome(scheduledNext) &&
+                isTodaysScheduledCatchUpAttempt(scheduledNext.value, startedAt.value, now)
+                  ? scheduledNext
+                  : Option.none();
               // A one-time run, a still-due fixed-time slot inside its grace period, or an interval
               // run that was due when it started (not a Run now ahead of it) commits its dispatch
               // with an accepted receipt; without one, run it again.
@@ -2187,7 +2207,7 @@ export const layer = Layer.effect(
                         DateTime.toEpochMillis(scheduledNext.value) <=
                           DateTime.toEpochMillis(startedAt.value)
                       ? scheduledNext
-                      : Option.none();
+                      : catchUpRetryAt;
               const runCommandIds = Option.isSome(startedAt)
                 ? directRunCommandIds(task.id, startedAt.value)
                 : [];
