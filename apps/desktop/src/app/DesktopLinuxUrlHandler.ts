@@ -177,6 +177,7 @@ export function replacedVersionedAppImagePath(input: {
 
 // Docks may look up the Wayland app id without a desktop entry; icon theme lookups are case-sensitive.
 const LINUX_THEME_ICON_SIZE = "256x256";
+const LINUX_THEME_ICON_PIXELS = 256;
 
 function linuxThemeIconNames(desktopEntryName: string): readonly string[] {
   const appId = desktopEntryName.replace(/\.desktop$/u, "");
@@ -322,8 +323,35 @@ export const make = Effect.gen(function* () {
       .stat(filePath)
       .pipe(Effect.map((info) => Option.getOrUndefined(info.mtime)?.getTime() ?? 0));
 
+  // fork: the artwork chosen in settings, Paint when they cannot be read.
+  const currentArtwork = clientSettings.get.pipe(
+    Effect.orElseSucceed(() => Option.none()),
+    Effect.map((settings) => Option.getOrElse(settings, () => DEFAULT_CLIENT_SETTINGS).forkArtwork),
+  );
+
+  // fork: an artwork's icon at one size, beside its 1024 px icon.
+  const artworkIconAtSize = (png: string, size: number) =>
+    environment.path.join(
+      environment.path.dirname(png),
+      "sizes",
+      environment.path.basename(png).replace(/-1024\.png$/, `-${size}.png`),
+    );
+
+  // fork: the app-id aliases show the chosen artwork, as syncIcon's themed icons do; the
+  // bundled icon stands in when the artwork has none at this size.
+  const themeIconSource = Effect.fn("desktop.linuxUrlHandler.themeIconSource")(function* (
+    artwork: ForkArtwork,
+  ) {
+    const png = yield* assets.resolveArtworkIconPath(artwork);
+    if (Option.isSome(png)) {
+      const sized = artworkIconAtSize(png.value, LINUX_THEME_ICON_PIXELS);
+      if (yield* fileSystem.exists(sized)) return Option.some(sized);
+    }
+    return yield* assets.resolveResourcePath(`icons/${LINUX_THEME_ICON_SIZE}.png`);
+  });
+
   const installThemeIcons = Effect.gen(function* () {
-    const source = yield* assets.resolveResourcePath(`icons/${LINUX_THEME_ICON_SIZE}.png`);
+    const source = yield* themeIconSource(yield* currentArtwork);
     if (Option.isNone(source)) return;
     const icon = yield* fileSystem.readFile(source.value);
     const targets = linuxThemeIconNames(environment.linuxDesktopEntryName).map((name) =>
@@ -412,11 +440,7 @@ export const make = Effect.gen(function* () {
     function* (png: string) {
       let replaced = 0;
       for (const size of THEMED_ICON_SIZES) {
-        const source = environment.path.join(
-          environment.path.dirname(png),
-          "sizes",
-          environment.path.basename(png).replace(/-1024\.png$/, `-${size}.png`),
-        );
+        const source = artworkIconAtSize(png, size);
         if (!(yield* fileSystem.exists(source))) continue;
         for (const name of themedIconNames) {
           const target = environment.path.join(
@@ -467,8 +491,7 @@ export const make = Effect.gen(function* () {
       return;
     }
 
-    const settings = yield* clientSettings.get.pipe(Effect.orElseSucceed(() => Option.none()));
-    const artwork = Option.getOrElse(settings, () => DEFAULT_CLIENT_SETTINGS).forkArtwork;
+    const artwork = yield* currentArtwork;
     // syncIcon is best-effort and runs first, so a read-only entry still gets its themed icons.
     yield* syncIcon(artwork);
     yield* writeDesktopEntry(artworkIconPath(artwork));

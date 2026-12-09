@@ -82,6 +82,10 @@ const layerHandler = (
     readonly settings?: ClientSettings;
     readonly iconWriteError?: PlatformError.PlatformError;
     readonly existingPaths?: ReadonlyArray<string>;
+    /** fork: files by path, read, written and copied like a disk */
+    readonly disk?: Map<string, Uint8Array>;
+    /** fork: what resolveResourcePath finds for the bundled 256 px theme icon */
+    readonly bundledThemeIcon?: string;
   } = {},
 ) =>
   DesktopLinuxUrlHandler.layer.pipe(
@@ -102,10 +106,18 @@ const layerHandler = (
             ico: Option.none(),
             icns: Option.none(),
           }),
-          resolveResourcePath: () => Effect.succeedNone,
+          resolveResourcePath: (fileName) =>
+            Effect.succeed(
+              fileName === "icons/256x256.png"
+                ? Option.fromUndefinedOr(input.bundledThemeIcon)
+                : Option.none(),
+            ),
         }),
         FileSystem.layerNoop({
-          exists: (path) => Effect.succeed(input.existingPaths?.includes(path) ?? false),
+          exists: (path) =>
+            Effect.succeed(
+              (input.existingPaths?.includes(path) ?? false) || (input.disk?.has(path) ?? false),
+            ),
           utimes: (path) =>
             Effect.sync(() => {
               recorded.touched.push(path);
@@ -113,31 +125,36 @@ const layerHandler = (
           copyFile: (source, destination) =>
             Effect.sync(() => {
               recorded.copies.push({ source, destination });
+              const bytes = input.disk?.get(source);
+              if (bytes) input.disk?.set(destination, bytes);
             }),
           readFile: (path) =>
-            path === input.iconSource
-              ? Effect.succeed(ICON_BYTES)
-              : Effect.fail(
-                  PlatformError.systemError({
-                    _tag: "NotFound",
-                    module: "FileSystem",
-                    method: "readFile",
-                    pathOrDescriptor: path,
-                  }),
-                ),
+            input.disk?.has(path)
+              ? Effect.succeed(input.disk.get(path)!)
+              : path === input.iconSource
+                ? Effect.succeed(ICON_BYTES)
+                : Effect.fail(
+                    PlatformError.systemError({
+                      _tag: "NotFound",
+                      module: "FileSystem",
+                      method: "readFile",
+                      pathOrDescriptor: path,
+                    }),
+                  ),
           writeFile: (path, bytes) =>
             input.iconWriteError
               ? Effect.fail(input.iconWriteError)
               : Effect.sync(() => {
                   recorded.icons.push({ path, bytes: [...bytes] });
+                  input.disk?.set(path, bytes);
                 }),
           readFileString: (path) =>
             Effect.succeed(
               path === HANDLER_PATH
                 ? (input.existingHandler ?? CURRENT_HANDLER)
                 : (recorded.files.findLast((file) => file.path === path)?.content ??
-                  input.existingEntry ??
-                  ""),
+                    input.existingEntry ??
+                    ""),
             ),
           rename: (from, to) =>
             Effect.sync(() => {
@@ -310,6 +327,44 @@ describe("DesktopLinuxUrlHandler", () => {
         "Icon=/home/alice/.local/share/icons/com.t3tools.T3Code.desktop.bonsai.png",
       );
     }),
+  );
+
+  // fork: registration installs the app-id theme icons after syncIcon, so they must carry the
+  // chosen artwork too, or a Bonsai user's dock shows Paint.
+  it.effect.each([
+    { artwork: "bonsai", sized: true, expected: "bonsai" },
+    { artwork: "bonsai", sized: false, expected: "bundled" },
+    { artwork: "paint", sized: true, expected: "paint" },
+  ] as const)(
+    "leaves the $expected icon at both app-id aliases for $artwork artwork (sized: $sized)",
+    ({ artwork, sized, expected }) =>
+      Effect.gen(function* () {
+        const recorded = emptyRecording();
+        const apps = "/home/alice/.local/share/icons/hicolor/256x256/apps";
+        const bytes = (value: number) => new Uint8Array([137, 80, 78, 71, value]);
+        const icon = { bonsai: bytes(1), paint: bytes(2), bundled: bytes(3), stale: bytes(4) };
+        const disk = new Map<string, Uint8Array>([
+          [`/bundle/fork/${artwork}-icon-1024.png`, ICON_BYTES],
+          ["/bundle/icons/256x256.png", icon.bundled],
+          [`${apps}/com.t3tools.T3Code.png`, icon.stale],
+          [`${apps}/com.t3tools.t3code.png`, icon.stale],
+        ]);
+        if (sized) disk.set(`/bundle/fork/sizes/${artwork}-icon-256.png`, icon[artwork]);
+        yield* runRegister(recorded, {
+          settings: { ...DEFAULT_CLIENT_SETTINGS, forkArtwork: artwork },
+          iconSource: `/bundle/fork/${artwork}-icon-1024.png`,
+          bundledThemeIcon: "/bundle/icons/256x256.png",
+          disk,
+        });
+        assert.deepEqual(
+          [...(disk.get(`${apps}/com.t3tools.T3Code.png`) ?? [])],
+          [...icon[expected]],
+        );
+        assert.deepEqual(
+          [...(disk.get(`${apps}/com.t3tools.t3code.png`) ?? [])],
+          [...icon[expected]],
+        );
+      }),
   );
 
   it.each([
