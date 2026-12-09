@@ -3,6 +3,7 @@ import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import { SidebarForkOrigin } from "./SidebarForkOrigin";
 import { SidebarTabTintMarker } from "./SidebarTabTintMarker";
+import { useThreadTabTint } from "~/lib/tabTintState";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
@@ -38,6 +39,7 @@ import {
   type EnvironmentId,
   type EnvironmentMachineKind,
   type ScopedThreadRef,
+  type TabTintColor,
 } from "@t3tools/contracts";
 
 import type { TimestampFormat } from "@t3tools/contracts/settings";
@@ -729,7 +731,14 @@ type SidebarThreadRowProps = {
   onFileDropThreads?: ((threadRef: ScopedThreadRef, files: File[]) => void) | undefined;
   /** A sample row in the layout editor: no live git, pull request or issue lookups, no hover card. */
   preview?: boolean | undefined;
+  /** fork: a sample row's parent title and tab colour, which no store knows */
+  previewExtras?:
+    | { readonly forkParentTitle: string | null; readonly tabTint: TabTintColor | null }
+    | undefined;
 };
+
+// a sample row's tab colour needs a tab to name; clicks on samples never reach it.
+const PREVIEW_TAB_FOCUS_URL = "https://github.com/pingdotgg/t3code";
 
 // Mounted only while renaming, so each rename starts uncommitted.
 function ThreadRenameInput(props: {
@@ -794,6 +803,10 @@ const NO_INTENT_PREFETCH = {
   onPointerLeave: undefined,
   onPointerDown: undefined,
 } as const;
+
+function withoutEdgeStripe(tokens: ReadonlyArray<SidebarRowToken>) {
+  return tokens.filter((token) => token.id !== "tabTint" || token.form !== "stripe");
+}
 
 export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowProps) {
   const gt = useGT();
@@ -1286,8 +1299,33 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         environmentId={thread.environmentId}
         parentThreadId={forkParentThreadId}
         onOpenParent={onThreadActivate}
+        previewParentTitle={
+          props.preview ? (props.previewExtras?.forkParentTitle ?? undefined) : undefined
+        }
       />
     ) : null;
+  // the row layout's tabTint item: a stripe on the card's edge, or a dot where the item sits.
+  const liveTabTint = useThreadTabTint(thread.environmentId, thread.id);
+  const previewTabTintColor = props.previewExtras?.tabTint ?? null;
+  const tabTint = props.preview
+    ? previewTabTintColor === null
+      ? null
+      : { color: previewTabTintColor, focusUrl: PREVIEW_TAB_FOCUS_URL }
+    : liveTabTint;
+  const tabTintToken = (["top", "middle", "bottom"] as const)
+    .flatMap((line) => props.layout[line])
+    .find((token) => token.id === "tabTint");
+  const tabTintMarker = (form: "stripe" | "dot") =>
+    tabTint === null ? null : (
+      <SidebarTabTintMarker
+        threadId={thread.id}
+        tabTint={tabTint}
+        form={form}
+        recede={shouldRecede}
+      />
+    );
+  const tabTintStripe = tabTintToken?.form === "stripe" ? tabTintMarker("stripe") : null;
+  const tabTintDot = tabTintToken?.form === "dot" ? tabTintMarker("dot") : null;
 
   const prBadgeShape = useSharedThreadPullRequestBadge(
     thread.environmentId,
@@ -1640,10 +1678,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {statusNode ?? activityTime}
           </span>
         );
+      case "forkOrigin":
+        return forkOrigin;
+      case "tabTint":
+        // the stripe is drawn on the card's edge, not in a line.
+        return token.form === "dot" ? tabTintDot : null;
       case "title":
         return (
           <>
-            {forkOrigin}
             {title}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
@@ -1686,7 +1728,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         token.id !== "projectIcon" &&
         token.id !== "projectName" &&
         token.id !== "title" &&
-        token.id !== "time",
+        token.id !== "time" &&
+        // fork: these rows draw the fork glyph and the tab colour by the title themselves.
+        token.id !== "forkOrigin" &&
+        token.id !== "tabTint",
     );
   const resolvedLines = resolveSidebarRowLines(
     inFolderVariant
@@ -1706,7 +1751,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           hasContent: (token) => nodeFor(token) !== null,
         }
       : {
-          lines: props.layout,
+          // fork: the edge stripe draws on no line, so it never holds a kept line open.
+          lines: {
+            top: withoutEdgeStripe(props.layout.top),
+            middle: withoutEdgeStripe(props.layout.middle),
+            bottom: withoutEdgeStripe(props.layout.bottom),
+          },
           titleLine,
           keepLines: props.layout.keepLines,
           hasContent: (token) => nodeFor(token) !== null,
@@ -1798,11 +1848,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             />
           }
         >
-          <SidebarTabTintMarker
-            environmentId={thread.environmentId}
-            threadId={thread.id}
-            recede={shouldRecede}
-          />
+          {tabTintStripe}
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
             {inFolder ? null : (
@@ -1823,7 +1869,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </span>
             )}
             {draftIndicator}
-            {forkOrigin}
+            {shows("forkOrigin") ? forkOrigin : null}
+            {tabTintDot}
             {title}
             {multiline ? titleLineItems : null}
             {pinIndicator}
@@ -2045,11 +2092,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           />
         }
       >
-        <SidebarTabTintMarker
-          environmentId={thread.environmentId}
-          threadId={thread.id}
-          recede={shouldRecede}
-        />
+        {tabTintStripe}
         {/* Set through a class, not an inline height: without app CSS (browser tests), the
             unstyled contents would overflow a fixed height onto the next card. */}
         <div

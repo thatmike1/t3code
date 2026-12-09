@@ -77,6 +77,10 @@ function formLabel(form: SidebarRowItemForm, m: MessageResolver): string {
       return m(msg("Icon and name"));
     case "compact":
       return m(msg("Icon only"));
+    // fork forms; mobile never offers them.
+    case "stripe":
+    case "dot":
+      return form;
   }
 }
 

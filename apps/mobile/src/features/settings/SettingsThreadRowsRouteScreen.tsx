@@ -522,6 +522,10 @@ function ItemFormSheet(props: {
         return gt({ context: "thread title stays on one line" })`One line`;
       case "wrap":
         return gt({ context: "thread title may wrap" })`Wrap to two lines`;
+      // fork forms; mobile never offers them.
+      case "stripe":
+      case "dot":
+        return form;
     }
   };
   const name = m(

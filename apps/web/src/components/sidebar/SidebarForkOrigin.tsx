@@ -7,7 +7,11 @@ import { useArchivedThreadSnapshots } from "~/lib/archivedThreadsState";
 import { cn } from "~/lib/utils";
 import { useThreadShell } from "~/state/entities";
 
-import { resolveSidebarForkParent, sidebarForkOriginLabel } from "../Sidebar.logic";
+import {
+  resolveSidebarForkParent,
+  sidebarForkOriginLabel,
+  type SidebarForkParent,
+} from "../Sidebar.logic";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
 const NO_ENVIRONMENTS: ReadonlyArray<EnvironmentId> = [];
@@ -21,8 +25,10 @@ export const SidebarForkOrigin = memo(function SidebarForkOrigin(props: {
   readonly environmentId: EnvironmentId;
   readonly parentThreadId: ThreadId;
   readonly onOpenParent: (threadRef: ScopedThreadRef) => void;
+  /** a layout editor sample: its parent exists nowhere, so it is named and never looked up */
+  readonly previewParentTitle?: string | undefined;
 }) {
-  const { environmentId, parentThreadId, onOpenParent } = props;
+  const { environmentId, parentThreadId, onOpenParent, previewParentTitle } = props;
   const parentRef = scopeThreadRef(environmentId, parentThreadId);
   const liveParent = useThreadShell(parentRef);
   const [archiveRequested, setArchiveRequested] = useState(false);
@@ -32,14 +38,17 @@ export const SidebarForkOrigin = memo(function SidebarForkOrigin(props: {
   const archivedParents =
     archived.snapshots.find((entry) => entry.environmentId === environmentId)?.snapshot.threads ??
     null;
-  const parent = resolveSidebarForkParent({ liveParent, archivedParents, parentThreadId });
+  const parent: SidebarForkParent =
+    previewParentTitle === undefined
+      ? resolveSidebarForkParent({ liveParent, archivedParents, parentThreadId })
+      : { kind: "open", title: previewParentTitle };
   const label = sidebarForkOriginLabel(parent);
   // Unresolved means the archive was never checked (a tap with no hover or
   // focus first); the click still tries and the route handles a missing thread.
   const canOpen = parent.kind === "open" || parent.kind === "unresolved";
 
   const handleOpenChange = (open: boolean) => {
-    if (open) setArchiveRequested(true);
+    if (open && previewParentTitle === undefined) setArchiveRequested(true);
   };
   const handleClick = (event: ReactMouseEvent) => {
     // the glyph sits inside the row: a click must not also open the fork.
