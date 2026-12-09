@@ -13,11 +13,21 @@ import {
   SquareIcon,
   XIcon,
 } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import { useCavemanWarmupStore } from "~/cavemanWarmupStore";
 import { claudeVoiceActive, useClaudeVoiceStore } from "~/claudeVoiceStore";
 import { useStableCallback } from "~/hooks/useStableCallback";
+import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { getClientSettings, updateClientSettings, useClientSettings } from "~/hooks/useSettings";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { shortcutLabelForCommand } from "~/keybindings";
@@ -26,7 +36,11 @@ import { toggleCavemanWarmup } from "~/lib/cavemanWarmupRunner";
 import { cn } from "~/lib/utils";
 import {
   clampVoiceSpeed,
+  DOCK_MORPH_EASING,
+  DOCK_MORPH_FADE_MS,
+  DOCK_MORPH_MS,
   dockModeOfReading,
+  dockMorphTracks,
   dockWords,
   latestReply,
   latestSaySummary,
@@ -38,6 +52,7 @@ import {
   VOICE_SPEED_STEP,
   warmupReadingId,
   wordReadState,
+  type DockBox,
   type VoiceDockMode,
   type VoiceReading,
 } from "~/lib/voiceDock.logic";
@@ -51,7 +66,7 @@ import {
 } from "~/speech/readAloudHighlight";
 import { migrateSavedVoiceRate, readFromWord, stopVoice, toggleReading } from "~/speech/voiceDock";
 import { primaryServerKeybindingsAtom } from "~/state/server";
-import { useVoiceDockStore } from "~/voiceDockStore";
+import { useVoiceDockStore, type VoiceDockMorph } from "~/voiceDockStore";
 import { Badge } from "../ui/badge";
 import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -145,6 +160,7 @@ function useDockModel(threadRef: ScopedThreadRef) {
   const threadKey = scopedThreadKey(threadRef);
   const source = useVoiceDockStore((state) => state.sources[threadKey] ?? null);
   const folded = useVoiceDockStore((state) => state.folded);
+  const morph = useVoiceDockStore((state) => state.morph);
   const selected = useVoiceDockStore((state) => state.selected);
   const state = useSyncExternalStore(
     readAloudController.subscribe,
@@ -193,6 +209,7 @@ function useDockModel(threadRef: ScopedThreadRef) {
   return {
     source,
     folded,
+    morph,
     view,
     mode,
     state,
@@ -481,7 +498,7 @@ function SpeedSlider({ speed }: { speed: number }) {
   return (
     <label
       data-voice-speed="true"
-      className="flex shrink-0 items-center gap-1.5 text-muted-foreground"
+      className="flex shrink-0 items-center gap-1.5 text-muted-foreground @max-[16rem]:hidden"
     >
       <input
         aria-label={gt`Reading speed`}
@@ -501,7 +518,7 @@ function SpeedSlider({ speed }: { speed: number }) {
           "[&::-moz-range-thumb]:size-2.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-muted-foreground hover:[&::-moz-range-thumb]:bg-foreground",
         )}
       />
-      <span className="w-[3.1em] tabular-nums">{format.format(shown)}×</span>
+      <span className="w-[3.1em] tabular-nums @max-[18rem]:hidden">{format.format(shown)}×</span>
     </label>
   );
 }
@@ -643,17 +660,10 @@ function SummaryBody({ model }: { model: DockModel }) {
   return reading === null ? null : <SummaryWords reading={reading} spokenAt={spokenAt} />;
 }
 
-/** The mode's label, for the folded tab and a dock with a single mode. */
-function useCurrentLabel(model: DockModel) {
-  const labels = useModeLabels();
-  return model.mode === null ? "" : model.mode === "reply" ? labels.reply : labels[model.mode];
-}
-
 /**
- * The voice dock, open: one row to play, pick the summary, the warm-up or the whole reply, see
- * it speak and set the speed, then the summary's or the warm-up's words under it, lit as they
- * are read. The whole reply lights up in the thread itself, so its dock is the row alone.
- * Sits in the composer's banner column; folded, {@link VoiceDockTab} stands in for it.
+ * The voice dock, open: a row to play, pick Summary, Warm-up or Whole reply and set the speed,
+ * over the summary's or warm-up's words, lit as read (a whole reply lights up in the thread).
+ * Folded, {@link VoiceDockGutter} or, without a gutter, {@link VoiceDockShoulderTab} stands in.
  */
 export function VoiceDock({ threadRef }: { threadRef: ScopedThreadRef }) {
   const gt = useGT();
@@ -666,20 +676,31 @@ export function VoiceDock({ threadRef }: { threadRef: ScopedThreadRef }) {
   useFollowReadings();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves the speed the fork's old speed store saved into read-aloud settings, once
   useEffect(() => migrateSavedVoiceRate(), []);
-  if (model.folded || model.mode === null) return null;
+  // folding keeps the dock in place until the shell has taken over from it
+  if (model.mode === null || (model.folded && model.morph !== "fold")) return null;
   const { mode } = model;
+  const morphing = model.morph !== null;
   const body = mode === "summary" || mode === "warmup";
   const awayHere = away !== null && model.activeMode === "reply";
   return (
-    <ComposerBanner.Attachment className="transition-opacity duration-150 ease-out starting:opacity-0 motion-reduce:transition-none">
+    <ComposerBanner.Attachment
+      data-voice-dock-attachment
+      className={cn(!morphing && "transition-opacity duration-150 ease-out starting:opacity-0")}
+    >
       <ComposerBanner.Root
         role="region"
         aria-label={gt`Voice`}
         data-voice-dock="open"
         data-voice-dock-mode={mode}
         data-voice-dock-state={model.state.status}
+        data-voice-dock-morph={model.morph ?? undefined}
+        data-voice-dock-settled={morphing ? undefined : "true"}
+        className={cn(
+          "px-1.5 [--composer-banner-padding-block:--spacing(1.5)]",
+          morphing && "pointer-events-none",
+        )}
       >
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1.5">
           <PlayButton model={model} round />
           <ModeSwitch model={model} />
           {model.state.status === "loading" && model.modeIsActive ? (
@@ -699,9 +720,9 @@ export function VoiceDock({ threadRef }: { threadRef: ScopedThreadRef }) {
               <span className="@max-[26rem]:hidden">{gt`Jump to current`}</span>
             </Badge>
           ) : null}
-          {model.active ? (
+          {model.active && model.state.status === "playing" ? (
             <div className="flex w-10 shrink-0 items-center @max-[22rem]:hidden">
-              <VoiceWaveform level={model.state.status === "paused" ? 0 : level} />
+              <VoiceWaveform level={level} />
             </div>
           ) : null}
           <SpeedSlider speed={model.settings.speed} />
@@ -733,7 +754,7 @@ export function VoiceDock({ threadRef }: { threadRef: ScopedThreadRef }) {
         {body ? (
           <div
             data-voice-dock-text={mode}
-            className="max-h-[min(30vh,16rem)] overflow-y-auto overscroll-contain px-2 pt-0.5 pb-1.5 text-sm leading-relaxed text-muted-foreground"
+            className="max-h-[min(30vh,16rem)] overflow-y-auto overscroll-contain px-2.5 pt-1 pb-2 text-sm leading-relaxed text-muted-foreground"
           >
             {mode === "summary" ? <SummaryBody model={model} /> : <WarmupBody model={model} />}
           </div>
@@ -743,66 +764,318 @@ export function VoiceDock({ threadRef }: { threadRef: ScopedThreadRef }) {
   );
 }
 
-/**
- * The folded dock: a faint tab on the composer's shoulder beside Asks and Stash, with play and
- * the way back. It brightens while it speaks and under the pointer.
- */
-export function VoiceDockTab({ threadRef }: { threadRef: ScopedThreadRef }) {
-  const gt = useGT();
-  const model = useDockModel(threadRef);
-  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const level = useLevel(model.folded && model.active && model.state.status === "playing");
-  const show = useVoiceDockStore((state) => state.setFolded);
-  const label = useCurrentLabel(model);
-  if (!model.folded || model.mode === null) return null;
+// the folded tab and the shell that travels between it and the dock share the composer's glass,
+// so the tab reads as a sliver of the composer and the shell lands on the dock without a seam
+const GLASS = cn(
+  "border border-(--chat-composer-outline) bg-(--chat-composer-glass-surface)/(--glass-opacity) backdrop-blur-(--glass-blur) backdrop-saturate-(--glass-saturation)",
+  "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:bg-(--chat-composer-glass-surface)",
+);
+
+// three bars at rest heights, an echo of the dock's waveform; they lift with the voice
+const GLYPH_BARS = [0.45, 1, 0.65] as const;
+
+/** The tab's mark. Still unless audio plays, then each bar follows the voice a beat apart. */
+const DockGlyph = memo(function DockGlyph({ level, live }: { level: number; live: boolean }) {
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const barsRef = useRef<Array<HTMLSpanElement | null>>([]);
+  const levelsRef = useRef<number[]>(GLYPH_BARS.map(() => 0));
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves the bars by style as the player reports loudness, without re-rendering them
+  useEffect(() => {
+    const levels = levelsRef.current;
+    levels.copyWithin(0, 1);
+    levels[levels.length - 1] = live && !reducedMotion ? level : 0;
+    barsRef.current.forEach((bar, index) => {
+      if (!bar) return;
+      const rest = GLYPH_BARS[index] ?? 1;
+      const lift = levels[(index + 1) % levels.length] ?? 0;
+      bar.style.transform = `scaleY(${Math.min(1, rest * (0.8 + lift * 0.9))})`;
+    });
+  }, [level, live, reducedMotion]);
   return (
-    <ComposerBanner.Root
-      density="comfortable"
-      width="content"
-      data-composer-shoulder-tab
-      data-voice-dock="folded"
-      className={cn(
-        "transition-opacity duration-200 motion-reduce:transition-none",
-        model.active
-          ? "opacity-100"
-          : "opacity-45 hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
-      )}
-    >
-      <div className="flex items-center gap-0.5 ps-0.5">
-        <PlayButton model={model} round />
-        {model.active && model.state.status !== "loading" ? (
-          <div className="flex w-6 items-center">
-            <VoiceWaveform level={model.state.status === "paused" ? 0 : level} />
-          </div>
-        ) : null}
+    <span aria-hidden className="flex h-3 items-center gap-0.5">
+      {GLYPH_BARS.map((rest, index) => (
+        <span
+          // oxlint-disable-next-line react/no-array-index-key -- a fixed set of bars
+          key={index}
+          ref={(bar) => {
+            barsRef.current[index] = bar;
+          }}
+          className="h-full w-0.5 origin-center rounded-full bg-current transition-transform duration-150 ease-out motion-reduce:transition-none"
+          style={{ transform: `scaleY(${rest * 0.8})` }}
+        />
+      ))}
+    </span>
+  );
+});
+
+function OpenDockTooltip() {
+  const gt = useGT();
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const shortcut = shortcutLabelForCommand(keybindings, "voice.toggleSummary");
+  return (
+    <TooltipPopup>
+      <span className="flex items-center gap-2">
+        <span>{gt`Open the voice dock`}</span>
+        {shortcut ? <kbd className="font-sans text-muted-foreground">{shortcut}</kbd> : null}
+      </span>
+    </TooltipPopup>
+  );
+}
+
+/**
+ * Plays the morph between tab and dock: the shell's edges move on their own curves, the dock's
+ * slot grows with its top edge, and the dock crossfades with it at the dock's end. Anything it
+ * cannot measure ends the morph at once, which leaves the plain fold.
+ */
+function useDockMorph(
+  morph: VoiceDockMorph | null,
+  tabRef: RefObject<HTMLButtonElement | null>,
+  shellRef: RefObject<HTMLDivElement | null>,
+) {
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- animates DOM boxes in two React subtrees, measured after the commit and before paint
+  useLayoutEffect(() => {
+    if (morph === null) return;
+    const end = () => useVoiceDockStore.getState().endMorph();
+    const tab = tabRef.current;
+    const shell = shellRef.current;
+    const frame = shell?.parentElement ?? null;
+    const attachment =
+      frame
+        ?.closest("[data-chat-composer-form]")
+        ?.querySelector<HTMLElement>("[data-voice-dock-attachment]") ?? null;
+    const dock = attachment?.querySelector<HTMLElement>("[data-voice-dock=open]") ?? null;
+    // a drawer under the dock would move with it, so the shell would land beside the dock
+    if (
+      !tab ||
+      !shell ||
+      !frame ||
+      !attachment ||
+      !dock ||
+      attachment.nextElementSibling !== null ||
+      typeof shell.animate !== "function"
+    ) {
+      end();
+      return;
+    }
+    const unfold = morph === "unfold";
+    const bounds = frame.getBoundingClientRect();
+    const box = (element: Element): DockBox => {
+      const rect = element.getBoundingClientRect();
+      return {
+        left: rect.left - bounds.left,
+        top: rect.top - bounds.top,
+        right: rect.right - bounds.left,
+        bottom: rect.bottom - bounds.top,
+      };
+    };
+    const tabBox = box(tab);
+    const dockBox = box(dock);
+    const tabStyle = getComputedStyle(tab);
+    const tabRadius = tabStyle.borderTopLeftRadius;
+    const tabOpacity = Number(tabStyle.opacity) || 1;
+    const dockRadius = getComputedStyle(dock, "::before").borderTopLeftRadius;
+    const total = DOCK_MORPH_MS + DOCK_MORPH_FADE_MS;
+    // the dock's slot is never shorter than the part of it tucked under the composer
+    const slotRest = Math.max(0, dockBox.bottom);
+    const slotOpen = attachment.offsetHeight;
+    const tracks = dockMorphTracks(tabBox, dockBox, morph);
+    const inset = (edge: keyof DockBox, value: number) =>
+      edge === "right" ? bounds.width - value : edge === "bottom" ? bounds.height - value : value;
+    // a fold is the unfold mirrored in time, so the rest is written once, for the unfold
+    const timed = (delay: number, duration: number, easing = "linear") =>
+      ({
+        delay: unfold ? delay : total - delay - duration,
+        duration,
+        easing,
+        direction: unfold ? "normal" : "reverse",
+        fill: "both",
+      }) as const;
+
+    const animations: Animation[] = tracks.map((track) =>
+      shell.animate(
+        [
+          { [track.edge]: `${inset(track.edge, track.from)}px` },
+          { [track.edge]: `${inset(track.edge, track.to)}px` },
+        ],
+        { delay: track.delay, duration: track.duration, easing: track.easing, fill: "both" },
+      ),
+    );
+    animations.push(
+      shell.animate(
+        [
+          { borderRadius: tabRadius },
+          { borderRadius: `${dockRadius} ${dockRadius} ${tabRadius} ${tabRadius}` },
+        ],
+        timed(0, DOCK_MORPH_MS, DOCK_MORPH_EASING),
+      ),
+      // the shell leaves the tab at its resting fade and hands over to the dock's own surface
+      shell.animate(
+        [
+          { opacity: tabOpacity },
+          { opacity: 1, offset: (DOCK_MORPH_MS * 0.25) / total },
+          { opacity: 1, offset: DOCK_MORPH_MS / total },
+          { opacity: 0 },
+        ],
+        timed(0, total),
+      ),
+      dock.animate(
+        [{ opacity: 0 }, { opacity: 0, offset: DOCK_MORPH_MS / total }, { opacity: 1 }],
+        {
+          ...timed(0, total),
+          pseudoElement: "::before",
+        },
+      ),
+      // the slot grows with the shell's top edge, so the rows above rise in step with it
+      attachment.animate(
+        [{ height: `${slotRest}px` }, { height: `${slotOpen}px` }],
+        timed(0, DOCK_MORPH_MS, DOCK_MORPH_EASING),
+      ),
+    );
+    // the words arrive once the shell has nearly settled, and leave before it starts to move
+    for (const child of dock.children)
+      animations.push(
+        child.animate(
+          unfold
+            ? [
+                { opacity: 0, offset: 0 },
+                { opacity: 0, offset: (DOCK_MORPH_MS * 0.72) / total },
+                { opacity: 1, offset: 1 },
+              ]
+            : [
+                { opacity: 1, offset: 0 },
+                { opacity: 0, offset: 90 / total },
+                { opacity: 0, offset: 1 },
+              ],
+          { duration: total, fill: "both" },
+        ),
+      );
+    let live = true;
+    void Promise.all(animations.map((animation) => animation.finished)).then(
+      () => {
+        if (live) end();
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+      for (const animation of animations) animation.cancel();
+    };
+  }, [morph, tabRef, shellRef]);
+}
+
+/**
+ * The folded dock in the composer's left gutter: a slim glass tab on the composer's edge that
+ * stays faint until the pointer finds it or the voice speaks. A click unfolds the dock out of it,
+ * and folding draws the dock back into it. Renders only where the lane leaves a gutter.
+ */
+export function VoiceDockGutter({ threadRef }: { threadRef: ScopedThreadRef }) {
+  const gt = useGT();
+  const wide = useMediaQuery("sm");
+  const model = useDockModel(threadRef);
+  const setFolded = useVoiceDockStore((state) => state.setFolded);
+  const registerGutter = useVoiceDockStore((state) => state.registerGutter);
+  const tabRef = useRef<HTMLButtonElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const present = wide && model.mode !== null;
+  const playing = model.active && model.state.status === "playing";
+  const level = useLevel(present && model.folded && playing);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the dock's store a gutter can show the fold, so folding animates only where it is seen
+  useEffect(() => (present ? registerGutter() : undefined), [present, registerGutter]);
+  useDockMorph(present ? model.morph : null, tabRef, shellRef);
+  if (!present) return null;
+  const morphing = model.morph !== null;
+  return (
+    <>
+      {morphing ? (
+        <div
+          ref={shellRef}
+          aria-hidden
+          data-voice-dock-shell
+          className={cn("pointer-events-none absolute opacity-0", GLASS)}
+        />
+      ) : null}
+      {model.folded || model.morph === "unfold" ? (
         <Tooltip>
           <TooltipTrigger
             delay={0}
             render={
               <button
+                ref={tabRef}
                 type="button"
                 aria-expanded={false}
                 aria-label={gt`Open the voice dock`}
-                onClick={() => show(false)}
-                className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md ps-1 pe-1.5 text-muted-foreground outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                data-voice-dock="folded"
+                data-voice-dock-tab="gutter"
+                data-voice-dock-state={model.state.status}
+                onClick={() => setFolded(false)}
+                className={cn(
+                  "absolute top-2.5 right-[calc(100%+0.5rem)] flex h-12 w-4 cursor-pointer items-center justify-center rounded-lg outline-none transition-[opacity,color] duration-200",
+                  "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  GLASS,
+                  playing
+                    ? "text-foreground opacity-100"
+                    : "text-muted-foreground opacity-45 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
+                  morphing && "invisible",
+                )}
               />
             }
           >
-            <span>{label}</span>
-            <ChevronUpIcon className="size-3" />
+            <DockGlyph level={level} live={playing} />
           </TooltipTrigger>
-          <TooltipPopup>
-            <span className="flex items-center gap-2">
-              <span>{gt`Open the voice dock`}</span>
-              {shortcutLabelForCommand(keybindings, "voice.toggleSummary") ? (
-                <kbd className="font-sans text-muted-foreground">
-                  {shortcutLabelForCommand(keybindings, "voice.toggleSummary")}
-                </kbd>
-              ) : null}
-            </span>
-          </TooltipPopup>
+          <OpenDockTooltip />
         </Tooltip>
-      </div>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The folded dock where the window leaves no gutter beside the composer (a phone, T3 over
+ * Connect): the same mark in a small tab on the composer's shoulder, beside Asks and Stash.
+ */
+export function VoiceDockShoulderTab({ threadRef }: { threadRef: ScopedThreadRef }) {
+  const gt = useGT();
+  const wide = useMediaQuery("sm");
+  const model = useDockModel(threadRef);
+  const setFolded = useVoiceDockStore((state) => state.setFolded);
+  const playing = model.active && model.state.status === "playing";
+  const level = useLevel(!wide && model.folded && playing);
+  if (wide || !model.folded || model.mode === null) return null;
+  return (
+    <ComposerBanner.Root
+      density="comfortable"
+      width="content"
+      data-composer-shoulder-tab
+      className={cn(
+        "transition-opacity duration-150 ease-out starting:opacity-0",
+        playing
+          ? "opacity-100"
+          : "opacity-50 hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
+      )}
+    >
+      <Tooltip>
+        <TooltipTrigger
+          delay={0}
+          render={
+            <button
+              type="button"
+              aria-expanded={false}
+              aria-label={gt`Open the voice dock`}
+              data-voice-dock="folded"
+              data-voice-dock-tab="shoulder"
+              onClick={() => setFolded(false)}
+              className={cn(
+                "inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md px-2 outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                playing ? "text-foreground" : "text-muted-foreground",
+              )}
+            />
+          }
+        >
+          <DockGlyph level={level} live={playing} />
+          <ChevronUpIcon className="size-3" />
+        </TooltipTrigger>
+        <OpenDockTooltip />
+      </Tooltip>
     </ComposerBanner.Root>
   );
 }

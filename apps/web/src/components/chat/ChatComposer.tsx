@@ -140,7 +140,7 @@ import {
   useRetainedContextPayloads,
 } from "./composerContextUndo";
 import { ComposerBanner } from "./ComposerBanner";
-import { VoiceDock, VoiceDockTab } from "./VoiceDock";
+import { VoiceDock, VoiceDockGutter, VoiceDockShoulderTab } from "./VoiceDock";
 import { composerMainSurfaceClassName } from "./ComposerSurface";
 import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
@@ -4271,16 +4271,22 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       {...threadContextDropTargetProps()}
     >
       {/* fork: while the voice dock is open, a backing from the composer's left edge to its right
-          keeps the thread's text from showing beside and through the dock */}
+          keeps the thread's text from showing beside and through the dock; it fades in once the
+          dock has unfolded and out as it starts to fold */}
       <ComposerBanner.Dock
         className={cn(
-          "relative",
-          "has-data-[voice-dock=open]:isolate has-data-[voice-dock=open]:before:pointer-events-none has-data-[voice-dock=open]:before:absolute has-data-[voice-dock=open]:before:-inset-x-(--chat-composer-drawer-inset) has-data-[voice-dock=open]:before:top-0 has-data-[voice-dock=open]:before:bottom-0 has-data-[voice-dock=open]:before:-z-1 has-data-[voice-dock=open]:before:bg-background",
+          "relative isolate",
+          "before:pointer-events-none before:absolute before:-inset-x-(--chat-composer-drawer-inset) before:top-0 before:bottom-0 before:-z-1 before:bg-background",
           // a short fade above it, so the thread's text eases out instead of stopping at a line
-          "has-data-[voice-dock=open]:after:pointer-events-none has-data-[voice-dock=open]:after:absolute has-data-[voice-dock=open]:after:-inset-x-(--chat-composer-drawer-inset) has-data-[voice-dock=open]:after:-top-2 has-data-[voice-dock=open]:after:h-2 has-data-[voice-dock=open]:after:-z-1 has-data-[voice-dock=open]:after:bg-linear-to-b has-data-[voice-dock=open]:after:from-transparent has-data-[voice-dock=open]:after:to-background",
+          "after:pointer-events-none after:absolute after:-inset-x-(--chat-composer-drawer-inset) after:-top-2 after:h-2 after:-z-1 after:bg-linear-to-b after:from-transparent after:to-background",
+          "before:opacity-0 after:opacity-0 before:transition-opacity after:transition-opacity before:duration-200 after:duration-200",
+          "has-data-[voice-dock-settled]:before:opacity-100 has-data-[voice-dock-settled]:after:opacity-100",
+          // a dock squeezed narrower than its row sends Asks and Stash up onto its top edge
+          // (wrapping in reverse flips the cross axis, so items-start keeps them on the composer)
+          "has-data-[voice-dock=open]:flex-wrap-reverse has-data-[voice-dock=open]:items-start has-data-[voice-dock=open]:justify-end has-data-[voice-dock=open]:gap-y-0",
         )}
       >
-        <ComposerBanner.Column>
+        <ComposerBanner.Column className="has-data-[voice-dock=open]:min-w-[min(100%,15rem)]">
           <ComposerBannerStack items={shelfItems} />
           {/* fork: the voice dock replaces upstream's read-aloud bar */}
           <VoiceDock threadRef={routeThreadRef} />
@@ -4309,8 +4315,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             </ComposerBanner.Attachment>
           ) : null}
         </ComposerBanner.Column>
-        {/* fork: the folded voice dock, first on the shoulder so Asks and Stash slot in beside it */}
-        <VoiceDockTab threadRef={routeThreadRef} />
+        {/* fork: the folded voice dock where the window leaves no gutter beside the composer */}
+        <VoiceDockShoulderTab threadRef={routeThreadRef} />
         <ComposerTidyAsks tidy={composerTidy} />
         <ComposerStashBadge
           count={stashQueue.length}
@@ -4326,6 +4332,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         />
       ) : null}
       <div className="relative">
+        {/* fork: the folded voice dock in the gutter left of the composer, and its unfold morph */}
+        <VoiceDockGutter threadRef={routeThreadRef} />
         <div
           data-chat-composer-main-surface="true"
           className={composerMainSurfaceClassName(composerProviderState.composerFrameClassName)}
