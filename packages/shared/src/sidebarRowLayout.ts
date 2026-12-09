@@ -16,14 +16,18 @@ const SIDEBAR_ROW_ITEM_IDS = [
   "subagents",
   "time",
   "spacer",
+  // fork: the forked-from glyph and the tab colour.
+  "forkOrigin",
+  "tabTint",
 ] as const;
 export type SidebarRowItemId = (typeof SIDEBAR_ROW_ITEM_IDS)[number];
-export type SidebarRowItemForm = "wide" | "compact" | "truncate" | "wrap";
+export type SidebarRowItemForm = "wide" | "compact" | "truncate" | "wrap" | "stripe" | "dot";
 
 /**
  * Items with more than one look; the first form is the default. Environment and branch show as
  * icon and name ("wide") or icon only ("compact"); the title stays on one line ("truncate") or
- * wraps onto a second ("wrap").
+ * wraps onto a second ("wrap"). The tab colour is a stripe on the card's edge wherever the item
+ * sits ("stripe"), or a dot at its place in the line ("dot").
  */
 export const SIDEBAR_ROW_ITEM_FORMS: Partial<
   Record<SidebarRowItemId, ReadonlyArray<SidebarRowItemForm>>
@@ -31,6 +35,7 @@ export const SIDEBAR_ROW_ITEM_FORMS: Partial<
   environment: ["wide", "compact"],
   branch: ["wide", "compact"],
   title: ["truncate", "wrap"],
+  tabTint: ["stripe", "dot"],
 };
 
 /** Lines that may collapse when a thread has nothing for them; the top line always shows. */
@@ -48,7 +53,8 @@ export type DefaultStoredSidebarRowLayout = Readonly<
 // it. Running subagents is new; it only shows while a thread runs some.
 export const DEFAULT_STORED_SIDEBAR_ROW_LAYOUT: DefaultStoredSidebarRowLayout = {
   top: ["projectIcon", "projectName", "spacer", "time"],
-  middle: ["title"],
+  // fork: the fork origin glyph sits just before the title, and the tab colour on the card's edge.
+  middle: ["forkOrigin", "title", "tabTint:stripe"],
   bottom: [
     "environment:wide",
     "spacer",
@@ -106,7 +112,10 @@ export function sidebarRowLayoutProblem(layout: StoredSidebarRowLayout): string 
       placed.add(id);
     }
   }
-  const missing = SIDEBAR_ROW_ITEM_IDS.filter((id) => id !== "spacer" && !placed.has(id));
+  // fork items may be left out: clients place them beside the title.
+  const missing = SIDEBAR_ROW_ITEM_IDS.filter(
+    (id) => id !== "spacer" && id !== "forkOrigin" && id !== "tabTint" && !placed.has(id),
+  );
   return missing.length > 0
     ? `Place every item. Missing: ${missing.join(", ")}. Put ones to hide in "hidden".`
     : null;
