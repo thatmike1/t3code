@@ -1309,6 +1309,119 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
     ),
   );
 
+  // fork: Tidy's detached side question opens its own copy of the conversation, which must
+  // keep the skills the thread turned off hidden, with or without --settings in the launch args.
+  it.effect.each([
+    ["no launch settings", "", { "grill-me": "off" }],
+    [
+      "launch settings",
+      `--settings '{"skillOverrides":{"lint":"off"}}'`,
+      { lint: "off", "grill-me": "off" },
+    ],
+  ] as const)(
+    "keeps thread-disabled skills off in a detached side question with %s",
+    ([_label, launchArgs, expectedOverrides]) =>
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-side-" });
+        const opened: Array<ClaudeAdapterV2.ClaudeAgentSdkQueryOptions> = [];
+        const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
+          instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+          settings: { ...DEFAULT_CLAUDE_SETTINGS, launchArgs },
+          environment: {},
+          attachmentsDir: yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-side-" }),
+          fileSystem,
+          path: yield* Path.Path,
+          random: yield* SecureRandom.SecureRandom,
+          idAllocator: yield* IdAllocator.IdAllocatorV2,
+          queryRunner: {
+            allocateSessionId: Effect.succeed("native-thread-claude-side"),
+            open: (input) =>
+              Effect.sync(() => {
+                opened.push(input.options);
+                return {
+                  messages: Stream.never,
+                  offer: () => Effect.void,
+                  setModel: () => Effect.void,
+                  applyFlagSettings: () => Effect.void,
+                  setPermissionMode: () => Effect.void,
+                  renameSession: () => Effect.void,
+                  backgroundTasks: () => Effect.succeed(false),
+                  mcpServerStatus: Effect.succeed([]),
+                  readMcpResource: () => Effect.die("unexpected MCP resource read"),
+                  callMcpTool: () => Effect.die("unexpected MCP tool call"),
+                  mcpAuthenticate: () => Effect.die("unexpected MCP sign-in"),
+                  mcpSubmitOAuthCallbackUrl: () => Effect.die("unexpected MCP sign-in"),
+                  reconnectMcpServer: () => Effect.die("unexpected MCP reconnect"),
+                  listPermissionRules: Effect.die("unexpected permission rules read"),
+                  stopTask: () => Effect.void,
+                  interrupt: Effect.void,
+                  close: Effect.void,
+                  askSideQuestion: () => Effect.succeed("side answer"),
+                };
+              }),
+            forkSession: () => Effect.die("unused"),
+            subagentLaunchToolUseId: () => Effect.succeed(null),
+            subagentModel: () => Effect.succeed(null),
+            assertComplete: Effect.void,
+          },
+        });
+        const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+          runtimeMode: "full-access",
+          interactionMode: "default",
+          cwd,
+        });
+        const threadId = ThreadId.make("thread-claude-side");
+        const providerSessionId = ProviderSessionId.make("provider-session-claude-side");
+        yield* (yield* McpProviderSessions.McpProviderSessions).set({
+          environmentId: EnvironmentId.make("environment-claude-side"),
+          threadId,
+          providerSessionId: "mcp-session-claude-side",
+          providerInstanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
+          endpoint: "http://127.0.0.1:43123/mcp",
+          authorizationHeader: "Bearer secret-claude-token",
+          browserToolsAvailable: true,
+          tools: { servers: [], disabledSkills: ["grill-me"], fingerprint: "a" },
+        });
+        const runtime = yield* adapter.openSession({
+          threadId,
+          providerSessionId,
+          modelSelection: CLAUDE_TEST_MODEL_SELECTION,
+          runtimePolicy,
+        });
+        const providerThread = yield* runtime.ensureThread({
+          threadId,
+          modelSelection: CLAUDE_TEST_MODEL_SELECTION,
+          runtimePolicy,
+        });
+        const answer = yield* adapter.askDetachedSideQuestion!({
+          threadId,
+          providerSessionId,
+          providerThread,
+          modelSelection: CLAUDE_TEST_MODEL_SELECTION,
+          runtimePolicy,
+          question: "Which asks are still open?",
+        });
+        assert.equal(answer, "side answer");
+        assert.lengthOf(opened, 1);
+        const settings = opened[0]!.settings;
+        assert.deepEqual(
+          typeof settings === "object" ? settings.skillOverrides : undefined,
+          expectedOverrides,
+        );
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          Layer.mergeAll(
+            IdAllocator.layer,
+            McpProviderSessions.layer,
+            NodeServices.layer,
+            NodeCrypto.layer,
+          ),
+        ),
+      ),
+  );
+
   // regression: #15073 the SDK replaced the --settings launch argument with T3's settings
   it.effect.each([`--settings '{"skillOverrides":{"lint":"off"},"showThinkingSummaries":false}'`])(
     "merges %s beneath T3's settings",
@@ -3546,6 +3659,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     readonly offer?: (message: SDKUserMessage) => Effect.Effect<void>;
     readonly promptSuggestions?: boolean;
     readonly routeModelCatalog?: ClaudeAdapterV2.ClaudeAdapterV2Options["routeModelCatalog"];
+    // fork: Tidy's side question.
+    readonly askSideQuestion?: ClaudeAdapterV2.ClaudeAgentSdkQuerySession["askSideQuestion"];
   }) =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -3684,6 +3799,9 @@ describe("ClaudeAdapterV2 background wake turns", () => {
               processQueues.push(sdkMessages);
               return {
                 messages,
+                ...(options?.askSideQuestion === undefined
+                  ? {}
+                  : { askSideQuestion: options.askSideQuestion }),
                 offer: (message) =>
                   Effect.sync(() => {
                     offeredMessages.push(message);
@@ -4091,6 +4209,56 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       });
       assert.equal(harness.processQueues.length, 2);
       assert.equal(harness.getOpenedOptions()?.resume, "cleared-native-session-2");
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(
+        Layer.mergeAll(
+          IdAllocator.layer,
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
+  );
+
+  // fork: Tidy asks the thread's live session; a /clear moves it to a new native id while
+  // the thread record still names the old one until the turn's update lands.
+  it.effect("answers a side question through the session a /clear moved to", () =>
+    Effect.gen(function* () {
+      const questions: Array<string> = [];
+      const harness = yield* makeWakeHarnessWithOptions({
+        askSideQuestion: (question) =>
+          Effect.sync(() => {
+            questions.push(question);
+            return "the live answer";
+          }),
+      });
+      yield* harness.runtime.startTurn(
+        makeClaudeTestTurnInput({
+          threadId: harness.threadId,
+          providerThread: harness.providerThread,
+          now: DateTime.makeUnsafe(0),
+          attemptId: RunAttemptId.make("side-question-clear"),
+          text: "/clear",
+          attachments: [],
+          providerTurnOrdinal: 1,
+        }),
+      );
+      yield* harness.offerAndWait(
+        claudeSdkFrame({
+          type: "system",
+          subtype: "init",
+          session_id: "side-question-cleared-session",
+          uuid: "00000000-0000-4000-8000-000000000601",
+        }),
+      );
+      const answer = yield* harness.runtime.askSideQuestion!({
+        providerThread: harness.providerThread,
+        question: "Which asks are still open?",
+      });
+      assert.equal(answer, "the live answer");
+      assert.deepStrictEqual(questions, ["Which asks are still open?"]);
     }).pipe(
       Effect.scoped,
       Effect.provide(

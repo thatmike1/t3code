@@ -6903,6 +6903,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           ? {}
           : { allowedTools: queryPolicy.allowedTools }),
       });
+      // the thread's skill switches ride on --settings, as for its own turns.
+      const sdkSettings = withThreadSkillSettings(
+        launchArgSettings === undefined ? undefined : claudeSdkLaunchArgSettings(launchArgSettings),
+        mcpOverrides.sdkSettings,
+      );
       const options: ClaudeAgentSdkQueryOptions = {
         ...makeClaudeQueryOptions({
           modelSelection: input.modelSelection,
@@ -6915,9 +6920,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             : { workspace: input.runtimePolicy.workspace }),
           attachmentsDir,
           settings: adapterOptions.settings,
-          ...(launchArgSettings === undefined
-            ? {}
-            : { sdkSettings: claudeSdkLaunchArgSettings(launchArgSettings) }),
+          ...(sdkSettings === undefined ? {} : { sdkSettings }),
           environment: adapterOptions.environment,
           tools: queryPolicy.tools ?? CLAUDE_CODE_PRESET_TOOLS,
           ...(mcpOverrides.allowedTools === undefined
@@ -16903,15 +16906,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             providerThread,
             question,
           }) {
-            const live = yield* Ref.get(queryContext);
-            if (
-              live === null ||
-              live.stopping ||
-              live.nativeThreadId !== providerThread.nativeThreadRef?.nativeId ||
-              live.query.askSideQuestion === undefined
-            ) {
-              return null;
-            }
+            // a /clear moves the live session to a new native id; the shared lookup follows it.
+            const live = Option.getOrUndefined(
+              yield* liveQueryForThread(providerThread).pipe(Effect.option),
+            );
+            if (live === undefined || live.query.askSideQuestion === undefined) return null;
             return yield* live.query.askSideQuestion(question).pipe(
               Effect.mapError(
                 (cause) =>
