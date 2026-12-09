@@ -4,7 +4,7 @@
  * reads finished replies through.
  */
 
-import type { ReadAloudState } from "@t3tools/client-runtime/read-aloud";
+import type { ReadAloudHighlight, ReadAloudState } from "@t3tools/client-runtime/read-aloud";
 
 import {
   extractSay,
@@ -149,7 +149,8 @@ export const LEGACY_VOICE_RATE_KEY = "t3code:voice-rate:v1";
 
 /**
  * Moves the speed saved by the fork's old speed store into read-aloud settings, once: the old
- * entry is removed after the speed is saved, so a later run finds nothing to move.
+ * entry is removed only after the speed is saved, so a failed write leaves it for the next run.
+ * `save` must reject when the write fails.
  */
 export async function migrateVoiceRate(
   storage: Pick<Storage, "getItem" | "removeItem">,
@@ -250,5 +251,42 @@ export function createLiveVoiceQueue(player: LiveVoicePlayer) {
       queue = [];
     },
     waiting: () => queue.length,
+  };
+}
+
+/** The part of the read-aloud controller that says what is read and which word it is on. */
+export interface ReadingProgress {
+  readonly getSnapshot: () => Pick<ReadAloudState, "id" | "status">;
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly getHighlight: () => Pick<ReadAloudHighlight, "id" | "word"> | null;
+  readonly subscribeHighlight: (listener: () => void) => () => void;
+}
+
+/**
+ * Remembers the last word each reading spoke and keeps it when the reading fails partway, so
+ * playing that reading again picks up at the word instead of the top.
+ */
+export function trackFailedReadings(player: ReadingProgress) {
+  let last: { readonly id: string; readonly from: number } | null = null;
+  let failed: { readonly id: string; readonly from: number } | null = null;
+  let status: ReadAloudState["status"] = player.getSnapshot().status;
+  player.subscribeHighlight(() => {
+    const highlight = player.getHighlight();
+    if (highlight) last = { id: highlight.id, from: highlight.word.start };
+  });
+  player.subscribe(() => {
+    const state = player.getSnapshot();
+    const startedNow = (status === "idle" || status === "error") && busy(state);
+    status = state.status;
+    if (state.status === "error") failed = last?.id === state.id ? last : null;
+    else if (startedNow) {
+      // a new reading, or this one again: its words so far come from now on
+      failed = null;
+      last = null;
+    }
+  });
+  return {
+    /** Where reading `id` stopped when it failed; undefined when it did not. */
+    resumeAt: (id: string) => (failed?.id === id ? failed.from : undefined),
   };
 }

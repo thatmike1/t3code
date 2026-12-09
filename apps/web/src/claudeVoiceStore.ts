@@ -69,8 +69,14 @@ export function claudeVoiceActive(state: Pick<ClaudeVoiceState, "enabled" | "hea
   return state.enabled && state.health !== "unavailable";
 }
 
-/** Read-aloud settings that ask `prepare` for the Claude voice; never persisted. */
-export type ClaudeVoiceSettings = ReadAloudSettings & { readonly voiceEngine: "claude" };
+/**
+ * Read-aloud settings that ask `prepare` for the Claude voice; never persisted. `claudeFallback`
+ * is the provider picked in settings.
+ */
+export type ClaudeVoiceSettings = ReadAloudSettings & {
+  readonly voiceEngine: "claude";
+  readonly claudeFallback: ReadAloudSettings["provider"];
+};
 
 export function isClaudeVoiceSettings(
   settings: ReadAloudSettings,
@@ -79,16 +85,31 @@ export function isClaudeVoiceSettings(
 }
 
 /**
- * The settings a reading starts with. With the Claude voice on, the provider is set in memory to
- * one the controller reads as a remote voice, so it reads the reply in one piece (the Claude
- * player cuts its own clips) and picks speech up at the start of a sentence.
+ * The settings of the provider picked in settings, which reads when the Claude voice fails
+ * before any audio; null when that provider is off.
+ */
+export function claudeVoiceFallback(settings: ClaudeVoiceSettings): ReadAloudSettings | null {
+  const { voiceEngine: _engine, claudeFallback, ...rest } = settings;
+  return claudeFallback === "off" ? null : { ...rest, provider: claudeFallback };
+}
+
+/**
+ * The settings a reading starts with. With the Claude voice on, they keep the provider picked in
+ * settings, so the controller cuts and starts the reading the way that provider wants and it can
+ * take over unchanged; when that provider is off, a remote one stands in, so the reply is read
+ * in one piece (the Claude player cuts its own clips) from the start of a sentence.
  */
 function playbackReadAloudSettings(
   settings: ReadAloudSettings,
   claude: boolean,
 ): ReadAloudSettings {
   if (!claude) return settings;
-  const marked: ClaudeVoiceSettings = { ...settings, provider: "local", voiceEngine: "claude" };
+  const marked: ClaudeVoiceSettings = {
+    ...settings,
+    provider: settings.provider === "off" ? "local" : settings.provider,
+    voiceEngine: "claude",
+    claudeFallback: settings.provider,
+  };
   return marked;
 }
 
