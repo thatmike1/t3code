@@ -24,8 +24,6 @@ import { moveDraftToProject } from "~/lib/moveDraftToProject";
 import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { useScratchProject } from "~/hooks/useScratchProject";
 import { useClientSettings } from "~/hooks/useSettings";
-import { orderFavouriteProjectGroupsFirst } from "~/sidebarProjectPreferences";
-import { useUiStateStore } from "~/uiStateStore";
 import { isTriagePrompt } from "@t3tools/shared/triagePrompt";
 import {
   groupIconFallbacks,
@@ -87,7 +85,6 @@ export function DraftHeroHeadline({
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const { environments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const favouriteProjectKeys = useUiStateStore((store) => store.favouriteProjectKeys);
   // A boolean, so typing in a draft does not re-render the hero.
   const isTriageDraftPrompt = useComposerDraftStore((store) =>
     draftId ? isTriagePrompt(store.getComposerDraft(draftId)?.prompt ?? "") : false,
@@ -107,10 +104,7 @@ export function DraftHeroHeadline({
   const environmentLabelById = new Map(
     environments.map((environment) => [environment.environmentId, environment.label] as const),
   );
-  const projectGroups = orderFavouriteProjectGroupsFirst(
-    useSortedProjectGroups(environmentLabelById),
-    new Set(favouriteProjectKeys),
-  );
+  const projectGroups = useSortedProjectGroups(environmentLabelById);
   const pickableGroups = pickableProjectGroups(projectGroups);
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
   const environmentMachineById = new Map(

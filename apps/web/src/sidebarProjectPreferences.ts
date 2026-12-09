@@ -27,14 +27,6 @@ function partitionFavouriteProjectGroups<TGroup extends FavouriteCandidate>(
   return { favourites, others };
 }
 
-export function orderFavouriteProjectGroupsFirst<TGroup extends FavouriteCandidate>(
-  groups: readonly TGroup[],
-  favouriteKeys: ReadonlySet<string>,
-): TGroup[] {
-  const { favourites, others } = partitionFavouriteProjectGroups(groups, favouriteKeys);
-  return favourites.length === 0 ? [...groups] : [...favourites, ...others];
-}
-
 // the V2 sidebar has no way to set a manual order, so a stored "manual" value
 // (left over from the legacy sidebar) sorts by activity there instead.
 export function resolveEffectiveSidebarProjectSortOrder(
