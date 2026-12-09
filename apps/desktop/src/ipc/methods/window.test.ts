@@ -339,14 +339,13 @@ describe("installRelayTelemetryEnabled", () => {
       const after = function* (...args: Parameters<typeof relayTelemetryEnabled>) {
         return (yield* relayTelemetryEnabled(...args)).afterDiscovery;
       };
-      assert.isFalse(yield* after({}, policy({ telemetry: false })));
-      // fork: telemetry is opt-in, so this one opts in.
-      assert.isTrue(
-        yield* after({ T3CODE_TELEMETRY_ENABLED: "true" }, policy({ webhookTasks: false })),
-      );
+      // fork: telemetry is opt-in, so each case opts in and only the policy can turn it off.
+      const optedIn = { T3CODE_TELEMETRY_ENABLED: "true" };
+      assert.isFalse(yield* after(optedIn, policy({ telemetry: false })));
+      assert.isTrue(yield* after(optedIn, policy({ webhookTasks: false })));
       // A policy that cannot be read fails closed.
       assert.isFalse(
-        yield* after({}, new ManagedPolicyFileError({ path: "/test", reason: "bad JSON" })),
+        yield* after(optedIn, new ManagedPolicyFileError({ path: "/test", reason: "bad JSON" })),
       );
     }),
   );

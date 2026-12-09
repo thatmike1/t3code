@@ -4,8 +4,15 @@ import * as Effect from "effect/Effect";
 
 import * as OtelEnvironment from "./otelEnvironment.ts";
 
-const load = (env: Record<string, string>) =>
+const loadAsIs = (env: Record<string, string>) =>
   OtelEnvironment.load.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
+// fork: the export is opt-in, so upstream's cases opt in unless they set a kill switch themselves
+const load = (env: Record<string, string>) =>
+  loadAsIs(
+    "T3CODE_OTEL_SDK_DISABLED" in env || "OTEL_SDK_DISABLED" in env
+      ? env
+      : { T3CODE_OTEL_SDK_DISABLED: "false", ...env },
+  );
 
 const SPEC_OFF =
   "OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it; set T3CODE_OTEL_SDK_DISABLED=false to export anyway";
@@ -218,6 +225,59 @@ describe("OtelEnvironment", () => {
       );
     });
   });
+});
+
+// fork: the OpenTelemetry export is off unless an install opts in.
+describe("OtelEnvironment export default", () => {
+  const exportSettings = {
+    protocol: "http/protobuf" as const,
+    headers: undefined,
+    exportIntervalMs: 10_000,
+  };
+  const traces = (env: Record<string, string>, settingsUrl?: string) =>
+    loadAsIs(env).pipe(
+      Effect.map((otel) => ({
+        disabled: otel.disabled,
+        warnings: otel.warnings,
+        endpoint: OtelEnvironment.resolveSignalEndpoint(
+          otel,
+          "traces",
+          { url: undefined, export: exportSettings },
+          { bootstrapUrl: undefined, settingsUrl },
+        ),
+      })),
+    );
+
+  it.effect("exports nothing to an endpoint in the environment or settings by default", () =>
+    Effect.gen(function* () {
+      const fromEnvironment = yield* traces({
+        OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318",
+      });
+      assert.isTrue(fromEnvironment.disabled);
+      assert.isUndefined(fromEnvironment.endpoint);
+      // a configured endpoint says why it stays quiet
+      assert.lengthOf(fromEnvironment.warnings, 1);
+      const fromSettings = yield* traces({}, "http://settings:4318/v1/traces");
+      assert.isUndefined(fromSettings.endpoint);
+      assert.deepStrictEqual(fromSettings.warnings, []);
+    }),
+  );
+
+  it.effect.each([
+    { name: "T3CODE_OTEL_SDK_DISABLED=false", flag: { T3CODE_OTEL_SDK_DISABLED: "false" } },
+    { name: "OTEL_SDK_DISABLED=false", flag: { OTEL_SDK_DISABLED: "false" } },
+  ])("exports once an install opts in with $name", ({ flag }) =>
+    Effect.gen(function* () {
+      const opted = yield* traces({
+        ...flag,
+        OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318",
+      });
+      assert.isFalse(opted.disabled);
+      assert.strictEqual(opted.endpoint?.url, "http://collector:4318/v1/traces");
+      const settings = yield* traces(flag, "http://settings:4318/v1/traces");
+      assert.strictEqual(settings.endpoint?.url, "http://settings:4318/v1/traces");
+    }),
+  );
 });
 
 describe("isRelayTracingEnabled", () => {

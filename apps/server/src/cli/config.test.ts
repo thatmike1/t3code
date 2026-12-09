@@ -319,6 +319,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
             ConfigProvider.layer(
               ConfigProvider.fromEnv({
                 env: {
+                  // fork: the OpenTelemetry export is opt-in
+                  T3CODE_OTEL_SDK_DISABLED: "false",
                   T3CODE_MODE: "web",
                   T3CODE_BOOTSTRAP_FD: String(fd),
                   T3CODE_HOME: baseDir,
@@ -387,6 +389,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
             ConfigProvider.layer(
               ConfigProvider.fromEnv({
                 env: {
+                  // fork: the OpenTelemetry export is opt-in
+                  T3CODE_OTEL_SDK_DISABLED: "false",
                   T3CODE_NO_BROWSER: "false",
                   T3CODE_AUTO_BOOTSTRAP_PROJECT_FROM_CWD: "true",
                 },
@@ -544,6 +548,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
               ConfigProvider.layer(
                 ConfigProvider.fromEnv({
                   env: {
+                    // fork: the OpenTelemetry export is opt-in
+                    T3CODE_OTEL_SDK_DISABLED: "false",
                     T3CODE_OTLP_TRACES_URL: "http://t3:4318/v1/traces",
                     T3CODE_OTLP_HEADERS: "x-key=secret",
                     OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://otel-traces:4318/custom",
