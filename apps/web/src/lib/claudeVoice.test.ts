@@ -2,12 +2,9 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   advanceLiveVoice,
-  chunkForSpeech,
   extractSay,
   LIVE_VOICE_FULL_TEXT_LIMIT,
   liveSpokenText,
-  speakPreview,
-  spokenText,
   stripSayComments,
   type LiveVoiceInput,
   type LiveVoiceMessage,
@@ -51,18 +48,6 @@ describe("stripSayComments", () => {
   });
 });
 
-describe("spokenText", () => {
-  it("prefers the say part", () => {
-    expect(spokenText("# Long report\n\nlots of detail\n\n<!-- say: Short version. -->")).toBe(
-      "Short version.",
-    );
-  });
-
-  it("falls back to the text with every HTML comment removed", () => {
-    expect(spokenText("Hello <!-- hidden --> world.\n<!-- open")).toBe("Hello  world.");
-  });
-});
-
 describe("liveSpokenText", () => {
   it("reads short messages in full", () => {
     expect(liveSpokenText("First.\n\nSecond.")).toBe("First.\n\nSecond.");
@@ -80,48 +65,6 @@ describe("liveSpokenText", () => {
 
   it("reads the say part of a long message", () => {
     expect(liveSpokenText(`${"long ".repeat(300)}\n<!-- say: Summary. -->`)).toBe("Summary.");
-  });
-});
-
-describe("chunkForSpeech", () => {
-  it("keeps short text in one chunk", () => {
-    expect(chunkForSpeech("Hello there. How are you?")).toEqual(["Hello there. How are you?"]);
-  });
-
-  it("splits on sentence boundaries within the size limits", () => {
-    const sentence = "This sentence is about forty characters.";
-    const chunks = chunkForSpeech(Array.from({ length: 30 }, () => sentence).join(" "), {
-      maxChars: 120,
-      firstChunkMaxChars: 50,
-    });
-    expect(chunks[0]).toBe(sentence);
-    for (const chunk of chunks.slice(1)) {
-      expect(chunk.length).toBeLessThanOrEqual(120);
-      expect(chunk.endsWith(".")).toBe(true);
-    }
-    expect(chunks.join(" ")).toBe(Array.from({ length: 30 }, () => sentence).join(" "));
-  });
-
-  it("breaks a sentence longer than the limit at a comma or space", () => {
-    const long = `${"word ".repeat(30).trim()}, ${"other ".repeat(30).trim()}.`;
-    const chunks = chunkForSpeech(long, { maxChars: 160, firstChunkMaxChars: 160 });
-    expect(chunks.length).toBeGreaterThan(1);
-    for (const chunk of chunks) expect(chunk.length).toBeLessThanOrEqual(160);
-    expect(chunks[0]!.endsWith(",")).toBe(true);
-  });
-
-  it("treats line breaks as boundaries and drops fenced code and punctuation-only lines", () => {
-    expect(
-      chunkForSpeech("Title\n\n```sh\nrm -rf /tmp/x\n```\n\n---\n- item one\n- item two", {
-        maxChars: 12,
-        firstChunkMaxChars: 12,
-      }),
-    ).toEqual(["Title", "- item one", "- item two"]);
-  });
-
-  it("never returns an empty chunk", () => {
-    expect(chunkForSpeech("")).toEqual([]);
-    expect(chunkForSpeech("  \n\n ```\ncode\n```")).toEqual([]);
   });
 });
 
@@ -276,22 +219,5 @@ describe("advanceLiveVoice", () => {
     const { tracker } = step(null, { messages: [] });
     const other = [message("x", { createdAt: iso(1) })];
     expect(step(tracker, { messages: other, threadKey: "env:thread-2" }).spoken).toEqual([]);
-  });
-});
-
-describe("speakPreview", () => {
-  it("previews the say part, which is exactly what gets spoken", () => {
-    const text = "# Report\n\nDetails.\n\n<!-- say: Tests pass,\nall green. -->";
-    expect(speakPreview(text)).toEqual({ kind: "say", text: "Tests pass,\nall green." });
-    expect(speakPreview(text)).toEqual({ kind: "say", text: spokenText(text) });
-  });
-
-  it("notes the whole message is read when there is no say part", () => {
-    expect(speakPreview("Just a reply. <!-- note: hidden -->")).toEqual({ kind: "whole-message" });
-  });
-
-  it("treats an empty or unclosed say comment as no say part", () => {
-    expect(speakPreview("Reply <!-- say:   -->")).toEqual({ kind: "whole-message" });
-    expect(speakPreview("Reply <!-- say: still streaming")).toEqual({ kind: "whole-message" });
   });
 });

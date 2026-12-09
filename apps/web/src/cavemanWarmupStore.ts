@@ -1,6 +1,6 @@
 /**
  * The caveman warm-ups: one per assistant message, kept so reopening one is instant, and which
- * one the gutter shows. Finished warm-ups and the fold survive restarts.
+ * one the voice dock offers. Finished warm-ups survive restarts; the fold is the dock's.
  */
 
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
@@ -20,12 +20,10 @@ export interface CavemanWarmupTarget {
 
 interface CavemanWarmupState {
   entries: Record<string, CavemanWarmupEntry>;
-  /** The warm-up the gutter shows, for its thread only; null shows none. */
+  /** The warm-up the voice dock offers, for its thread only; null offers none. */
   open: CavemanWarmupTarget | null;
-  folded: boolean;
   show: (target: CavemanWarmupTarget) => void;
   close: () => void;
-  toggleFolded: () => void;
   begin: (messageId: string, now: number) => void;
   append: (messageId: string, text: string, now: number) => void;
   finish: (messageId: string, now: number) => void;
@@ -46,11 +44,8 @@ export const useCavemanWarmupStore = create<CavemanWarmupState>()(
     (set) => ({
       entries: {},
       open: null,
-      folded: false,
-      // opening one unfolds the panel, since the click asked to read it
-      show: (target) => set({ open: target, folded: false }),
+      show: (target) => set({ open: target }),
       close: () => set({ open: null }),
-      toggleFolded: () => set((state) => ({ folded: !state.folded })),
       begin: (messageId, now) =>
         set((state) => ({
           entries: {
@@ -97,13 +92,12 @@ export const useCavemanWarmupStore = create<CavemanWarmupState>()(
       storage: createJSONStorage(() =>
         resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined),
       ),
-      partialize: (state) => ({ entries: keptCavemanWarmups(state.entries), folded: state.folded }),
+      partialize: (state) => ({ entries: keptCavemanWarmups(state.entries) }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<CavemanWarmupState>;
         return {
           ...current,
           entries: keptCavemanWarmups(saved.entries ?? {}),
-          folded: saved.folded === true,
         };
       },
     },

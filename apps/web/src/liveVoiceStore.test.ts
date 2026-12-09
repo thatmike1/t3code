@@ -3,7 +3,7 @@ import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const stopSpeaking = vi.fn();
-vi.mock("./lib/claudeVoicePlayer", () => ({ stopSpeaking }));
+vi.mock("./speech/voiceDock", () => ({ liveVoiceQueue: { stop: stopSpeaking } }));
 
 const { selectLiveVoiceEnabled, useLiveVoiceStore } = await import("./liveVoiceStore");
 

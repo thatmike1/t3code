@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useGT } from "gt-react";
 import { Volume2Icon } from "lucide-react";
-import { useClientSettings } from "../../hooks/useSettings";
+import { usePlaybackReadAloudSettings } from "../../claudeVoiceStore";
 import { readAloudButtonAction } from "@t3tools/client-runtime/read-aloud";
 import { readAloudController, warmReadAloud } from "../../speech/readAloud";
 import { Button } from "../ui/button";
@@ -16,7 +16,8 @@ export function toastReadAloudError(id: string, title: string) {
 }
 
 export function ReadAloudButton({ id, text }: { id: string; text: string }) {
-  const settings = useClientSettings((value) => value.readAloud);
+  // fork: the Claude voice reads when it is on and answering; otherwise the chosen provider
+  const settings = usePlaybackReadAloudSettings();
   const state = useSyncExternalStore(
     readAloudController.subscribe,
     readAloudController.getSnapshot,
