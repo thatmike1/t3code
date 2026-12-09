@@ -290,3 +290,79 @@ export function trackFailedReadings(player: ReadingProgress) {
     resumeAt: (id: string) => (failed?.id === id ? failed.from : undefined),
   };
 }
+
+/** A box in the composer's own coordinates: x to the right and y down from its top-left corner. */
+export interface DockBox {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+export type DockEdge = keyof DockBox;
+
+/** One edge's move, in milliseconds from the moment the morph starts. */
+export interface DockEdgeTrack {
+  readonly edge: DockEdge;
+  readonly from: number;
+  readonly to: number;
+  readonly delay: number;
+  readonly duration: number;
+  readonly easing: string;
+}
+
+/** How long the edges move, and the crossfade between the travelling shell and the dock itself. */
+export const DOCK_MORPH_MS = 520;
+export const DOCK_MORPH_FADE_MS = 120;
+
+type Bezier = readonly [number, number, number, number];
+
+// each edge runs on its own slice of the morph: the tab climbs first, top edge leading so it keeps
+// its length, then its right edge rolls over the composer's corner and sweeps along the top, and
+// the left edge follows last
+const EDGE_TIMING: Record<DockEdge, { start: number; length: number; curve: Bezier }> = {
+  top: { start: 0, length: 1, curve: [0.3, 0, 0.2, 1] },
+  bottom: { start: 0, length: 0.55, curve: [0.5, 0, 0.3, 1] },
+  right: { start: 0.16, length: 0.84, curve: [0.55, 0, 0.15, 1] },
+  left: { start: 0.32, length: 0.68, curve: [0.45, 0, 0.25, 1] },
+};
+
+const bezier = ([x1, y1, x2, y2]: Bezier) => `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`;
+
+/** The top edge's curve, for what moves with it: the dock's slot and the shell's corners. */
+export const DOCK_MORPH_EASING = bezier(EDGE_TIMING.top.curve);
+// the same curve played backwards, so a fold retraces the unfold exactly
+const reversed = ([x1, y1, x2, y2]: Bezier): Bezier => [1 - x2, 1 - y2, 1 - x1, 1 - y1];
+
+/**
+ * The edge moves that carry the folded tab up the composer's left edge, round its top-left
+ * corner and out into the open dock, or, folding, the same moves mirrored in time. A fold first
+ * crossfades the dock into the shell, so its edges wait {@link DOCK_MORPH_FADE_MS}.
+ */
+export function dockMorphTracks(
+  tab: DockBox,
+  dock: DockBox,
+  direction: "unfold" | "fold",
+): DockEdgeTrack[] {
+  return (Object.keys(EDGE_TIMING) as DockEdge[]).map((edge) => {
+    const { start, length, curve } = EDGE_TIMING[edge];
+    const duration = Math.round(length * DOCK_MORPH_MS);
+    if (direction === "unfold")
+      return {
+        edge,
+        from: tab[edge],
+        to: dock[edge],
+        delay: Math.round(start * DOCK_MORPH_MS),
+        duration,
+        easing: bezier(curve),
+      };
+    return {
+      edge,
+      from: dock[edge],
+      to: tab[edge],
+      delay: DOCK_MORPH_FADE_MS + Math.round((1 - start - length) * DOCK_MORPH_MS),
+      duration,
+      easing: bezier(reversed(curve)),
+    };
+  });
+}
