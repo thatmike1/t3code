@@ -3278,13 +3278,6 @@ describe("CodexAdapterV2 post-settle continuation", () => {
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
-  const sideQuestionLayer = Layer.mergeAll(
-    IdAllocator.layer,
-    McpProviderSessions.layer,
-    NodeServices.layer,
-    NodeCrypto.layer,
-  );
-
   it.effect("answers a side question on a sample of the loaded thread's latest turn", () =>
     Effect.gen(function* () {
       const nativeThreadId = "side-thread";
@@ -3362,7 +3355,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         question,
       });
       assert.strictEqual(answer, "tidied");
-    }).pipe(Effect.scoped, Effect.provide(sideQuestionLayer)),
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
   it.effect("leaves a side question on an unloaded thread to the detached path", () =>
@@ -3397,7 +3390,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         question: "Tidy this draft.",
       });
       assert.isNull(answer);
-    }).pipe(Effect.scoped, Effect.provide(sideQuestionLayer)),
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
   const assistantMessages = (events: ReadonlyArray<ProviderAdapter.ProviderAdapterV2Event>) =>

@@ -1454,17 +1454,7 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
           typeof settings === "object" ? settings.skillOverrides : undefined,
           expectedOverrides,
         );
-      }).pipe(
-        Effect.scoped,
-        Effect.provide(
-          Layer.mergeAll(
-            IdAllocator.layer,
-            McpProviderSessions.layer,
-            NodeServices.layer,
-            NodeCrypto.layer,
-          ),
-        ),
-      ),
+      }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
   // regression: #15073 the SDK replaced the --settings launch argument with T3's settings
@@ -4786,17 +4776,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       });
       assert.equal(answer, "the live answer");
       assert.deepStrictEqual(questions, ["Which asks are still open?"]);
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(
-        Layer.mergeAll(
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-          NodeServices.layer,
-          NodeCrypto.layer,
-        ),
-      ),
-    ),
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
   const attachmentBudgetOutcomes = [

@@ -315,7 +315,11 @@ function previewThread(
     lineage:
       forkParentId === null
         ? { rootThreadId: id, parentThreadId: null, relationshipToParent: null }
-        : { rootThreadId: forkParentId, parentThreadId: forkParentId, relationshipToParent: "fork" },
+        : {
+            rootThreadId: forkParentId,
+            parentThreadId: forkParentId,
+            relationshipToParent: "fork",
+          },
     forkedFrom: null,
     createdBy: "user",
     creationSource: "web",

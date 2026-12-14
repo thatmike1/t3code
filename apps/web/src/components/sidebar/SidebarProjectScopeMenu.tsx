@@ -6,7 +6,7 @@ import type {
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, SettingsIcon } from "lucide-react";
+import { CheckIcon, FolderIcon, FolderPlusIcon, HouseIcon, SettingsIcon } from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -16,11 +16,19 @@ import {
   useState,
 } from "react";
 
+import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { useOrderWhileOpen } from "~/hooks/useOrderWhileOpen";
 import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { shortcutLabelForCommand } from "~/keybindings";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { textDirection } from "~/textDirection";
+import { readLocalApi } from "~/localApi";
+import {
+  buildHomeProjectMenuItems,
+  CLEAR_HOME_PROJECT_ITEM_ID,
+  homeProjectMenuItemId,
+} from "~/sidebarProjectPreferences";
+import { useUiStateStore } from "~/uiStateStore";
 import { ProjectRowActions } from "../ProjectComboboxRow";
 import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
 import { ProjectFavicon } from "../ProjectFavicon";
@@ -103,10 +111,14 @@ export function SidebarProjectScopeMenu({
   const [popupMounted, setPopupMounted] = useState(false);
   const hasPopupContent = menuState.open || popupMounted;
   const baseFilter = ComboboxPrimitive.useFilter();
-  const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
+  const { canPinProjectGroup, setProjectGroupPinned, toggleProjectGroupPin } = useProjectPin();
+  const homeProject = useUiStateStore((store) => store.homeProject);
+  const setHomeProject = useUiStateStore((store) => store.setHomeProject);
   const combobox = useVirtualizedCombobox();
   // Safari may click after Ctrl+click opens settings; suppress that selection until the picker reopens.
   const suppressNextScopeChangeRef = useRef(false);
+  // fork: a row's context menu takes focus and outside presses; neither closes the picker behind it.
+  const contextMenuOpenRef = useRef(false);
 
   // Keeping string keys available while closed lets Base UI track selectedIndex before open
   // without allocating row maps or search sets.
@@ -172,6 +184,71 @@ export function SidebarProjectScopeMenu({
     onOpenProjectSettings(projectGroup);
   };
 
+  // fork: right-clicking a row offers pin, home project and settings instead of opening settings.
+  const handleProjectContextMenu = async (
+    event: ReactMouseEvent<HTMLElement>,
+    projectGroup: SidebarProjectSnapshot,
+  ) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const api = readLocalApi();
+    if (!api) return;
+    suppressNextScopeChangeRef.current = true;
+    contextMenuOpenRef.current = true;
+    const clicked = await settlePromise(() =>
+      api.contextMenu.show<string>(
+        [
+          ...(canPinProjectGroup(projectGroup)
+            ? [
+                projectGroup.pinned
+                  ? { id: "unpin", label: gt`Unpin project`, icon: "pin-off" as const }
+                  : { id: "pin", label: gt`Pin project`, icon: "pin" as const },
+              ]
+            : []),
+          ...buildHomeProjectMenuItems({
+            members: projectGroup.memberProjects,
+            homeKey: homeProject?.key ?? null,
+            primaryEnvironmentId,
+          }),
+          {
+            id: "project-settings",
+            label: gt`Project settings`,
+            icon: "settings" as const,
+            separatorBefore: true,
+          },
+        ],
+        { x: event.clientX, y: event.clientY },
+      ),
+    );
+    contextMenuOpenRef.current = false;
+    suppressNextScopeChangeRef.current = false;
+    if (clicked._tag === "Failure" || clicked.value === null) return;
+    if (clicked.value === CLEAR_HOME_PROJECT_ITEM_ID) {
+      setHomeProject(null);
+      return;
+    }
+    const homeMember = projectGroup.memberProjects.find(
+      (member) => homeProjectMenuItemId(member.physicalProjectKey) === clicked.value,
+    );
+    if (homeMember) {
+      setHomeProject({
+        key: homeMember.physicalProjectKey,
+        label:
+          projectGroup.memberProjects.length > 1 && homeMember.environmentLabel
+            ? gt`${{ project: projectGroup.displayName }} on ${{ machine: homeMember.environmentLabel }}`
+            : projectGroup.displayName,
+      });
+      return;
+    }
+    if (clicked.value === "pin" || clicked.value === "unpin") {
+      setProjectGroupPinned(projectGroup, clicked.value === "pin");
+    } else if (clicked.value === "project-settings") {
+      combobox.clearHighlight();
+      dispatchMenu({ type: "project-settings-opened" });
+      onOpenProjectSettings(projectGroup);
+    }
+  };
+
   const commitKeySelection = (key: string) => {
     if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
       dispatchMenu({ type: "open-changed", open: false });
@@ -204,6 +281,10 @@ export function SidebarProjectScopeMenu({
       open={menuState.open}
       onOpenChange={(open, eventDetails) => {
         if (eventDetails.isCanceled) return;
+        if (!open && contextMenuOpenRef.current) {
+          eventDetails.cancel();
+          return;
+        }
         if (open) {
           suppressNextScopeChangeRef.current = false;
           setPopupMounted(true);
@@ -376,7 +457,7 @@ export function SidebarProjectScopeMenu({
                 // The icon badge marks selection; Base UI's single value would shade one row.
                 data-selected={undefined}
                 onContextMenu={(event) => {
-                  if (project) handleProjectSettings(event, project);
+                  if (project) void handleProjectContextMenu(event, project);
                 }}
               >
                 <ProjectScopeRowIcon isSelected={isSelected}>
@@ -397,6 +478,13 @@ export function SidebarProjectScopeMenu({
                 >
                   {label}
                 </span>
+                {project &&
+                homeProject !== null &&
+                project.memberProjects.some(
+                  (member) => member.physicalProjectKey === homeProject.key,
+                ) ? (
+                  <HouseIcon className="size-3.5 shrink-0" aria-label={gt`Home project`} />
+                ) : null}
                 {project && showProjectEnvironments ? (
                   <ProjectEnvironmentBadge
                     group={project}

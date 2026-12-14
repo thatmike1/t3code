@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - pure string and URL helpers, no I/O.
+// oxlint-disable effecttsgo/node-builtin-import -- pure string and URL helpers, no I/O.
 /**
  * Which thread opened which browser tab, from its command turn items (`xdg-open ...`).
  * A small shell lexer, not a regex, so an earlier `cd` moves the base for relative paths
