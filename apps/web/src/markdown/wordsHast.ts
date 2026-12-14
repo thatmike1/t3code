@@ -87,8 +87,7 @@ const VOID = new Set("area base br col embed hr img input link meta source track
 // Unlike CommonMark, an HTML parser keeps `=` in an unquoted attribute value (`src=a.png?size=2`).
 // As in an HTML parser, an attribute can follow a quoted value directly, and a `/` after a space
 // or quote that does not end the tag (`<img src="a" / >`) separates attributes like a space.
-// fork: an unclosed `<!--` (an HTML block left open, as a streamed `<!-- say:` is) runs to the
-// end, as in an HTML parser and remark before Words
+// fork: an unclosed `<!--` (a streamed `<!-- say:`) runs to the end, as in an HTML parser.
 const TAG =
   /<(\/?)([a-zA-Z][\w:-]*)((?:(?:(?:[\t\n\f\r ]|(?<=[\t\n\f\r "'])\/(?!>))+|(?<=["']))[^\t\n\f\r "'>/=]+(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r "'<>`]+))?)*)(?:[\t\n\f\r ]|(?<=[\t\n\f\r "'])\/(?!>))*(\/?)>|<!--(?:-?>|[\s\S]*?(?:-->|$))|<![^>]*>|<\?[\s\S]*?\?>/g;
 const ATTRIBUTE =

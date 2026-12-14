@@ -602,7 +602,20 @@ export default defineConfig({
           "**/*.{test,spec,story,testkit}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
           "**/testkit/**/*.{ts,tsx}",
         ],
-        excludeFiles: legacyMockSoupAllowlist,
+        excludeFiles: [
+          ...legacyMockSoupAllowlist,
+          // fork: fork tests written before this rule, grandfathered like upstream's legacy list.
+          "apps/desktop/src/ipc/methods/clientSettings.test.ts",
+          "apps/desktop/src/ipc/methods/primary-selection.test.ts",
+          "apps/desktop/src/ipc/methods/tabFocus.test.ts",
+          "apps/server/src/cavemanWarmup/CavemanWarmupService.test.ts",
+          "apps/server/src/tidyDraft/TidyDraftService.test.ts",
+          "apps/web/src/components/chat/ComposerPrimaryActions.fork.browser.test.tsx",
+          "apps/web/src/components/sidebar/SidebarUsageMeter.browser.test.tsx",
+          "apps/web/src/hooks/useLiveVoice.test.ts",
+          "apps/web/src/liveVoiceStore.test.ts",
+          "apps/web/src/speech/voiceDock.test.ts",
+        ],
         rules: { "t3code/no-mock-soup-in-tests": "error" },
       },
       {

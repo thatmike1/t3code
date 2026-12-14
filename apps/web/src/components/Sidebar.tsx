@@ -131,11 +131,6 @@ import {
 } from "../sidebarProjectGrouping";
 import { resolveProjectExpanded, useUiStateStore } from "../uiStateStore";
 import {
-  buildHomeProjectMenuItems,
-  CLEAR_HOME_PROJECT_ITEM_ID,
-  homeProjectMenuItemId,
-} from "../sidebarProjectPreferences";
-import {
   getThreadKeysToDeselectAfterDelete,
   useThreadSelectionStore,
 } from "../threadSelectionStore";
@@ -1172,8 +1167,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const projectGroupsRef = useRef(projectGroups);
   const persistedProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
   const setPersistedProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
-  const homeProject = useUiStateStore((store) => store.homeProject);
-  const setHomeProject = useUiStateStore((store) => store.setHomeProject);
   const allProjectSnapshotsReady = useAllEnvironmentProjectSnapshotsReady();
   const allProjectConfigsReady = useAtomValue(environmentProjects.projectConfigsReadyAtom);
   // Hold dropped rows until server placement is confirmed; block another pickup from replacing the hold.
@@ -1434,75 +1427,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       );
     setDraggedProjectKey(null);
   });
-  // right-clicking a row in the project picker: pin, home project, settings.
-  const handleProjectScopeContextMenu = useStableCallback(
-    async (event: ReactMouseEvent<HTMLElement>, projectGroup: SidebarProjectSnapshot) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const api = readLocalApi();
-      if (!api) return;
-      suppressNextScopeChangeRef.current = true;
-      const homeItems = buildHomeProjectMenuItems({
-        members: projectGroup.memberProjects,
-        homeKey: homeProject?.key ?? null,
-        primaryEnvironmentId,
-      });
-      // the picker stays open behind the menu, so a pin or home change
-      // lands in place; only Project settings closes it.
-      projectScopeContextMenuOpenRef.current = true;
-      const clicked = await settlePromise(() =>
-        api.contextMenu.show<string>(
-          [
-            ...(canPinProject(projectGroup)
-              ? [
-                  projectGroup.pinned
-                    ? { id: "unpin", label: "Unpin project", icon: "pin-off" as const }
-                    : { id: "pin", label: "Pin project", icon: "pin" as const },
-                ]
-              : []),
-            ...homeItems,
-            {
-              id: "project-settings",
-              label: "Project settings",
-              icon: "settings" as const,
-              separatorBefore: true,
-            },
-          ],
-          { x: event.clientX, y: event.clientY },
-        ),
-      );
-      projectScopeContextMenuOpenRef.current = false;
-      suppressNextScopeChangeRef.current = false;
-      if (clicked._tag === "Failure" || clicked.value === null) return;
-      if (clicked.value === CLEAR_HOME_PROJECT_ITEM_ID) {
-        setHomeProject(null);
-        return;
-      }
-      const homeMember = projectGroup.memberProjects.find(
-        (member) => homeProjectMenuItemId(member.physicalProjectKey) === clicked.value,
-      );
-      if (homeMember) {
-        setHomeProject({
-          key: homeMember.physicalProjectKey,
-          label:
-            projectGroup.memberProjects.length > 1 && homeMember.environmentLabel
-              ? `${projectGroup.displayName} on ${homeMember.environmentLabel}`
-              : projectGroup.displayName,
-        });
-        return;
-      }
-      switch (clicked.value) {
-        case "pin":
-        case "unpin":
-          setProjectGroupPinned(projectGroup, clicked.value === "pin");
-          return;
-        case "project-settings":
-          dispatchProjectScopeMenu({ type: "project-settings-opened" });
-          openProjectSettings(projectGroup);
-          return;
-      }
-    },
-  );
   const startThreadInProjectFolder = useStableCallback((group: SidebarProjectSnapshot) => {
     if (isMobile) setOpenMobile(false);
     const [entry] = buildSidebarProjectPickerEntries({

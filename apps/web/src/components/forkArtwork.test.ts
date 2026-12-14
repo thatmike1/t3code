@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - verifies the shipped binary assets on disk.
+// oxlint-disable effecttsgo/node-builtin-import -- verifies the shipped binary assets on disk.
 import * as NodeFS from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 
