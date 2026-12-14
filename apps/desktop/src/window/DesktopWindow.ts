@@ -977,8 +977,9 @@ export const make = Effect.gen(function* () {
     };
     // A committed load replaces the page. A link that `will-navigate` cancels does not.
     window.webContents.on("did-navigate", closeThreadPopouts);
+    // fork: releasing Alt after abandoning a shortcut must leave focus in the Linux composer.
     const altMenuTap =
-      environment.platform === "darwin"
+      environment.platform === "darwin" || environment.platform === "linux"
         ? undefined
         : makeAltMenuTap(() => {
             if (window.isDestroyed()) return;
