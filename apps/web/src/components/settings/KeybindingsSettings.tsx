@@ -81,6 +81,7 @@ import { Toggle } from "../ui/toggle";
 import { toastManager } from "../ui/toast";
 import {
   buildKeybindingRows,
+  keybindingWriteTargets,
   filterKeybindingRows,
   KEYBINDING_SOURCE_LABELS,
   buildKeybindingCommandOptions,
@@ -1621,7 +1622,7 @@ export function KeybindingsSettingsPanel() {
     };
     void (async () => {
       const results = await Promise.all(
-        connectedEnvironments.map((target) =>
+        keybindingWriteTargets(connectedEnvironments, input.command).map((target) =>
           upsertKeybinding({ environmentId: target.environmentId, input: payload }),
         ),
       );
@@ -1656,7 +1657,7 @@ export function KeybindingsSettingsPanel() {
     setSavingCommand(row.command);
     void (async () => {
       const results = await Promise.all(
-        connectedEnvironments.map((target) =>
+        keybindingWriteTargets(connectedEnvironments, row.command).map((target) =>
           removeKeybindingMutation({
             environmentId: target.environmentId,
             input: rowKeybindingTarget(row),
