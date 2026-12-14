@@ -78,6 +78,7 @@ function Chat(props: {
   composerKeys: string[];
   launcher?: { keys: string; received: string[] };
   finds?: string[];
+  models?: string[];
   toggles?: string[];
   stops?: string[];
   findCloses?: string[];
@@ -91,6 +92,8 @@ function Chat(props: {
     enabled: !props.disabled,
     keybindings: [
       ...stopBindings,
+      ...DEFAULT_RESOLVED_KEYBINDINGS.filter((rule) => rule.command === "composer.model.slot3"),
+      ctrl("j", "composer.model.slot2", true),
       ctrl("f", "chat.find"),
       ctrl("m", "modelPicker.toggle", true),
       ctrl("x", "thread.stop", true),
@@ -119,6 +122,10 @@ function Chat(props: {
           props.composerKeys.push(key);
           return true;
         },
+        selectQuickModel: (command) => {
+          props.models?.push(command);
+          return true;
+        },
         isModelPickerOpen: () => false,
         toggleModelPicker: () => void props.toggles?.push("main"),
       } as Partial<ChatComposerHandle> as ChatComposerHandle,
@@ -140,6 +147,13 @@ function Chat(props: {
 
 // router: false because the chat shortcuts and the launcher stand-in never navigate.
 const options = { router: false } as const;
+
+it("routes default and reassigned model keys to the composer", async () => {
+  const models: string[] = [];
+  await using _screen = await render(<Chat composerKeys={[]} models={models} />, options);
+  await userEvent.keyboard("{Alt>}3{/Alt}{Control>}{Shift>}j{/Shift}{/Control}");
+  expect(models).toEqual(["composer.model.slot3", "composer.model.slot2"]);
+});
 
 it("leaves the launcher's letters to the launcher, in either case", async () => {
   const composerKeys: string[] = [];

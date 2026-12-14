@@ -9,6 +9,7 @@ import { type MessageResolver } from "../../i18n/messages";
 
 import {
   buildKeybindingRows,
+  keybindingWriteTargets,
   buildWhenVariableOptions,
   filterKeybindingRows,
   keybindingConflictLabels,
@@ -20,6 +21,22 @@ import {
 } from "./KeybindingsSettings.logic";
 
 describe("KeybindingsSettings.logic", () => {
+  it("sends fork commands only to compatible servers in a mixed scope", () => {
+    const stock = { serverConfig: { keybindings: [] } };
+    const fork = {
+      serverConfig: {
+        keybindings: compileResolvedKeybindingsConfig([
+          { command: "composer.model.slot3", key: "alt+3" },
+        ]),
+      },
+    };
+    const both = [stock, fork];
+    expect(keybindingWriteTargets(both, "composer.model.slot2")).toEqual([fork]);
+    expect(keybindingWriteTargets(both, "voice.playPause")).toEqual([fork]);
+    expect(keybindingWriteTargets(both, "sidebar.toggle")).toEqual(both);
+    expect(keybindingWriteTargets([stock], "composer.model.slot2")).toEqual([stock]);
+  });
+
   it("finds a shortcut by the label its row shows", () => {
     const rows = buildKeybindingRows(
       compileResolvedKeybindingsConfig([
