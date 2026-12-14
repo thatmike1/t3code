@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - disposable HTTP fixtures exercise the browser fetch boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- disposable HTTP fixtures exercise the browser fetch boundary.
 import * as NodeHttp from "node:http";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createBeadBoardIdsStore, fetchBeadBoardIds } from "./beadBoardIds";

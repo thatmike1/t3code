@@ -1281,7 +1281,6 @@ describe("GhosttyTerminalSurface visibility", () => {
     expect(pasteFromClipboard).toHaveBeenCalledOnce();
   });
 
-
   function deferredText() {
     let resolve = (_text: string) => {};
     const promise = new Promise<string>((complete) => {

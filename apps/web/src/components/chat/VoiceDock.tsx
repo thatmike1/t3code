@@ -920,7 +920,12 @@ function useDockSnake(
         ],
         timing,
       ),
-      ...strokes.map((stroke) => stroke.animate(snake.frames.map((step) => ({ ...step })), timing)),
+      ...strokes.map((stroke) =>
+        stroke.animate(
+          snake.frames.map((step) => ({ ...step })),
+          timing,
+        ),
+      ),
       band.animate(
         [
           { opacity: tabOpacity, offset: 0 },
