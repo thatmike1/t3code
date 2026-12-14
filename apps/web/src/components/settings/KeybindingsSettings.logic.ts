@@ -1,4 +1,5 @@
 import {
+  QUICK_MODEL_KEYBINDING_COMMANDS,
   STATIC_KEYBINDING_COMMANDS,
   type ClientSettings,
   type KeybindingCommand,
@@ -53,6 +54,26 @@ function compareCommands(
   return key(leftRank === undefined ? left : firstUsageCommand).localeCompare(
     key(rightRank === undefined ? right : firstUsageCommand),
   );
+}
+
+const forkCommands = new Set<KeybindingCommand>([
+  ...QUICK_MODEL_KEYBINDING_COMMANDS,
+  "chat.newHome",
+  "voice.playPause",
+  "voice.toggleSummary",
+  "voice.toggleWarmup",
+]);
+
+// stock servers reject fork commands. use the raw server bindings before client defaults are merged.
+export function keybindingWriteTargets<
+  T extends { readonly serverConfig?: { readonly keybindings: ResolvedKeybindingsConfig } | null },
+>(targets: readonly T[], command: KeybindingCommand): readonly T[] {
+  if (!forkCommands.has(command)) return targets;
+  const compatible = targets.filter((target) =>
+    target.serverConfig?.keybindings.some((rule) => forkCommands.has(rule.command)),
+  );
+  // if none advertise support, let the servers answer instead of reporting an empty write as saved.
+  return compatible.length > 0 ? compatible : targets;
 }
 
 export type KeybindingSource = "Default" | "Custom" | "Project";
