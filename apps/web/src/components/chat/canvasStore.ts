@@ -22,6 +22,8 @@ export interface ChatCanvasMeasurements {
   readonly detailsCardWidth: number;
   readonly composerHeight: number;
   readonly timelineGutter: number;
+  /** left-aligned chat's start gutter; null while chat is centered. */
+  readonly leftGutter?: number | null;
   /** The find bar's box in canvas coordinates while it is shown. */
   readonly findBar: CanvasEdges | null;
 }
@@ -70,6 +72,7 @@ const sameMeasurements = (a: ChatCanvasMeasurements, b: ChatCanvasMeasurements) 
   a.detailsCardWidth === b.detailsCardWidth &&
   a.composerHeight === b.composerHeight &&
   a.timelineGutter === b.timelineGutter &&
+  a.leftGutter === b.leftGutter &&
   sameEdges(a.findBar, b.findBar);
 
 /**
@@ -169,6 +172,7 @@ export function resolveChatCanvasModel({
       composerHeight: measurements.composerHeight,
       detailsCard: card,
       findBar,
+      leftGutter: measurements.leftGutter ?? null,
     });
   const layout = resolveLayout(detailsCardInlineOpen ? detailsCard : null);
   // A closed card reports the presentation it would open in; otherwise opening it under a

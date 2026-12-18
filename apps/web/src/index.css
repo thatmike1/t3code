@@ -1183,7 +1183,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
 /* left chat alignment. Timeline rows, footer rows and composer overlays share
    one content box (the timeline scroller subtracts its scrollbar gutter). The optional gutter is consumed before the reading
-   column narrows, so it shrinks first in narrow panes. */
+   column narrows, so it shrinks first in narrow panes. Once ChatCanvas measures, its lane insets
+   wrap the column itself (chatCanvasLayout.ts), so this gutter resolves to zero there. */
 :root[data-chat-alignment="left"] .chat-content-lane,
 :root[data-chat-alignment="left"] [data-chat-composer-stack],
 :root[data-chat-alignment="left"] [data-thread-queue],
