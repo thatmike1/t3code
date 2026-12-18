@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { resolveChatCanvasLayout, type ChatCanvasPreview } from "./chatCanvasLayout";
+import {
+  DETAILS_CARD_CLEARANCE,
+  resolveChatCanvasLayout,
+  type ChatCanvasPreview,
+} from "./chatCanvasLayout";
 
 const preview: ChatCanvasPreview = {
   key: "browser:one",
@@ -138,5 +142,51 @@ describe("workspace card beside chat", () => {
       insetStart: 216,
       insetEnd: 276,
     });
+  });
+});
+
+describe("left-aligned chat beside the details card", () => {
+  // 17px interface font: 3rem padding, comfortable width, 420px gutter.
+  const left = (width: number, card: boolean, player: ChatCanvasPreview | null = null) =>
+    resolveChatCanvasLayout({
+      container: { width, height: 900 },
+      padding: 51,
+      maxChatWidth: 782,
+      minChatWidth: 680,
+      composerHeight: 180,
+      detailsCard: card ? { left: width - 309.5, right: width - 12, bottom: 400 } : null,
+      preview: player,
+      leftGutter: 420,
+    });
+  const end = ({ chat }: ReturnType<typeof left>) => chat.left + chat.width;
+
+  it("keeps the gutter where the card leaves room for it", () => {
+    expect(left(1700, true).chat).toEqual(left(1700, false).chat);
+    expect(left(1700, false).chat).toEqual({
+      left: 471,
+      width: 782,
+      insetStart: 420,
+      insetEnd: 396,
+    });
+  });
+  it("gives up the gutter before narrowing, and the lanes wrap the column", () => {
+    for (const width of [1500, 1398, 1200]) {
+      const result = left(width, true);
+      expect(result.chat.width).toBe(782);
+      expect(end(result)).toBe(width - 309.5 - DETAILS_CARD_CLEARANCE);
+      expect(width - 51 - result.chat.insetEnd).toBe(end(result));
+      expect(51 + result.chat.insetStart).toBe(result.chat.left);
+    }
+    expect(left(1398, true).chat.left).toBe(274.5);
+    expect(left(1150, true).chat).toMatchObject({ left: 51, width: 757.5 });
+  });
+  it("restores the gutter when the card closes", () => {
+    expect(left(1398, false).chat).toMatchObject({ left: 471, width: 782 });
+  });
+  it("lets a mini player sit in the gutter without moving chat", () => {
+    const player = { ...preview, width: 240, position: { x: 12, y: 200 } };
+    const result = left(1700, false, player);
+    expect(result.chat).toEqual(left(1700, false).chat);
+    expect(result.frame!.x + result.frame!.width).toBeLessThanOrEqual(result.chat.left);
   });
 });
