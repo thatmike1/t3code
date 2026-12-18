@@ -160,7 +160,8 @@ export function ChatCanvas({
           timelineGutter: timelineElement
             ? (timelineElement.offsetWidth - timelineElement.clientWidth) / 2
             : 0,
-          leftGutter,
+          // side chats stay centered in their own pane.
+          leftGutter: element.closest("[data-side-chat-pane]") ? null : leftGutter,
         },
         rightPanelOpen,
       );
