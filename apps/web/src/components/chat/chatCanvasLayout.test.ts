@@ -158,30 +158,51 @@ describe("left-aligned chat beside the details card", () => {
       preview: player,
       leftGutter: 420,
     });
+  const laneEnd = (width: number, card: boolean) =>
+    card ? width - 309.5 - DETAILS_CARD_CLEARANCE : width - 51;
   const end = ({ chat }: ReturnType<typeof left>) => chat.left + chat.width;
 
-  it("keeps the gutter where the card leaves room for it", () => {
-    expect(left(1700, true).chat).toEqual(left(1700, false).chat);
-    expect(left(1700, false).chat).toEqual({
+  it("keeps the gutter where the lane leaves room for it, with or without the card", () => {
+    expect(left(2200, true).chat).toEqual(left(2200, false).chat);
+    expect(left(2200, false).chat).toEqual({
       left: 471,
       width: 782,
       insetStart: 420,
-      insetEnd: 396,
+      insetEnd: 896,
     });
   });
-  it("gives up the gutter before narrowing, and the lanes wrap the column", () => {
-    for (const width of [1500, 1398, 1200]) {
-      const result = left(width, true);
-      expect(result.chat.width).toBe(782);
-      expect(end(result)).toBe(width - 309.5 - DETAILS_CARD_CLEARANCE);
-      expect(width - 51 - result.chat.insetEnd).toBe(end(result));
-      expect(51 + result.chat.insetStart).toBe(result.chat.left);
+  it("centers a squeezed column in its lane instead of narrowing it, and the lanes wrap it", () => {
+    for (const card of [true, false]) {
+      for (const width of [1700, 1500, 1398, 1200]) {
+        const result = left(width, card);
+        expect(result.chat.width).toBe(782);
+        expect(result.chat.left - 51).toBe(laneEnd(width, card) - end(result));
+        expect(width - 51 - result.chat.insetEnd).toBe(end(result));
+        expect(51 + result.chat.insetStart).toBe(result.chat.left);
+      }
     }
-    expect(left(1398, true).chat.left).toBe(274.5);
+    expect(left(1398, true).chat.left).toBe(162.75);
+    // without the card, a squeezed column sits exactly where centered chat would.
+    const centered = resolveChatCanvasLayout({
+      container: { width: 1398, height: 900 },
+      padding: 51,
+      maxChatWidth: 782,
+      preview: null,
+    }).chat;
+    expect(left(1398, false).chat).toMatchObject({ left: centered.left, width: centered.width });
     expect(left(1150, true).chat).toMatchObject({ left: 51, width: 757.5 });
   });
+  it("moves the column continuously while the lane resizes", () => {
+    for (const card of [true, false]) {
+      for (let width = 1000; width < 2400; width += 1) {
+        const step = left(width + 1, card).chat.left - left(width, card).chat.left;
+        expect(Math.abs(step)).toBeLessThanOrEqual(1);
+      }
+    }
+  });
   it("restores the gutter when the card closes", () => {
-    expect(left(1398, false).chat).toMatchObject({ left: 471, width: 782 });
+    expect(left(2000, true).chat.left).toBeLessThan(471);
+    expect(left(2000, false).chat).toMatchObject({ left: 471, width: 782 });
   });
   it("lets a mini player sit in the gutter without moving chat", () => {
     const player = { ...preview, width: 240, position: { x: 12, y: 200 } };
