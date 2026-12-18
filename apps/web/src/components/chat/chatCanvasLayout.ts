@@ -46,10 +46,10 @@ export function resolveChatCanvasLayout({
     ? detailsCard.left - DETAILS_CARD_CLEARANCE
     : container.width - padding;
   const laneWidth = Math.max(0, laneRight - padding);
-  // the left gutter gives way to the details card before the reading column narrows.
+  const normalWidth = Math.min(centeredWidth, laneWidth);
+  // the left gutter never narrows the column: it shrinks to the centered position in the lane.
   const usedLeftGutter =
-    leftGutter === null ? 0 : Math.min(leftGutter, Math.max(0, laneWidth - maxChatWidth));
-  const normalWidth = Math.min(centeredWidth, laneWidth - usedLeftGutter);
+    leftGutter === null ? 0 : Math.min(leftGutter, Math.max(0, (laneWidth - normalWidth) / 2));
   const canvasCenterLeft = (container.width - normalWidth) / 2;
   const normalLeft =
     leftGutter === null
