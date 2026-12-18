@@ -22,9 +22,7 @@ import {
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
-import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
-import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as HandoffTestkit from "../peer/handoff/ThreadHandoff.testkit.ts";
 import * as Option from "effect/Option";
@@ -532,15 +530,23 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
           group,
         });
 
-      // On: a launch puts the parent and the new thread in one group named after the parent.
+      // On: an ungrouped parent's launches stay ungrouped, and no group is made for it (fork).
       assert.isTrue((yield* offered(agent(true))).some((tool) => tool.name === "t3_thread_group"));
+      const standalone = yield* launch(agent(true), "Standalone job");
+      assert.equal(yield* groupOf(parent), null);
+      assert.equal(yield* groupOf(standalone), null);
+      assert.isFalse("group" in (yield* listed(agent(true))));
+
+      // A parent the user grouped brings its launches into that group.
+      const group = { id: "importer", name: "Ship the importer" };
+      yield* setGroup(parent, group);
       const retry = { clientRequestId: "first-worker" };
       const first = yield* launch(agent(true), "First worker", retry);
-      const group = yield* groupOf(parent);
-      assert.equal(group?.name, "Ship the importer");
+      assert.deepEqual(yield* groupOf(parent), group);
       assert.deepEqual(yield* groupOf(first), group);
       assert.deepEqual(yield* groupOf(yield* launch(agent(true), "Second worker")), group);
       assert.deepEqual((yield* listed(agent(true))).group, group);
+      assert.equal(yield* groupOf(standalone), null);
 
       // A retry groups nothing: not a thread launched while off, nor one the user took out.
       assert.equal(yield* launch(agent(true), "Launched while off", offRetry), ungrouped);
@@ -548,49 +554,22 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
       yield* setGroup(first, null);
       assert.equal(yield* launch(agent(true), "First worker", retry), first);
       assert.equal(yield* groupOf(first), null);
-      const moved = { id: "moved", name: "Moved" };
-      yield* setGroup(parent, moved);
-      assert.equal(yield* launch(agent(true), "First worker", retry), first);
-      assert.equal(yield* groupOf(first), null);
-
-      // An ungrouped parent joins a new group with its next launch. Earlier ones stay put.
-      yield* setGroup(parent, null);
-      yield* setGroup(first, group);
-      const later = yield* launch(agent(true), "Later worker");
-      const fresh = yield* groupOf(parent);
-      assert.isNotNull(fresh);
-      assert.notEqual(fresh?.id, group?.id);
-      assert.deepEqual(yield* groupOf(later), fresh);
-      assert.deepEqual(yield* groupOf(first), group);
-
-      // Launches that race from an ungrouped parent share one new group.
-      yield* setGroup(parent, null);
-      const raced = yield* Effect.all(
-        [launch(agent(true), "Racing worker A"), launch(agent(true), "Racing worker B")],
-        { concurrency: "unbounded" },
-      );
-      const shared = yield* groupOf(parent);
-      assert.isNotNull(shared);
-      assert.notEqual(shared?.id, fresh?.id);
-      assert.deepEqual(yield* Effect.forEach(raced, groupOf), [shared, shared]);
-      assert.deepEqual(yield* groupOf(later), fresh);
 
       // A linked launch runs its group step once per launched thread, so its retry changes nothing.
       const threads = yield* ThreadManagement.ThreadManagementService;
-      let joins = 0;
-      const linked = (join: Effect.Effect<void, string>) =>
+      const joined: Array<ThreadGroup> = [];
+      const linked = (key: string) =>
         SpawnGroup.groupSpawnedThread(
           agent(true),
           threads,
           parent,
-          () => Effect.suspend(() => (joins++, join)),
-          "environment:laptop:thread:remote",
+          (joinedGroup) => Effect.sync(() => void joined.push(joinedGroup)),
+          key,
         );
-      yield* linked(Effect.void);
-      yield* linked(Effect.void);
-      assert.equal(joins, 1);
-      // A machine that cannot group the new thread leaves an ungrouped parent ungrouped.
-      yield* setGroup(parent, null);
+      yield* linked("environment:laptop:thread:remote");
+      yield* linked("environment:laptop:thread:remote");
+      assert.deepEqual(joined, [group]);
+      // A machine that cannot group the new thread leaves the parent where it was.
       yield* SpawnGroup.groupSpawnedThread(
         agent(true),
         threads,
@@ -598,70 +577,13 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
         () => Effect.fail("unsupported"),
         "environment:laptop:thread:old-peer",
       );
-      assert.equal(yield* groupOf(parent), null);
-      // A launch that joins the new group while the refusal is on its way keeps the parent in it.
-      const asked = yield* Deferred.make<void>();
-      const refusal = yield* Deferred.make<void, string>();
-      const refused = yield* SpawnGroup.groupSpawnedThread(
-        agent(true),
-        threads,
-        parent,
-        () => Deferred.succeed(asked, undefined).pipe(Effect.andThen(Deferred.await(refusal))),
-        "environment:laptop:thread:slow-peer",
-      ).pipe(Effect.forkChild);
-      yield* Deferred.await(asked);
-      const beside = yield* launch(agent(true), "Worker beside a refusal");
-      yield* Deferred.fail(refusal, "unsupported");
-      yield* Fiber.join(refused);
-      assert.isNotNull(yield* groupOf(parent));
-      assert.deepEqual(yield* groupOf(beside), yield* groupOf(parent));
-      // So does a linked launch whose claim is still on its way when the refusal lands.
+      assert.deepEqual(yield* groupOf(parent), group);
+      // An ungrouped parent's linked launch joins nothing and leaves the parent ungrouped.
       yield* setGroup(parent, null);
-      const askedAgain = yield* Deferred.make<void>();
-      const refusalAgain = yield* Deferred.make<void, string>();
-      const claimed = yield* Deferred.make<void>();
-      const replied = yield* Deferred.make<void>();
-      const slowToReply: typeof threads = {
-        ...threads,
-        dispatch: (command) =>
-          threads
-            .dispatch(command)
-            .pipe(
-              Effect.tap(() =>
-                command.commandId.endsWith("late-claim")
-                  ? Deferred.succeed(claimed, undefined).pipe(
-                      Effect.andThen(Deferred.await(replied)),
-                    )
-                  : Effect.void,
-              ),
-            ),
-      };
-      const refusedAgain = yield* SpawnGroup.groupSpawnedThread(
-        agent(true),
-        threads,
-        parent,
-        () =>
-          Deferred.succeed(askedAgain, undefined).pipe(
-            Effect.andThen(Deferred.await(refusalAgain)),
-          ),
-        "environment:laptop:thread:slow-peer-again",
-      ).pipe(Effect.forkChild);
-      yield* Deferred.await(askedAgain);
-      let joinedGroup: ThreadGroup | undefined;
-      const lateClaim = yield* SpawnGroup.groupSpawnedThread(
-        agent(true),
-        slowToReply,
-        parent,
-        (group) => Effect.sync(() => void (joinedGroup = group)),
-        "environment:laptop:thread:late-claim",
-      ).pipe(Effect.forkChild);
-      yield* Deferred.await(claimed);
-      yield* Deferred.fail(refusalAgain, "unsupported");
-      yield* Fiber.join(refusedAgain);
-      yield* Deferred.succeed(replied, undefined);
-      yield* Fiber.join(lateClaim);
-      assert.isDefined(joinedGroup);
-      assert.deepEqual(yield* groupOf(parent), joinedGroup);
+      yield* linked("environment:laptop:thread:remote-standalone");
+      assert.deepEqual(joined, [group]);
+      assert.equal(yield* groupOf(parent), null);
+      const shared = group;
       yield* setGroup(parent, shared);
 
       // Off again: the threads keep their group, and no result shows it.
