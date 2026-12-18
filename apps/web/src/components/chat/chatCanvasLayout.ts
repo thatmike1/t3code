@@ -27,6 +27,7 @@ export function resolveChatCanvasLayout({
   composerHeight = 0,
   detailsCard = null,
   findBar = null,
+  leftGutter = null,
 }: {
   container: PreviewMiniPlayerSize;
   preview: ChatCanvasPreview | null;
@@ -37,14 +38,23 @@ export function resolveChatCanvasLayout({
   composerHeight?: number;
   detailsCard?: PreviewMiniPlayerObstacles["detailsCard"];
   findBar?: PreviewMiniPlayerObstacles["detailsCard"];
+  /** left-aligned chat's start gutter; null centers the chat. */
+  leftGutter?: number | null;
 }) {
   const centeredWidth = Math.max(0, Math.min(maxChatWidth, container.width - padding * 2));
   const laneRight = detailsCard
     ? detailsCard.left - DETAILS_CARD_CLEARANCE
     : container.width - padding;
-  const normalWidth = Math.max(0, Math.min(centeredWidth, laneRight - padding));
+  const laneWidth = Math.max(0, laneRight - padding);
+  // the left gutter gives way to the details card before the reading column narrows.
+  const usedLeftGutter =
+    leftGutter === null ? 0 : Math.min(leftGutter, Math.max(0, laneWidth - maxChatWidth));
+  const normalWidth = Math.min(centeredWidth, laneWidth - usedLeftGutter);
   const canvasCenterLeft = (container.width - normalWidth) / 2;
-  const normalLeft = Math.max(padding, Math.min(canvasCenterLeft, laneRight - normalWidth));
+  const normalLeft =
+    leftGutter === null
+      ? Math.max(padding, Math.min(canvasCenterLeft, laneRight - normalWidth))
+      : padding + usedLeftGutter;
   let chat = {
     left: normalLeft,
     width: normalWidth,
@@ -179,6 +189,14 @@ export function resolveChatCanvasLayout({
         };
       }
     }
+  }
+  // left-aligned lanes wrap the column exactly; centered lanes only shift its center.
+  if (leftGutter !== null) {
+    chat = {
+      ...chat,
+      insetStart: chat.left - padding,
+      insetEnd: Math.max(0, container.width - padding - chat.left - chat.width),
+    };
   }
   const overlapsDetailsCard = Boolean(
     frame &&
