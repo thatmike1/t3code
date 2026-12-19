@@ -15,8 +15,11 @@ const slotWhenAst = DEFAULT_RESOLVED_KEYBINDINGS.find(
 export function withUnboundModelSlotRows(
   rows: ReadonlyArray<KeybindingRow>,
 ): ReadonlyArray<KeybindingRow> {
-  const bound = new Set(rows.map((row) => row.command));
-  const next = [...rows];
+  const isSlot = (command: string) =>
+    (QUICK_MODEL_KEYBINDING_COMMANDS as ReadonlyArray<string>).includes(command);
+  // upstream lists a command with no shortcut as a bare row; a slot's row keeps its condition.
+  const next = rows.filter((row) => row.binding !== null || !isSlot(row.command));
+  const bound = new Set(next.map((row) => row.command));
   for (const command of QUICK_MODEL_KEYBINDING_COMMANDS) {
     if (bound.has(command)) continue;
     const binding: ResolvedKeybindingRule = {
