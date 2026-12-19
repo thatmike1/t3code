@@ -1,4 +1,4 @@
-import type { ContextMenuItem, EnvironmentId, SidebarProjectSortOrder } from "@t3tools/contracts";
+import type { ContextMenuItem, EnvironmentId } from "@t3tools/contracts";
 
 export const OTHER_PROJECTS_TOGGLE_VALUE = "\0other-projects";
 

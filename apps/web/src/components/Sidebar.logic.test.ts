@@ -43,7 +43,6 @@ import {
 } from "./Sidebar.logic";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import {
   activeThreadSortKey,
   sortActiveThreadsByOrderKey,

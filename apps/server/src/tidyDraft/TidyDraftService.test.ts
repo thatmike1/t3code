@@ -17,14 +17,14 @@ import {
   RunId,
   ThreadId,
 } from "@t3tools/contracts";
-import type { ProviderAdapterV2SessionRuntime } from "@t3tools/provider-core/server/ProviderAdapter";
+import type { ProviderAdapterSessionRuntime } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
-import { ClaudeProviderCapabilitiesV2 } from "../orchestration-v2/Adapters/ClaudeAdapterV2.ts";
+import { ClaudeProviderCapabilities } from "../orchestration-v2/Adapters/ClaudeAdapterSupport.ts";
 import { emptyProjection } from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderSessionManager from "../orchestration-v2/ProviderSessionManager.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
@@ -108,7 +108,7 @@ const tidy = Effect.fn("test.tidy")(function* (options: {
     driver,
     status: "ready",
     cwd: "/workspace",
-    capabilities: ClaudeProviderCapabilitiesV2,
+    capabilities: ClaudeProviderCapabilities,
     model: modelSelection.model,
     extensionStatuses: [],
     createdAt: prior,
@@ -151,7 +151,7 @@ const tidy = Effect.fn("test.tidy")(function* (options: {
       },
     ],
   };
-  const runtime: ProviderAdapterV2SessionRuntime = {
+  const runtime: ProviderAdapterSessionRuntime = {
     instanceId,
     driver,
     providerSessionId: oldSessionId,

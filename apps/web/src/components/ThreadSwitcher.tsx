@@ -48,7 +48,7 @@ import {
   useEnvironments,
   usePrimaryEnvironmentId,
 } from "../state/environments";
-import { useProjects, useServerConfigs, useThreadShells } from "../state/entities";
+import { useProjects, useQuietThreadShells, useServerConfigs } from "../state/entities";
 import {
   beginThreadSwitch,
   draftTarget,
@@ -77,9 +77,11 @@ import {
 import {
   resolveThreadLastVisitedAt,
   resolveWorkingStartedAt,
-  type SidebarV2TopStatusKind,
+  type SidebarTopStatusKind,
 } from "./Sidebar.logic";
 import { SidebarProviderStack, WorkingDuration } from "./sidebar/SidebarThreadRow";
+import { useProjectLookups } from "./CommandPaletteLookups";
+import type { ProjectFaviconProject } from "./ProjectFavicon";
 import { ThreadCommandSubtitle } from "./ThreadCommandSubtitle";
 import { ProviderInstanceIcon } from "./chat/ProviderInstanceIcon";
 import { getTriggerDisplayModelName, type ModelEsque } from "./chat/providerIconUtils";
@@ -141,7 +143,7 @@ function isThreadSettled(
 // the sidebar's top-status presentation (SidebarThreadRow): same labels,
 // icons and hues, so a thread reads the same in the switcher as in the list.
 const TOP_STATUS_PRESENTATION: Record<
-  SidebarV2TopStatusKind,
+  SidebarTopStatusKind,
   { readonly label: string; readonly icon: ReactNode; readonly className: string }
 > = {
   working: {
@@ -200,10 +202,12 @@ const TOP_STATUS_PRESENTATION: Record<
 function resolveTopStatus(
   status: ThreadListStatus,
   isUnread: boolean,
-): SidebarV2TopStatusKind | null {
+): SidebarTopStatusKind | null {
   if (status === "ready") return isUnread ? "done" : null;
   // the switcher shows run states only; a machine's connection state is the sidebar's.
   if (status === "connecting" || status === "reconnecting" || status === "offline") return null;
+  // waiting on the user outside the thread reads as the same ask as Input here.
+  if (status === "action") return "input";
   return status;
 }
 
@@ -229,6 +233,7 @@ function ThreadSwitcherStatus(props: {
     status === "waiting" ||
     status === "approval" ||
     status === "input" ||
+    status === "action" ||
     status === "request";
   if (topStatus === null || (props.settled && !inFlight)) {
     return props.settled ? (
@@ -337,6 +342,7 @@ function ThreadRow(props: {
   readonly isCurrent: boolean;
   readonly thread: EnvironmentThreadShell;
   readonly project: EnvironmentProject | null;
+  readonly projectIconFallbacks: ReadonlyArray<ProjectFaviconProject>;
   readonly environmentLabel: string | null;
   readonly settled: boolean;
   readonly providerEntries: ReadonlyMap<string, ProviderInstanceEntry>;
@@ -383,6 +389,7 @@ function ThreadRow(props: {
       subtitle={
         <ThreadCommandSubtitle
           project={props.project}
+          projectIconFallbacks={props.projectIconFallbacks}
           projectTitle={props.project?.title ?? null}
           environmentLabel={props.environmentLabel}
           branch={thread.branch}
@@ -411,6 +418,7 @@ function DraftRow(props: {
   readonly draftId: DraftId;
   readonly session: DraftSessionState;
   readonly project: EnvironmentProject | null;
+  readonly projectIconFallbacks: ReadonlyArray<ProjectFaviconProject>;
   readonly environmentLabel: string | null;
   readonly providerEntries: ReadonlyMap<string, ProviderInstanceEntry>;
   readonly onActivate: (index: number) => void;
@@ -442,6 +450,7 @@ function DraftRow(props: {
       subtitle={
         <ThreadCommandSubtitle
           project={props.project}
+          projectIconFallbacks={props.projectIconFallbacks}
           projectTitle={props.project?.title ?? null}
           environmentLabel={props.environmentLabel}
           branch={props.session.branch}
@@ -488,6 +497,7 @@ function ThreadSwitcherOverlay(props: {
   const draftSessions = useComposerDraftStore((state) => state.draftThreadsByThreadKey);
   const listRef = useRef<HTMLOListElement>(null);
   const emptyProviders = new Map<string, ProviderInstanceEntry>();
+  const { projectIconFallbacksByKey } = useProjectLookups();
 
   // follow the keyboard selection only when it moves, so wheel scrolling is
   // not yanked back by unrelated re-renders.
@@ -500,6 +510,8 @@ function ThreadSwitcherOverlay(props: {
 
   const projectFor = (environmentId: EnvironmentId, projectId: ProjectId) =>
     props.projectByKey.get(scopedProjectKey({ environmentId, projectId })) ?? null;
+  const iconFallbacksFor = (environmentId: EnvironmentId, projectId: ProjectId) =>
+    projectIconFallbacksByKey.get(scopedProjectKey({ environmentId, projectId })) ?? [];
 
   const rows = gesture.targets.map((target, index) => {
     const key = switchTargetKey(target);
@@ -516,6 +528,7 @@ function ThreadSwitcherOverlay(props: {
           isCurrent={isCurrent}
           thread={thread}
           project={projectFor(thread.environmentId, thread.projectId)}
+          projectIconFallbacks={iconFallbacksFor(thread.environmentId, thread.projectId)}
           environmentLabel={props.remoteEnvironmentLabel(thread.environmentId)}
           settled={isThreadSettled(thread, props.serverConfigs.get(thread.environmentId))}
           providerEntries={
@@ -536,6 +549,7 @@ function ThreadSwitcherOverlay(props: {
         draftId={target.draftId}
         session={session}
         project={projectFor(session.environmentId, session.projectId)}
+        projectIconFallbacks={iconFallbacksFor(session.environmentId, session.projectId)}
         environmentLabel={props.remoteEnvironmentLabel(session.environmentId)}
         providerEntries={
           props.providerEntriesByEnvironment.get(session.environmentId) ?? emptyProviders
@@ -615,7 +629,7 @@ export function ThreadSwitcher() {
   const routeThreadId = params.threadId;
   const routeDraftId = params.draftId;
   const navigate = useNavigate();
-  const threads = useThreadShells();
+  const threads = useQuietThreadShells(true);
   const projects = useProjects();
   const { environments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();

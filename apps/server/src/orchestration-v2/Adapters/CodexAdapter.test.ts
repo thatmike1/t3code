@@ -183,6 +183,31 @@ describe("CodexAdapter assistant message streaming", () => {
 
 describe("CodexAdapter runtime policy", () => {
   it.effect.each([false, true])(
+    "routes subagents through T3 and respects service tiers with subscriptionSharing=%s",
+    (subscriptionSharing) =>
+      Effect.gen(function* () {
+        const params = yield* CodexAdapter.buildCodexTurnStartParams({
+          nativeThreadId: "native-delegation",
+          codexInput: [{ type: "text", text: "test" }],
+          runtimePolicy: CODEX_TEST_RUNTIME_POLICY,
+          modelSelection: {
+            ...CODEX_TEST_MODEL_SELECTION,
+            options: [{ id: "serviceTier", value: "fast" }],
+          },
+          hasT3Mcp: true,
+          subscriptionSharing,
+        });
+        const instructions = Object.values(params.additionalContext ?? {})
+          .map((entry) => entry.value)
+          .join("\n");
+        assert.include(instructions, "Use `delegate_task` for all subagents");
+        assert.include(instructions, "standing instructions for your current role");
+        assert.notInclude(instructions, "spawn_agent");
+        assert.equal(params.serviceTier, subscriptionSharing ? undefined : "fast");
+      }),
+  );
+
+  it.effect.each([false, true])(
     "selects native collaboration modes without prompt overrides with hasT3Mcp=%s",
     (hasT3Mcp) =>
       Effect.gen(function* () {

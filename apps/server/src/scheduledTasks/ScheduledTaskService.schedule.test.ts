@@ -686,22 +686,15 @@ const localTime = (day: number, hour: number, minute = 0) =>
 const isoAt = (day: number, hour: number) =>
   DateTime.formatIso(DateTime.toUtc(localTime(day, hour)));
 
-const catchUpDependencies = (onLaunch: Effect.Effect<void>) =>
-  Layer.mergeAll(
-    NodeCrypto.layer,
-    Scheduler.layer,
-    ManagedPolicy.layerTest(),
-    Layer.mock(ThreadLaunchService.ThreadLaunchService)({
-      launch: () =>
-        onLaunch.pipe(Effect.as({ threadId: ThreadId.make("thread-catch-up") } as never)),
+const catchUpLayer = (sql: SqlClient.SqlClient, onLaunch: Effect.Effect<void>) =>
+  makeScheduledTaskServiceLayer({
+    sql,
+    decorateLaunch: (real) => ({
+      ...real,
+      launch: (input) =>
+        onLaunch.pipe(Effect.as(makeStubLaunchResult(ThreadId.make("thread-catch-up"), input))),
     }),
-    Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
-      namedProjectsRoot: "/projects",
-      isScratchProject: () => Effect.succeed(false),
-    }),
-    Layer.mock(ThreadManagementService.ThreadManagementService)({}),
-    Layer.mock(SecretRequests.SecretRequests)({}),
-  );
+  });
 
 const firstTaskWhere = (
   service: ScheduledTaskService.ScheduledTaskService["Service"],
@@ -719,9 +712,10 @@ const withService = <A, E, R>(
   program: Effect.Effect<A, E, R | ScheduledTaskService.ScheduledTaskService>,
   onLaunch: Effect.Effect<void> = Effect.void,
 ) =>
-  program.pipe(
-    Effect.provide(ScheduledTaskService.layer.pipe(Layer.provide(catchUpDependencies(onLaunch)))),
-  );
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    return yield* program.pipe(Effect.provide(catchUpLayer(sql, onLaunch)));
+  });
 
 it.effect("runs a catch-up slot missed earlier today once, then waits for tomorrow", () =>
   Effect.gen(function* () {
@@ -804,6 +798,7 @@ it.effect("brings a days-old slot back to today instead of skipping today", () =
 it.effect("counts an early Run now as today's catch-up run but not a plain task's", () =>
   Effect.gen(function* () {
     yield* TestClock.setTime(DateTime.toEpochMillis(localTime(1, 8)));
+    const sql = yield* SqlClient.SqlClient;
     yield* Effect.gen(function* () {
       const service = yield* ScheduledTaskService.ScheduledTaskService;
       const catchUp = yield* service.upsert(yield* catchUpInput(true));
@@ -814,10 +809,6 @@ it.effect("counts an early Run now as today's catch-up run but not a plain task'
 
       const plain = yield* service.upsert(yield* catchUpInput(false));
       expect((yield* service.runNow({ id: plain.task.id })).task.nextRunAt).toBe(isoAt(1, 9));
-    }).pipe(
-      Effect.provide(
-        ScheduledTaskService.layer.pipe(Layer.provide(catchUpDependencies(Effect.void))),
-      ),
-    );
+    }).pipe(Effect.provide(catchUpLayer(sql, Effect.void)));
   }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
 );

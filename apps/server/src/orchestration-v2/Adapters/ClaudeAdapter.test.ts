@@ -467,6 +467,116 @@ const makeMcpSession = (
   ...overrides,
 });
 
+describe("claudeLightQueryOptions", () => {
+  const base = () =>
+    ClaudeAdapter.makeClaudeQueryOptions({
+      modelSelection: CLAUDE_TEST_MODEL_SELECTION,
+      nativeThreadId: "light-question",
+      resume: false,
+      cwd: "/workspace",
+      settings: {
+        ...AUTO_COMPACT_CLAUDE_SETTINGS,
+        launchArgs: "--plugin-dir ./a --add-dir /shared --verbose --append-system-prompt extra",
+      },
+      environment: { HOME: "/home/test" },
+      mcpServers: { t3: { type: "http", url: "http://127.0.0.1:1/mcp" } },
+      onStop: () => Promise.resolve({}),
+      tools: [],
+    });
+
+  it("keeps the model and credentials but drops Claude Code's prompt, tools, thinking and extensions", () => {
+    const thread = base();
+    const options = ClaudeAdapter.claudeLightQueryOptions(thread, {
+      managedMcpConfig: false,
+      systemPrompt: "Rewrite it.",
+      effort: "low",
+    });
+    assert.equal(options.model, thread.model);
+    assert.equal(options.systemPrompt, "Rewrite it.");
+    assert.equal(options.effort, "low");
+    assert.deepEqual(options.thinking, { type: "disabled" });
+    assert.deepEqual(options.tools, []);
+    assert.deepEqual(options.settingSources, ["user"]);
+    assert.deepEqual(options.skills, []);
+    assert.isTrue(options.strictMcpConfig);
+    assert.isFalse(options.persistSession);
+    // the reader waits on the first words, so the answer streams
+    assert.isTrue(options.includePartialMessages);
+    for (const key of [
+      "plugins",
+      "hooks",
+      "mcpServers",
+      "additionalDirectories",
+      "extraArgs",
+    ] as const) {
+      assert.isUndefined(options[key], key);
+    }
+    assert.equal(options.env?.HOME, "/home/test");
+    assert.equal(options.env?.DISABLE_PROMPT_CACHING, "1");
+    assert.equal(options.env?.CLAUDE_CODE_DISABLE_CLAUDE_MDS, "1");
+    const settings = options.settings as {
+      disableAllHooks?: boolean;
+      env?: Record<string, string>;
+    };
+    assert.isTrue(settings.disableAllHooks);
+    assert.isFalse((settings as { alwaysThinkingEnabled?: boolean }).alwaysThinkingEnabled);
+    assert.equal(settings.env?.DISABLE_PROMPT_CACHING, "1");
+  });
+
+  it("leaves strict MCP config off where managed-mcp.json forbids the flag", () => {
+    const options = ClaudeAdapter.claudeLightQueryOptions(base(), {
+      managedMcpConfig: true,
+      systemPrompt: "Rewrite it.",
+      effort: "low",
+    });
+    assert.isUndefined(options.strictMcpConfig);
+  });
+});
+
+describe("claudeLightAnswerDelta", () => {
+  const event = (value: unknown, parent: string | null = null) =>
+    ({
+      type: "stream_event",
+      event: value,
+      parent_tool_use_id: parent,
+      uuid: "00000000-0000-0000-0000-000000000000",
+      session_id: "s",
+    }) as unknown as Parameters<typeof ClaudeAdapter.claudeLightAnswerDelta>[0];
+
+  it("reads text deltas of the answer", () => {
+    assert.equal(
+      ClaudeAdapter.claudeLightAnswerDelta(
+        event({
+          type: "content_block_delta",
+          index: 0,
+          delta: { type: "text_delta", text: "Bug " },
+        }),
+      ),
+      "Bug ",
+    );
+  });
+
+  it("ignores thinking, subagent text, empty deltas and other messages", () => {
+    const text = {
+      type: "content_block_delta",
+      index: 0,
+      delta: { type: "text_delta", text: "x" },
+    };
+    for (const message of [
+      event({
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "thinking_delta", thinking: "hm" },
+      }),
+      event({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "" } }),
+      event({ type: "message_start", message: {} }),
+      event(text, "toolu_1"),
+    ]) {
+      assert.isNull(ClaudeAdapter.claudeLightAnswerDelta(message));
+    }
+  });
+});
+
 describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () => {
   it.each([
     {
@@ -928,7 +1038,9 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     };
     assert.equal(systemPrompt.type, "preset");
     assert.equal(systemPrompt.preset, "claude_code");
-    assert.include(systemPrompt.append ?? "", "Use `delegate_task`");
+    assert.include(systemPrompt.append ?? "", "Use `delegate_task` for all subagents");
+    assert.include(systemPrompt.append ?? "", "standing instructions for your current role");
+    assert.notInclude(systemPrompt.append ?? "", "use your native tool");
     assert.include(systemPrompt.append ?? "", "call `t3_background_wait`");
     assert.notInclude(systemPrompt.append ?? "", "## T3 Code devices");
 

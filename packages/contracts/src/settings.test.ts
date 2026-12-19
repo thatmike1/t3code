@@ -9,7 +9,6 @@ import {
   ProviderInstanceId,
 } from "./providerInstance.ts";
 import {
-  ClientSettingsPatch,
   ClientSettingsSchema,
   ClaudeSettings,
   DEFAULT_SERVER_SETTINGS,
@@ -24,7 +23,11 @@ import {
 } from "./settings.ts";
 
 const decodeClientSettings = Schema.decodeUnknownSync(ClientSettingsSchema);
-const decodeClientSettingsPatch = Schema.decodeUnknownSync(ClientSettingsPatch);
+// a patch is now `Partial<ClientSettings>`; these keys must decode through the full schema.
+const decodeClientSettingsPatch = (patch: Record<string, unknown>) => {
+  const decoded: Record<string, unknown> = decodeClientSettings(patch);
+  return Object.fromEntries(Object.keys(patch).map((key) => [key, decoded[key]]));
+};
 const encodeClientSettings = Schema.encodeSync(ClientSettingsSchema);
 const decodeServerSettings = Schema.decodeUnknownSync(ServerSettings);
 const encodeProviderInstanceEnvironment = Schema.encodeSync(ProviderInstanceEnvironment);

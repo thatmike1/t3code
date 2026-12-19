@@ -601,10 +601,12 @@ export interface GhosttyTerminalSurfaceOptions {
   readonly onResize: (cols: number, rows: number) => void;
   readonly onSelectionChange: () => void;
   /** the desktop host supplies Linux PRIMARY; browsers keep the internal selection fallback. */
-  readonly primarySelection?: {
-    readonly readText: () => Promise<string>;
-    readonly writeText: (text: string) => Promise<void>;
-  };
+  readonly primarySelection?:
+    | {
+        readonly readText: () => Promise<string>;
+        readonly writeText: (text: string) => Promise<void>;
+      }
+    | undefined;
   readonly beforeKey: (event: KeyboardEvent) => boolean;
   readonly onLinkActivate: (text: string, event: MouseEvent) => void;
   readonly canActivateLink?: (text: string) => boolean;

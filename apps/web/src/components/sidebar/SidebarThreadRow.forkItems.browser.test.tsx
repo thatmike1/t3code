@@ -42,7 +42,7 @@ async function renderRow(sample: (typeof samples)[number], stored: StoredSidebar
           dropVerb={null}
           dragOverPinned={false}
           sweepAction={null}
-          snoozeWakeLabelText={null}
+          snoozedUntil={null}
           wokeAt={sample.wokeAt}
           isActive={false}
           isRouteThread={false}

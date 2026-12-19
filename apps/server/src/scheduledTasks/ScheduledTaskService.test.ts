@@ -655,38 +655,30 @@ it.effect(
 // fork: the service with launches recorded, or held forever so a run stops partway. Its poll
 // pass lands in `poll` and runs only when the test runs it.
 const catchUpServiceLayer = (
+  sql: SqlClient.SqlClient,
   launch: (text: string) => Effect.Effect<void>,
   poll: Ref.Ref<Effect.Effect<void>>,
 ) =>
-  Layer.provideMerge(
-    ScheduledTaskService.layer,
-    Layer.mergeAll(
-      ManagedPolicy.layerTest(),
-      Layer.mock(ThreadLaunchService.ThreadLaunchService)({
-        launch: (input) =>
-          launch(input.initialMessage?.text ?? "").pipe(
-            Effect.as({ threadId: ThreadId.make("thread:fixed"), resumed: false } as never),
-          ),
-      }),
-      Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
-        namedProjectsRoot: "/projects",
-        isScratchProject: () => Effect.succeed(false),
-      }),
-      Layer.mock(ThreadManagementService.ThreadManagementService)({}),
-      Layer.mock(SecretRequests.SecretRequests)({}),
-      NodeCrypto.layer,
-      Layer.mock(Scheduler.Scheduler)({
-        register: (name, work) =>
-          name !== "scheduled-tasks"
-            ? Effect.void
-            : Effect.context<Effect.Services<typeof work>>().pipe(
-                Effect.flatMap((context) =>
-                  Ref.set(poll, work.pipe(Effect.provideContext(context), Effect.ignore)),
-                ),
+  makeScheduledTaskServiceLayer({
+    sql,
+    decorateLaunch: (real) => ({
+      ...real,
+      launch: (input) =>
+        launch(input.initialMessage?.text ?? "").pipe(
+          Effect.as(makeStubLaunchResult(ThreadId.make("thread:fixed"), input)),
+        ),
+    }),
+    scheduler: {
+      register: (name, work) =>
+        name !== "scheduled-tasks"
+          ? Effect.void
+          : Effect.context<Effect.Services<typeof work>>().pipe(
+              Effect.flatMap((context) =>
+                Ref.set(poll, work.pipe(Effect.provideContext(context), Effect.ignore)),
               ),
-      }),
-    ),
-  );
+            ),
+    },
+  });
 
 const localAt = (hour: number, minute: number, day: number, second = 0) =>
   DateTime.makeZonedUnsafe(
@@ -726,7 +718,7 @@ it.effect(
       const poll = yield* Ref.make<Effect.Effect<void>>(Effect.void);
       const crashed = yield* Effect.scoped(
         Effect.gen(function* () {
-          const context = yield* Layer.build(catchUpServiceLayer(() => Effect.never, poll));
+          const context = yield* Layer.build(catchUpServiceLayer(sql, () => Effect.never, poll));
           return yield* Effect.gen(function* () {
             const service = yield* ScheduledTaskService.ScheduledTaskService;
             yield* service.runNow({ id: ScheduledTaskId.make("catch-up") }).pipe(Effect.forkChild);
@@ -749,7 +741,7 @@ it.effect(
       yield* Effect.scoped(
         Effect.gen(function* () {
           yield* Layer.build(
-            catchUpServiceLayer((text) => Ref.update(launches, (all) => [...all, text]), poll),
+            catchUpServiceLayer(sql, (text) => Ref.update(launches, (all) => [...all, text]), poll),
           );
           yield* Effect.flatten(Ref.get(poll));
         }),
@@ -787,7 +779,7 @@ it.effect(
       yield* Effect.scoped(
         Effect.gen(function* () {
           yield* Layer.build(
-            catchUpServiceLayer((text) => Ref.update(launches, (all) => [...all, text]), poll),
+            catchUpServiceLayer(sql, (text) => Ref.update(launches, (all) => [...all, text]), poll),
           );
           const recovered = yield* readCatchUpRow(sql);
           assert.equal(recovered?.next_run_at, isoAt(9, 0, 9));

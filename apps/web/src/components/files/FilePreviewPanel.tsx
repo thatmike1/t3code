@@ -1543,6 +1543,10 @@ function FilePreviewPanelContent({
     serverEnvironment.configValueAtom(environmentId),
     (config) => config?.shellRevealInFileManager === true,
   );
+  const hasFileManager = useAtomValue(
+    serverEnvironment.configValueAtom(environmentId),
+    (config) => config?.availableEditors.includes("file-manager") === true,
+  );
   const environmentHttpBaseUrl = useEnvironmentHttpBaseUrl(environmentId);
   const previewAvailable = usePreviewAvailable(environmentId);
   const createAssetUrl = useAtomQueryRunner(assetEnvironment.createUrl, {
@@ -1610,7 +1614,7 @@ function FilePreviewPanelContent({
     hostFolderPath !== null &&
     remoteOpenState.mode === "local-exec" &&
     canOperateHost &&
-    serverConfig?.availableEditors.includes("file-manager") === true;
+    hasFileManager;
   // Everything preview-related keys off previewPath; a folder has no preview.
   const previewPath = isFolder ? null : relativePath;
   const [explorerOpen, setExplorerOpen] = useState(initialExplorerOpen);

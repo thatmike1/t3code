@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import { useGT } from "gt-react";
+import { type M, useGT, useMessages } from "gt-react";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -231,7 +231,7 @@ function useDockModel(threadRef: ScopedThreadRef) {
 type DockModel = ReturnType<typeof useDockModel>;
 
 /** Play or pause what the dock shows; while another mode speaks, the first press switches to this. */
-function togglePlayback(model: DockModel) {
+function togglePlayback(model: DockModel, m: M) {
   const { mode, modeIsActive, readings } = model;
   if (mode === null) return;
   if (modeIsActive) {
@@ -240,12 +240,13 @@ function togglePlayback(model: DockModel) {
     return;
   }
   const reading = readings[mode];
-  if (reading) toggleReading(reading);
+  if (reading) toggleReading(reading, m);
 }
 
 /** Ctrl+Alt+W, Ctrl+Alt+S and the play key, live while the dock's thread is open. */
 function useDockCommands(model: DockModel) {
-  const playPause = useStableCallback(() => togglePlayback(model));
+  const m = useMessages();
+  const playPause = useStableCallback(() => togglePlayback(model, m));
   const toggleSummary = useStableCallback(() => {
     const store = useVoiceDockStore.getState();
     if (store.folded)
@@ -370,6 +371,7 @@ function IconButton(props: {
 
 function PlayButton({ model, round = false }: { model: DockModel; round?: boolean }) {
   const gt = useGT();
+  const m = useMessages();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const { status, playable } = model;
   const label = !playable
@@ -388,7 +390,7 @@ function PlayButton({ model, round = false }: { model: DockModel; round?: boolea
     <IconButton
       label={label}
       shortcut={shortcutLabelForCommand(keybindings, "voice.playPause")}
-      onClick={() => togglePlayback(model)}
+      onClick={() => togglePlayback(model, m)}
       disabled={!playable || (!ready && !model.modeIsActive)}
       pressed={status === "playing"}
       className={cn(
@@ -527,6 +529,7 @@ function SpeedSlider({ speed }: { speed: number }) {
 
 /** The summary as words: the one being read lights up, a click reads from that word. */
 function SummaryWords({ reading, spokenAt }: { reading: VoiceReading; spokenAt: number | null }) {
+  const m = useMessages();
   const words = dockWords(reading.markdown);
   return (
     <p className="text-pretty">
@@ -535,7 +538,7 @@ function SummaryWords({ reading, spokenAt }: { reading: VoiceReading; spokenAt: 
         return (
           <span key={word.start}>
             <span
-              onClick={() => readFromWord(reading, word.start)}
+              onClick={() => readFromWord(reading, word.start, m)}
               className={cn(
                 "cursor-pointer rounded-xs box-decoration-clone transition-colors duration-150 hover:bg-foreground/6 hover:text-foreground",
                 WORD_STYLE[read],
@@ -570,6 +573,7 @@ function WarmupWords(props: {
   reading: VoiceReading | null;
 }) {
   const { reading, spokenAt } = props;
+  const m = useMessages();
   return (
     <div className="flex flex-col">
       {props.blocks.map((block, blockIndex) => (
@@ -598,7 +602,7 @@ function WarmupWords(props: {
               // oxlint-disable-next-line react/no-array-index-key -- words never reorder
               <span key={wordIndex}>
                 <span
-                  onClick={clickable ? () => readFromWord(reading, offset) : undefined}
+                  onClick={clickable ? () => readFromWord(reading, offset, m) : undefined}
                   className={cn(
                     "rounded-xs box-decoration-clone transition-colors duration-150",
                     clickable && "cursor-pointer hover:bg-foreground/6 hover:text-foreground",

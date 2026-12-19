@@ -1,10 +1,11 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
+import { useMessages } from "gt-react";
 import { useEffect, useRef } from "react";
 
 import { advanceLiveVoice, type LiveVoiceMessage, type LiveVoiceTracker } from "~/lib/claudeVoice";
 import { liveVoiceReading } from "~/lib/voiceDock.logic";
-import { liveVoiceQueue } from "~/speech/voiceDock";
+import { enqueueLiveVoice } from "~/speech/voiceDock";
 import { selectLiveVoiceEnabled, useLiveVoiceStore } from "~/liveVoiceStore";
 
 /** The part of a timeline entry live voice reads; `TimelineEntry` fits it. */
@@ -55,6 +56,7 @@ export function useLiveVoice(input: {
   const threadKey = threadRef ? scopedThreadKey(threadRef) : null;
   const messages = liveVoiceMessagesFromTimeline(timelineEntries);
   const trackerRef = useRef<LiveVoiceTracker | null>(null);
+  const m = useMessages();
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- queues new agent messages on the speech player, which lives outside React
   useEffect(() => {
@@ -69,7 +71,7 @@ export function useLiveVoice(input: {
     trackerRef.current = tracker;
     for (const message of toSpeak) {
       const reading = liveVoiceReading(message, replyKey);
-      if (reading !== null) liveVoiceQueue.enqueue(reading);
+      if (reading !== null) enqueueLiveVoice(reading, m);
     }
-  }, [enabled, messages, ready, replyKey, settledRunId, threadKey]);
+  }, [enabled, m, messages, ready, replyKey, settledRunId, threadKey]);
 }

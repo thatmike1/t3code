@@ -362,11 +362,11 @@ export interface ProviderSessionManagerV2Shape {
     readonly providerSessionId: ProviderSessionId;
     readonly providerThread: OrchestrationV2ProviderThread;
     readonly modelSelection: ModelSelection;
-    readonly runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy;
+    readonly runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy;
     readonly question: string;
   }) => Effect.Effect<
     string | null,
-    ProviderAdapter.ProviderAdapterV2Error | ProviderAdapterRegistry.ProviderAdapterRegistryV2Error
+    ProviderAdapter.ProviderAdapterError | ProviderAdapterRegistry.ProviderAdapterRegistryV2Error
   >;
   /**
    * Streams a one-shot answer to a self-contained prompt on `model`, from an enabled instance of
@@ -380,7 +380,7 @@ export interface ProviderSessionManagerV2Shape {
     readonly model: string;
     readonly systemPrompt: string;
     readonly prompt: string;
-  }) => Effect.Effect<Stream.Stream<string, ProviderAdapter.ProviderAdapterV2Error> | null>;
+  }) => Effect.Effect<Stream.Stream<string, ProviderAdapter.ProviderAdapterError> | null>;
 }
 
 export class ProviderSessionManagerV2 extends Context.Service<

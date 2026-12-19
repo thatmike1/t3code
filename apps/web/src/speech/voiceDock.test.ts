@@ -1,5 +1,6 @@
 import { DEFAULT_READ_ALOUD_SETTINGS } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
+import { mSource } from "gt-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const persistenceMocks = vi.hoisted(() => ({
@@ -262,7 +263,7 @@ describe("the Claude voice falling back to the chosen provider", () => {
     );
     useClaudeVoiceStore.setState({ health: "available" });
     const reading = { id: "reply", markdown: reply };
-    toggleReading(reading);
+    toggleReading(reading, mSource);
     await settle();
     expect(readAloudController.getSnapshot()).toMatchObject({ id: "reply", status: "playing" });
     const audio = StubAudio.opened[0]!;
@@ -275,7 +276,7 @@ describe("the Claude voice falling back to the chosen provider", () => {
     expect(readAloudController.getSnapshot()).toMatchObject({ id: "reply", status: "error" });
     expect(spoken).toEqual([]);
     // play again picks up at that word, on the fallback now that the service is down
-    toggleReading(reading);
+    toggleReading(reading, mSource);
     await settle();
     expect(readAloudController.getSnapshot()).toMatchObject({ id: "reply", status: "playing" });
     expect(spoken[0]).toMatch(/^plain thing about the build/);
