@@ -17,7 +17,7 @@ type LightAnswerInput = Parameters<
 
 const warmUp = Effect.fn("test.warmUp")(function* (options: {
   readonly text: string;
-  readonly answer: Stream.Stream<string, ProviderAdapter.ProviderAdapterV2Error> | null;
+  readonly answer: Stream.Stream<string, ProviderAdapter.ProviderAdapterError> | null;
 }) {
   const calls: LightAnswerInput[] = [];
   const dependencies = Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
