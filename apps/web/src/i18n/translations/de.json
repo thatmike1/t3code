@@ -2682,6 +2682,8 @@
   "bbb06b41a032f146": "Laufende Subagenten",
   "62d0b7045746d0a3": "Zeit und Status",
   "064952735a6b1186": "Abstand",
+  "1deecbca6679cad7": "Forked from",
+  "4d29a521539e5a13": "Tab colour",
   "671bbeb40c37e051": "Dynamische Workflows zur mobilen App hinzufügen",
   "2e109cbe2e177777": "Kurze Frage zur Seitenleiste",
   "a8c4fb20a2f35c12": "Den unzuverlässigen Deploy-Check reparieren",
@@ -8011,7 +8013,9 @@
   "58be89b53188dea6": "Dadurch wird der Gesprächsverlauf dieses Threads dauerhaft gelöscht.",
   "2713f967f437f01d": "Thread konnte nicht gelöscht werden",
   "2a75a0477e58f02c": ["Projekte: ", ["projects"]],
+  "794739ac2a723aa4": [["project"], " on ", ["machine"]],
   "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
+  "b6e5f69b44a37cb9": "Home project",
   "985e9f1dac7c604e": "Projekte durchsuchen",
   "c5411f9b4e5753a8": "Projekte durchsuchen...",
   "a39800db88f2d5c6": ["Projekteinstellungen für ", ["project"]],
@@ -8693,6 +8697,7 @@
   "ac049cf1be6726fc": "Befehl",
   "7de9d2f24736adbc": "Vorschau-URL (optional)",
   "70b6c86afbdf0aad": "Diese URL in der App-Vorschau öffnen, wenn diese Aktion läuft.",
+  "50fb1f2e4e1f6f73": "Open the terminal when it runs",
   "77653142b03d1f67": "Beim Erstellen eines Worktrees automatisch ausführen",
   "14b0d0551eb4b4dc": "Auf den Abschluss warten, bevor der Agent startet",
   "7f8696ec0b38b0db": "Im Worktree des Threads ausführen, wenn der Thread erledigt wird",
@@ -9896,6 +9901,30 @@
     },
     " mit einem Prompt im Eingabefeld, um ihn abzulegen."
   ],
+  "3b037aa271af6c8a": "Tidy failed",
+  "eafc7589701e9a7a": "Draft changed while tidying",
+  "79cb06a872bed28d": "Your edits are kept. Press Tidy again to tidy the new draft.",
+  "653607660e99b3aa": "Nothing to undo",
+  "f49e3478305d74eb": "The draft changed after tidying, so it stays as it is.",
+  "28c038121e2656b1": "Tidying the draft…",
+  "3575dfc96eea9f64": "Tidy draft",
+  "bf125aa515934c35": "The thread's agent rewrites your draft in your words and checks which of its questions the draft answers.",
+  "aca112e41ab9a450": "Tidied. The last reply asked for nothing.",
+  "bb8029d1c42b3ed6": "Your draft answers everything the last reply asked.",
+  "be80df1d70c0a133": [
+    ["open"],
+    " of ",
+    ["total"],
+    " asks still open. Click one to add a line for it."
+  ],
+  "aa2f52ffe8cfb9fc": "Tidied",
+  "46ce2140e122dcdf": "Asks",
+  "a1d046a5595cda93": [["open"], " open"],
+  "8a48e9a747a08bc4": "The thread had gone quiet, so Tidy warmed it with a short message first.",
+  "5d3479096c43791f": "Undo tidy",
+  "e7b037cfeec64d77": ["Open, add a line for it: ", ["ask"]],
+  "b9266fb6397e3c1a": "answered",
+  "7c3a8f99af974416": "add a line",
   "07937f191225f79b": [
     [
       "count",
@@ -11352,6 +11381,20 @@
     }
   ],
   "0832a03c4dc5eac4": "Thread erstellt",
+  "5c6bf66ac9feef01": "Turn on a voice in Settings → Voice",
+  "434e56cd74e98446": "Pause",
+  "201d23b39a70d0df": "Resume",
+  "00cf99e8d699c577": "Read the warm-up",
+  "f87f052c9dbb6c65": "Read the whole reply",
+  "cb7bf36392e5b30e": "Play the summary",
+  "f1fc3e6ed13fdf6a": "Summary",
+  "92b3416a3ba5a1f9": "Warm-up",
+  "82700c5794b5a4ab": "Whole reply",
+  "b3d03b7dbaa5e1f5": "Reply",
+  "2acd62390f0541cb": "What the voice reads",
+  "fe91b1a540091cae": "Reading speed",
+  "07ebea5cb8b8b910": "Writing the warm-up…",
+  "18885f4310d49867": "The warm-up could not be written.",
   "34a2e814d1437969": "Mikrofon blockiert",
   "e7f7a1847aaf1a15": "Kein Mikrofon gefunden",
   "fd863349018b1913": "Entwurf nicht verfügbar",
@@ -13778,7 +13821,17 @@
   "ec4bf0bce12d6b9c": "Wird verknüpft...",
   "3e42814d5a07cf27": "Verknüpfen",
   "2fa87a620c5db1e0": "Pull Request verknüpfen",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " möchte mergen in ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " möchte mergen in ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Maintainer-Zugriff konnte nicht gespeichert werden",
   "0132728080519974": [
     [
@@ -15357,7 +15410,14 @@
   "90084d8fffa782d8": "Von dir verknüpft",
   "d7ed527e069220cf": "Aus diesem Thread erstellt",
   "8f6d43742110dd63": "Vom Agenten verknüpft",
-  "a3d03da7c8b9912e": ["verknüpft", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "verknüpft",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Im Stack gefunden",
   "edd5611a96a67013": "Verworfen",
   "3d6039f3e56f6448": "Warte auf Status des Hosts",
@@ -15386,10 +15446,24 @@
   "5f029a6440de2840": "Verknüpfte Elemente nicht verfügbar",
   "f4c3f09d10b451b3": "Die Umgebung des Threads ist nicht verfügbar.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " verknüpft"], "other": [["count"], " verknüpft"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verknüpft"],
+        "other": [["count"], " verknüpft"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " offen"], "other": [["count"], " offen"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " offen"],
+        "other": [["count"], " offen"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Beobachtet: Der Agent wird geweckt, wenn Checks fertig sind, jemand kommentiert oder der Branch Konflikte hat",
   "15a560968264b0ed": "Öffnen",
@@ -15953,6 +16027,8 @@
   "505798f02721ab9f": "Branch- und Worktree-Steuerelemente nach dem Start eines Threads unter dem Eingabefeld behalten.",
   "ce581268956c79c1": "Kontext im Eingabefeld auf Standard zurücksetzen",
   "b5b841f1f227da08": "Kontext des Eingabefelds in aktiven Threads sichtbar halten",
+  "e5682874d96add73": "Reset chat alignment to default",
+  "4d13a8c381548e42": "Reset chat left gutter to default",
   "23b9335e655cc1be": "Aus dem Archiv holen",
   "da15b6249d6f5e8c": [["title"], " aus dem Archiv holen"],
   "ac6cda4a07280973": "Thread konnte nicht aus dem Archiv geholt werden",
@@ -16089,7 +16165,16 @@
   "e05df18a60c4310e": "Gemeinsame Richtlinie",
   "1a242d5421628927": "Steuert, ob Hintergrundarbeit laufen darf, nachdem ein abonniertes Intervall ausgelöst wurde.",
   "77fdf9a4e5c0285d": "Status der Remote-Branches im Hintergrund aktualisieren.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "Sekunde", "other": "Sekunden" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Sekunde",
+        "other": "Sekunden"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall für Anbieterzustand",
   "bae66b38e31db722": "Verfügbarkeit, Versionen und Anmeldestatus der Anbieter aktualisieren. Aktualisierungen des Modellkatalogs folgen den Update-Prüfungen der Anbieter.",
   "4105164e21ea3baf": "Energiemonitor des Hosts",
@@ -16336,6 +16421,10 @@
       "v": "v"
     }
   ],
+  "fb7544d4d76ada1b": "Claude voice",
+  "1bf347e94630472d": "The speech service on 127.0.0.1:1357 is not answering, so the provider above reads.",
+  "db6e19ca7d80795f": "Reads replies, summaries and warm-ups with the speech service on this device (127.0.0.1:1357), in place of the provider above.",
+  "08f2b2411a5365d0": "Read with the Claude voice",
   "e2965944edd98775": "t3 konnte nicht installiert werden",
   "53d25c6a8148e181": "t3 konnte nicht entfernt werden",
   "c5e4d388ae5d901d": "t3 konnte nicht zu PATH hinzugefügt werden",
@@ -17529,6 +17618,10 @@
   "7becdc6f3255bcdb": "Seitenleiste: Umschalten",
   "a18ad75272919742": "Letzte Threads: Nächster",
   "ce5ca2a15e248983": "Letzte Threads: Vorheriger",
+  "a1970fc23d240b4c": "Chat: New Thread in Home Project",
+  "425f8f17ba3dc63b": "Voice: Play or Pause the Spoken Summary",
+  "4f0384058b8e74d3": "Voice: Show or Fold the Spoken Summary",
+  "c9f91d2b9227263f": "Voice: Show or Fold the Warm-up of the Latest Long Reply",
   "1f7a97cb2d7aeefd": "Navigation: Zurück",
   "c772c85d5f2f8eea": "Navigation: Vorwärts",
   "4cedf35251137750": "Terminal: Umschalten",
@@ -17596,6 +17689,7 @@
   "b9dfc7a0e0eda610": "Geschlossenen Tab wieder öffnen",
   "e18fd44f484b3828": "Vorschau: URL fokussieren",
   "12d674360d35e41c": "Vorschau: Auf Seite suchen",
+  "6a1c390843b337a5": ["Model shortcut ", ["n"]],
   "1ff0e38c0910f5b9": ["Thread: Springen: ", ["n"]],
   "e4578896f73e2944": ["Modellauswahl: Springen: ", ["n"]],
   "c173c8bbc749f2b9": ["Skript ausführen: ", ["name"]],
@@ -19205,6 +19299,8 @@
   "0acdabe0cc54abe7": "System folgen",
   "a0e2f0f6d62630a3": "Design-Mischung",
   "7be755d463d8e89c": "Diff-Farben",
+  "7693beeb2c704750": "Chat alignment",
+  "176ef52c0c3a6f0b": "Chat left gutter",
   "8093a166374c3111": "Panel-Animationen",
   "4289aa2fe13992f5": "Sprache",
   "3ac964c639e5b2de": "Uhrzeitformat",
@@ -19212,6 +19308,8 @@
   "34e6a30e96e3a25c": "Projektgruppierung",
   "c1ad7ceaf68ebad5": "Projektreihenfolge",
   "557a6e22489fb58d": "Bereich „In Arbeit“",
+  "98958d4753b1b241": "Shelve when working",
+  "933e4f92d746f276": "Never shelve",
   "2cbe9321e5d8acd4": "Inaktive Threads automatisch erledigen",
   "388f38e8ab00ab3f": "Threads mit PR behalten",
   "b30df6c651944a20": "Gemergte Threads automatisch erledigen",
@@ -19626,6 +19724,8 @@
   "195f45e34fcbb18e": "Nur Symbol",
   "410063bc7b926619": "Symbol und Name",
   "7d87cf28496f22d7": "Eine Zeile",
+  "17651ef2d106b518": "Edge stripe",
+  "cba306cc491f6882": "Dot",
   "c47dc3908b63dd1e": "Auf zwei Zeilen umbrechen",
   "e829707b333ba513": [["item"], " anzeigen als"],
   "a7b09e936dbf1853": "Vorschaubreite",
@@ -21194,6 +21294,12 @@
     ["idleMinutes"],
     " Min. Leerlauf"
   ],
+  "73889576c382ba82": "Reset fork artwork to default",
+  "470951b8d622b7f3": ["Clear the model of model shortcut ", ["n"]],
+  "5dc5ccb612c41a5e": "Clear the model",
+  "f71f61ee70f1833e": ["Model for model shortcut ", ["n"]],
+  "d9954b57bf8ea950": "Reset return placement to default",
+  "4724439ea9db2e9d": "Reset shelf scope to default",
   "d0e96f3fe761fab8": "Eigener API-Endpunkt",
   "8666717172688da8": "Anbieterstatus wird geprüft",
   "e855a298a345f695": "Warte darauf, dass der Server Installations- und Authentifizierungsdetails meldet.",
@@ -21218,6 +21324,7 @@
   "2b216db27a077978": ["Einmal, ", ["time"]],
   "40373ae98a848e74": ["Alle ", ["minutes"], " Min."],
   "e072db7a156409f6": ["Alle ", ["seconds"], " Sek."],
+  "8a5c33068baa5e2d": [["label"], ", catches up"],
   "6b3d4217064fa954": ["Täglich um ", ["time"]],
   "362df710a2391084": ["Täglich um ", ["time"], " ", ["zone"]],
   "9b383f94f8f2773c": ["Werktags um ", ["time"]],
@@ -21332,7 +21439,7 @@
   "f1057208d1899124": "zurückstellen vorlagen zeiten später heute abend morgen nächste woche erinnern",
   "79cc709a153be9b7": "nutzung kontingent rate limit zurücksetzen aufwecken wiederherstellen fortsetzen",
   "97159b8f9c3349a4": "nutzung kontingent rate limit zurücksetzen wiederherstellen fortsetzen",
-  "cac7d70a0cd22347": "ausblenden einklappen laufende überwachende threads posteingang seitenleiste in arbeit ablage",
+  "c8b2ec395d008907": "hide fold running monitoring threads inbox sidebar shelf return order environment",
   "743dda5e37bdd614": "beta ordner projektbaum klassische seitenleiste",
   "43eeee8c6cc810b8": "beta schlichte seitenleiste ordner zeilen mehrzeilig branch pull request details",
   "87826b0c9c56666e": "tool-aufrufe ausblenden befehle bearbeitungen suchen arbeitsprotokoll aktivität ruhiger chat zen nur endgültige antworten",
@@ -23304,10 +23411,10 @@
   "a64fc1719e73c34e": "Ab hier vorlesen",
   "96596a9c1cf43dcc": "Vorlesen fehlgeschlagen",
   "a5f0bcfda41e0b8c": "Vorlesen fortsetzen",
-  "945aec5c9eb93728": "Vorlesen pausieren",
-  "da71f3e542e592d1": "Vorlesen wird vorbereitet",
-  "1651b2b4470b3502": "Wird vorgelesen",
   "ee5965c6551e270b": "Zur aktuellen Stelle",
+  "ca7e7ece0332cade": "Close the warm-up",
+  "65f048d1afe3b46b": "Fold the voice dock",
+  "a61f2b9906265f93": "Open the voice dock",
   "3156457de567e2e3": "Vorlesegeschwindigkeit",
   "88e63f144acff25e": "Vorlesen beenden",
   "912fdb97fe4427d7": "Sprachausgabe abbrechen",
@@ -23485,6 +23592,7 @@
   "5343a6d5a58c9fee": "Aktive Subagenten und verknüpfte Pull Requests zuerst öffnen. Andernfalls „Änderungen“ bei Bearbeitungen an mindestens 3 Dateien oder 50 Zeilen öffnen.",
   "03f05e395eb0ecad": "proaktiv automatisch öffnen subagenten agenten diff pull request pr rechter bereich agent abschluss",
   "c3a48b9bbe9004ae": "Verbrauchte Nutzung anzeigen",
+  "c09e18af182968af": "Fork artwork",
   "3c6389b97a0c96f7": "Nutzungsbalken von 0 % bis 100 % Verbrauch füllen, statt die verbleibende Menge zu leeren.",
   "c63e9a5eafa16acb": "Nutzung Limits Balken Richtung verbraucht verbleibend Kontingent Prozent",
   "8df7cab528d61531": "verbraucht",
@@ -23590,6 +23698,8 @@
   "fd57ce952a2aa416": "optional",
   "22061727f95c9104": "Gate-Skript",
   "b751a2090c6d9411": "Läuft vor jedem geplanten Lauf. Der Agent startet nur, wenn es mit 0 endet.",
+  "cca5772438198b3e": "Catch up today if missed",
+  "43ec99d46a999cb3": "Uses this environment's time zone. Run now also counts as today's run.",
   "f80e32a081fb3147": "Erledigt aufheben",
   "afa99739f00a3690": "Mit Gast teilen…",
   "7e902de2e09b5afc": "Wecken",
@@ -23798,8 +23908,21 @@
   "a0a40e4f3b7652dd": [["label"], ": Einträge"],
   "6bfbb7478e35f0f6": "Wörterbuch",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" über ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " über ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Die Skill-Anweisungen konnten nicht eingefügt werden. Wähle eine vollständige, lesbare lokale Skill-Datei.",
   "c626556267b04869": "Das Diktat wurde nicht gesendet. Sichere oder entferne die Schlüssel im ursprünglichen Entwurf und sende ihn erneut.",
@@ -23823,11 +23946,21 @@
     " in den Versionskontrolle-Einstellungen."
   ],
   "a21254b9f28477f8": [["label"], " Konto für ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Standard (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Standard (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Standard",
   "9074ac3bf0bf490a": [
     "Diese Anmeldung ist nicht mehr angemeldet, daher verwendet ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " das Standardkonto."
   ],
   "4e1b110c75783939": "Überschreibung entfernen",

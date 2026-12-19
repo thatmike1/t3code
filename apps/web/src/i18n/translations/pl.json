@@ -3315,6 +3315,8 @@
   "bbb06b41a032f146": "Działające podagenty",
   "62d0b7045746d0a3": "Czas i status",
   "064952735a6b1186": "Odstęp",
+  "1deecbca6679cad7": "Forked from",
+  "4d29a521539e5a13": "Tab colour",
   "671bbeb40c37e051": "Dodaj dynamiczne przepływy pracy do aplikacji mobilnej",
   "2e109cbe2e177777": "Krótkie pytanie o pasek boczny",
   "a8c4fb20a2f35c12": "Napraw niestabilny test wdrożenia",
@@ -8723,7 +8725,9 @@
   "58be89b53188dea6": "To trwale czyści historię konwersacji tego wątku.",
   "2713f967f437f01d": "Nie udało się usunąć wątku",
   "2a75a0477e58f02c": ["Projekty: ", ["projects"]],
+  "794739ac2a723aa4": [["project"], " on ", ["machine"]],
   "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
+  "b6e5f69b44a37cb9": "Home project",
   "985e9f1dac7c604e": "Szukaj projektów",
   "c5411f9b4e5753a8": "Szukaj projektów...",
   "a39800db88f2d5c6": ["Ustawienia projektu dla ", ["project"]],
@@ -9300,7 +9304,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesty", "mr": "merge requesty", "other": "pull requesty" }
+            {
+              "cr": "change requesty",
+              "mr": "merge requesty",
+              "other": "pull requesty"
+            }
           ]
         ],
         "many": [
@@ -9309,7 +9317,11 @@
           [
             "term",
             "select",
-            { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }
+            {
+              "cr": "change requestów",
+              "mr": "merge requestów",
+              "other": "pull requestów"
+            }
           ]
         ],
         "one": [
@@ -9318,7 +9330,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -9327,7 +9343,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesta", "mr": "merge requesta", "other": "pull requesta" }
+            {
+              "cr": "change requesta",
+              "mr": "merge requesta",
+              "other": "pull requesta"
+            }
           ]
         ]
       }
@@ -9558,6 +9578,7 @@
   "ac049cf1be6726fc": "Polecenie",
   "7de9d2f24736adbc": "Adres URL podglądu (opcjonalnie)",
   "70b6c86afbdf0aad": "Otwiera ten adres URL w podglądzie w aplikacji, gdy to działanie jest uruchamiane.",
+  "50fb1f2e4e1f6f73": "Open the terminal when it runs",
   "77653142b03d1f67": "Uruchamiaj automatycznie po utworzeniu worktree",
   "14b0d0551eb4b4dc": "Czekaj na zakończenie przed startem agenta",
   "7f8696ec0b38b0db": "Uruchom w worktree wątku, gdy wątek zostanie dokończony",
@@ -10798,6 +10819,30 @@
     },
     " z promptem w kompozytorze, aby go odłożyć."
   ],
+  "3b037aa271af6c8a": "Tidy failed",
+  "eafc7589701e9a7a": "Draft changed while tidying",
+  "79cb06a872bed28d": "Your edits are kept. Press Tidy again to tidy the new draft.",
+  "653607660e99b3aa": "Nothing to undo",
+  "f49e3478305d74eb": "The draft changed after tidying, so it stays as it is.",
+  "28c038121e2656b1": "Tidying the draft…",
+  "3575dfc96eea9f64": "Tidy draft",
+  "bf125aa515934c35": "The thread's agent rewrites your draft in your words and checks which of its questions the draft answers.",
+  "aca112e41ab9a450": "Tidied. The last reply asked for nothing.",
+  "bb8029d1c42b3ed6": "Your draft answers everything the last reply asked.",
+  "be80df1d70c0a133": [
+    ["open"],
+    " of ",
+    ["total"],
+    " asks still open. Click one to add a line for it."
+  ],
+  "aa2f52ffe8cfb9fc": "Tidied",
+  "46ce2140e122dcdf": "Asks",
+  "a1d046a5595cda93": [["open"], " open"],
+  "8a48e9a747a08bc4": "The thread had gone quiet, so Tidy warmed it with a short message first.",
+  "5d3479096c43791f": "Undo tidy",
+  "e7b037cfeec64d77": ["Open, add a line for it: ", ["ask"]],
+  "b9266fb6397e3c1a": "answered",
+  "7c3a8f99af974416": "add a line",
   "07937f191225f79b": [
     [
       "count",
@@ -12237,6 +12282,20 @@
     }
   ],
   "0832a03c4dc5eac4": "Utworzono wątek",
+  "5c6bf66ac9feef01": "Turn on a voice in Settings → Voice",
+  "434e56cd74e98446": "Pause",
+  "201d23b39a70d0df": "Resume",
+  "00cf99e8d699c577": "Read the warm-up",
+  "f87f052c9dbb6c65": "Read the whole reply",
+  "cb7bf36392e5b30e": "Play the summary",
+  "f1fc3e6ed13fdf6a": "Summary",
+  "92b3416a3ba5a1f9": "Warm-up",
+  "82700c5794b5a4ab": "Whole reply",
+  "b3d03b7dbaa5e1f5": "Reply",
+  "2acd62390f0541cb": "What the voice reads",
+  "fe91b1a540091cae": "Reading speed",
+  "07ebea5cb8b8b910": "Writing the warm-up…",
+  "18885f4310d49867": "The warm-up could not be written.",
   "34a2e814d1437969": "Mikrofon zablokowany",
   "e7f7a1847aaf1a15": "Nie znaleziono mikrofonu",
   "fd863349018b1913": "Wersja robocza niedostępna",
@@ -14773,7 +14832,17 @@
   "ec4bf0bce12d6b9c": "Podlinkowywanie...",
   "3e42814d5a07cf27": "Podlinkuj",
   "2fa87a620c5db1e0": "Podlinkuj pull requesta",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " chce scalić do ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " chce scalić do ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Nie udało się zapisać dostępu opiekuna",
   "0132728080519974": [
     "Nie udało się skopiować linku do ",
@@ -16626,7 +16695,14 @@
   "90084d8fffa782d8": "Powiązane przez Ciebie",
   "d7ed527e069220cf": "Utworzone z tego wątku",
   "8f6d43742110dd63": "Powiązane przez agenta",
-  "a3d03da7c8b9912e": ["powiązano", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "powiązano",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Znalezione w stacku",
   "edd5611a96a67013": "Odrzucone",
   "3d6039f3e56f6448": "Oczekiwanie na stan hosta",
@@ -17267,6 +17343,8 @@
   "505798f02721ab9f": "Utrzymuj kontrolki gałęzi i worktreea pod edytorem po rozpoczęciu wątku.",
   "ce581268956c79c1": "Przywróć domyślny kontekst edytora",
   "b5b841f1f227da08": "Utrzymuj widoczny kontekst edytora w aktywnych wątkach",
+  "e5682874d96add73": "Reset chat alignment to default",
+  "4d13a8c381548e42": "Reset chat left gutter to default",
   "23b9335e655cc1be": "Przywróć z archiwum",
   "da15b6249d6f5e8c": ["Przywróć ", ["title"], " z archiwum"],
   "ac6cda4a07280973": "Nie udało się przywrócić wątku z archiwum",
@@ -17405,7 +17483,12 @@
     [
       "count",
       "plural",
-      { "few": "sekundy", "many": "sekund", "one": "sekunda", "other": "sekundy" }
+      {
+        "few": "sekundy",
+        "many": "sekund",
+        "one": "sekunda",
+        "other": "sekundy"
+      }
     ]
   ],
   "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
@@ -17677,6 +17760,10 @@
       "v": "v"
     }
   ],
+  "fb7544d4d76ada1b": "Claude voice",
+  "1bf347e94630472d": "The speech service on 127.0.0.1:1357 is not answering, so the provider above reads.",
+  "db6e19ca7d80795f": "Reads replies, summaries and warm-ups with the speech service on this device (127.0.0.1:1357), in place of the provider above.",
+  "08f2b2411a5365d0": "Read with the Claude voice",
   "e2965944edd98775": "Nie udało się zainstalować t3",
   "53d25c6a8148e181": "Nie udało się usunąć t3",
   "c5e4d388ae5d901d": "Nie udało się dodać t3 do PATH",
@@ -18903,6 +18990,10 @@
   "7becdc6f3255bcdb": "Panel boczny: Przełącz",
   "a18ad75272919742": "Ostatnie wątki: Następny",
   "ce5ca2a15e248983": "Ostatnie wątki: Poprzedni",
+  "a1970fc23d240b4c": "Chat: New Thread in Home Project",
+  "425f8f17ba3dc63b": "Voice: Play or Pause the Spoken Summary",
+  "4f0384058b8e74d3": "Voice: Show or Fold the Spoken Summary",
+  "c9f91d2b9227263f": "Voice: Show or Fold the Warm-up of the Latest Long Reply",
   "1f7a97cb2d7aeefd": "Nawigacja: Wstecz",
   "c772c85d5f2f8eea": "Nawigacja: Naprzód",
   "4cedf35251137750": "Terminal: Przełącz",
@@ -18970,6 +19061,7 @@
   "b9dfc7a0e0eda610": "Ponownie otwórz zamkniętą kartę",
   "e18fd44f484b3828": "Podgląd: Przejdź do adresu URL",
   "12d674360d35e41c": "Podgląd: Znajdź na stronie",
+  "6a1c390843b337a5": ["Model shortcut ", ["n"]],
   "1ff0e38c0910f5b9": ["Wątek: Przejdź do: ", ["n"]],
   "e4578896f73e2944": ["Selektor modeli: Przejdź do: ", ["n"]],
   "c173c8bbc749f2b9": ["Uruchom skrypt: ", ["name"]],
@@ -20625,6 +20717,8 @@
   "0acdabe0cc54abe7": "Zgodnie z systemem",
   "a0e2f0f6d62630a3": "Miks motywu",
   "7be755d463d8e89c": "Kolory diffów",
+  "7693beeb2c704750": "Chat alignment",
+  "176ef52c0c3a6f0b": "Chat left gutter",
   "8093a166374c3111": "Animacje paneli",
   "4289aa2fe13992f5": "Język",
   "3ac964c639e5b2de": "Format czasu",
@@ -20632,6 +20726,8 @@
   "34e6a30e96e3a25c": "Grupowanie projektów",
   "c1ad7ceaf68ebad5": "Kolejność projektów",
   "557a6e22489fb58d": "Sekcja robocza",
+  "98958d4753b1b241": "Shelve when working",
+  "933e4f92d746f276": "Never shelve",
   "2cbe9321e5d8acd4": "Automatyczne dokańczanie nieaktywnych wątków",
   "388f38e8ab00ab3f": "Zostawiaj wątki z pull requestem",
   "b30df6c651944a20": "Automatyczne dokańczanie scalonych wątków",
@@ -21047,6 +21143,8 @@
   "195f45e34fcbb18e": "Tylko ikona",
   "410063bc7b926619": "Ikona i nazwa",
   "7d87cf28496f22d7": "Jedna linia",
+  "17651ef2d106b518": "Edge stripe",
+  "cba306cc491f6882": "Dot",
   "c47dc3908b63dd1e": "Zawijaj do dwóch linii",
   "e829707b333ba513": ["Pokaż ", ["item"], " jako"],
   "a7b09e936dbf1853": "Szerokość podglądu",
@@ -22664,6 +22762,12 @@
     ["idleMinutes"],
     " min bezczynności"
   ],
+  "73889576c382ba82": "Reset fork artwork to default",
+  "470951b8d622b7f3": ["Clear the model of model shortcut ", ["n"]],
+  "5dc5ccb612c41a5e": "Clear the model",
+  "f71f61ee70f1833e": ["Model for model shortcut ", ["n"]],
+  "d9954b57bf8ea950": "Reset return placement to default",
+  "4724439ea9db2e9d": "Reset shelf scope to default",
   "d0e96f3fe761fab8": "Niestandardowy punkt końcowy API",
   "8666717172688da8": "Sprawdzanie statusu dostawcy",
   "e855a298a345f695": "Oczekiwanie, aż serwer zgłosi szczegóły instalacji i uwierzytelnienia.",
@@ -22688,6 +22792,7 @@
   "2b216db27a077978": ["Jednorazowo, ", ["time"]],
   "40373ae98a848e74": ["Co ", ["minutes"], " min"],
   "e072db7a156409f6": ["Co ", ["seconds"], " s"],
+  "8a5c33068baa5e2d": [["label"], ", catches up"],
   "6b3d4217064fa954": ["Codziennie o ", ["time"]],
   "362df710a2391084": ["Codziennie o ", ["time"], " ", ["zone"]],
   "9b383f94f8f2773c": ["W dni robocze o ", ["time"]],
@@ -22802,7 +22907,7 @@
   "f1057208d1899124": "uśpij gotowe ustawienia czasy później dziś wieczorem jutro w przyszłym tygodniu przypomnij",
   "79cc709a153be9b7": "użycie limit limit zapytań reset obudź odzyskaj kontynuuj",
   "97159b8f9c3349a4": "użycie limit limit zapytań reset odzyskaj kontynuuj",
-  "cac7d70a0cd22347": "ukryj zwiń uruchomione monitorowane wątki skrzynka panel boczny półka",
+  "c8b2ec395d008907": "hide fold running monitoring threads inbox sidebar shelf return order environment",
   "743dda5e37bdd614": "beta foldery drzewo projektu klasyczny panel boczny",
   "43eeee8c6cc810b8": "beta nudny panel boczny foldery wiersze wielolinijkowe gałąź pull request szczegóły",
   "87826b0c9c56666e": "ukryj wywołania narzędzi komendy edycje wyszukiwania dziennik pracy aktywność cichy czat zen tylko ostateczne odpowiedzi",
@@ -24912,10 +25017,10 @@
   "a64fc1719e73c34e": "Czytaj od tego miejsca",
   "96596a9c1cf43dcc": "Nie udało się przeczytać na głos",
   "a5f0bcfda41e0b8c": "Wznów czytanie",
-  "945aec5c9eb93728": "Wstrzymaj czytanie",
-  "da71f3e542e592d1": "Przygotowywanie do czytania",
-  "1651b2b4470b3502": "Czytanie na głos",
   "ee5965c6551e270b": "Przejdź do bieżącego miejsca",
+  "ca7e7ece0332cade": "Close the warm-up",
+  "65f048d1afe3b46b": "Fold the voice dock",
+  "a61f2b9906265f93": "Open the voice dock",
   "3156457de567e2e3": "Szybkość czytania na głos",
   "88e63f144acff25e": "Zatrzymaj czytanie",
   "912fdb97fe4427d7": "Anuluj generowanie mowy",
@@ -25093,6 +25198,7 @@
   "5343a6d5a58c9fee": "Najpierw otwieraj aktywnych subagentów i powiązane pull requesty. Poza tym otwieraj Zmiany dla edycji w co najmniej 3 plikach lub 50 wierszach.",
   "03f05e395eb0ecad": "proaktywnie automatycznie otwórz subagenci agenci diff pull request pr prawy panel agent zakończenie",
   "c3a48b9bbe9004ae": "Pokaż wykorzystane limity",
+  "c09e18af182968af": "Fork artwork",
   "3c6389b97a0c96f7": "Wypełniaj paski limitów od 0% do 100% wykorzystania zamiast zmniejszać pozostały limit.",
   "c63e9a5eafa16acb": "użycie limity paski kierunek wykorzystane pozostałe limit procent",
   "8df7cab528d61531": "wykorzystano",
@@ -25198,6 +25304,8 @@
   "fd57ce952a2aa416": "opcjonalnie",
   "22061727f95c9104": "Skrypt warunku",
   "b751a2090c6d9411": "Uruchamia się przed każdym zaplanowanym uruchomieniem. Agent startuje tylko, gdy skrypt zakończy się kodem 0.",
+  "cca5772438198b3e": "Catch up today if missed",
+  "43ec99d46a999cb3": "Uses this environment's time zone. Run now also counts as today's run.",
   "f80e32a081fb3147": "Cofnij dokończenie",
   "afa99739f00a3690": "Udostępnij gościowi…",
   "7e902de2e09b5afc": "Wybudź",
@@ -25430,8 +25538,21 @@
   "a0a40e4f3b7652dd": [["label"], ": wpisy"],
   "6bfbb7478e35f0f6": "słownik",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" przez ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " przez ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Nie udało się wstawić instrukcji umiejętności. Wybierz kompletny, czytelny lokalny plik umiejętności.",
   "c626556267b04869": "Nie wysłano podyktowanej wiadomości. Zabezpiecz lub usuń klucze w pierwotnej wersji roboczej i wyślij ponownie.",
@@ -25455,11 +25576,21 @@
     " w ustawieniach Kontroli wersji."
   ],
   "a21254b9f28477f8": ["Konto ", ["label"], " dla ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Domyślne (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Domyślne (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Domyślne",
   "9074ac3bf0bf490a": [
     "Ten login nie jest już zalogowany, więc ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " używa konta domyślnego."
   ],
   "4e1b110c75783939": "Usuń nadpisanie",

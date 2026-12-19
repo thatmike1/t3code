@@ -2668,6 +2668,8 @@
   "bbb06b41a032f146": "Körande subagenter",
   "62d0b7045746d0a3": "Tid och status",
   "064952735a6b1186": "Mellanrum",
+  "1deecbca6679cad7": "Forked from",
+  "4d29a521539e5a13": "Tab colour",
   "671bbeb40c37e051": "Lägg till dynamiska arbetsflöden i mobilappen",
   "2e109cbe2e177777": "Snabb fråga om sidofältet",
   "a8c4fb20a2f35c12": "Fixa den instabila deploy-kontrollen",
@@ -7887,7 +7889,9 @@
   "58be89b53188dea6": "Det här rensar konversationshistoriken för den här tråden permanent.",
   "2713f967f437f01d": "Det gick inte att ta bort tråden",
   "2a75a0477e58f02c": ["Projekt: ", ["projects"]],
+  "794739ac2a723aa4": [["project"], " on ", ["machine"]],
   "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
+  "b6e5f69b44a37cb9": "Home project",
   "985e9f1dac7c604e": "Sök projekt",
   "c5411f9b4e5753a8": "Sök projekt...",
   "a39800db88f2d5c6": ["Projektinställningar för ", ["project"]],
@@ -8340,7 +8344,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäran", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "ändringsbegäran",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8349,7 +8357,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäranden", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "ändringsbegäranden",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -8580,6 +8592,7 @@
   "ac049cf1be6726fc": "Kommando",
   "7de9d2f24736adbc": "Förhandsvisnings-URL (valfritt)",
   "70b6c86afbdf0aad": "Öppna den här URL:en i appens förhandsvisning när åtgärden körs.",
+  "50fb1f2e4e1f6f73": "Open the terminal when it runs",
   "77653142b03d1f67": "Kör automatiskt när en worktree skapas",
   "14b0d0551eb4b4dc": "Vänta tills den är klar innan agenten startar",
   "7f8696ec0b38b0db": "Kör i trådens worktree när tråden blir klar",
@@ -9758,6 +9771,30 @@
     },
     " med en prompt i inmatningsfältet för att lägga undan den."
   ],
+  "3b037aa271af6c8a": "Tidy failed",
+  "eafc7589701e9a7a": "Draft changed while tidying",
+  "79cb06a872bed28d": "Your edits are kept. Press Tidy again to tidy the new draft.",
+  "653607660e99b3aa": "Nothing to undo",
+  "f49e3478305d74eb": "The draft changed after tidying, so it stays as it is.",
+  "28c038121e2656b1": "Tidying the draft…",
+  "3575dfc96eea9f64": "Tidy draft",
+  "bf125aa515934c35": "The thread's agent rewrites your draft in your words and checks which of its questions the draft answers.",
+  "aca112e41ab9a450": "Tidied. The last reply asked for nothing.",
+  "bb8029d1c42b3ed6": "Your draft answers everything the last reply asked.",
+  "be80df1d70c0a133": [
+    ["open"],
+    " of ",
+    ["total"],
+    " asks still open. Click one to add a line for it."
+  ],
+  "aa2f52ffe8cfb9fc": "Tidied",
+  "46ce2140e122dcdf": "Asks",
+  "a1d046a5595cda93": [["open"], " open"],
+  "8a48e9a747a08bc4": "The thread had gone quiet, so Tidy warmed it with a short message first.",
+  "5d3479096c43791f": "Undo tidy",
+  "e7b037cfeec64d77": ["Open, add a line for it: ", ["ask"]],
+  "b9266fb6397e3c1a": "answered",
+  "7c3a8f99af974416": "add a line",
   "07937f191225f79b": [
     [
       "count",
@@ -11178,6 +11215,20 @@
     }
   ],
   "0832a03c4dc5eac4": "Skapade tråd",
+  "5c6bf66ac9feef01": "Turn on a voice in Settings → Voice",
+  "434e56cd74e98446": "Pause",
+  "201d23b39a70d0df": "Resume",
+  "00cf99e8d699c577": "Read the warm-up",
+  "f87f052c9dbb6c65": "Read the whole reply",
+  "cb7bf36392e5b30e": "Play the summary",
+  "f1fc3e6ed13fdf6a": "Summary",
+  "92b3416a3ba5a1f9": "Warm-up",
+  "82700c5794b5a4ab": "Whole reply",
+  "b3d03b7dbaa5e1f5": "Reply",
+  "2acd62390f0541cb": "What the voice reads",
+  "fe91b1a540091cae": "Reading speed",
+  "07ebea5cb8b8b910": "Writing the warm-up…",
+  "18885f4310d49867": "The warm-up could not be written.",
   "34a2e814d1437969": "Mikrofonen blockerad",
   "e7f7a1847aaf1a15": "Ingen mikrofon hittades",
   "fd863349018b1913": "Utkastet är inte tillgängligt",
@@ -13565,7 +13616,17 @@
   "ec4bf0bce12d6b9c": "Länkar...",
   "3e42814d5a07cf27": "Länka",
   "2fa87a620c5db1e0": "Länka pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " vill merga in i ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " vill merga in i ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Kunde inte spara underhållaråtkomst",
   "0132728080519974": [
     "Kunde inte kopiera länken till ",
@@ -15223,7 +15284,14 @@
   "90084d8fffa782d8": "Länkad av dig",
   "d7ed527e069220cf": "Skapad från den här tråden",
   "8f6d43742110dd63": "Länkad av agenten",
-  "a3d03da7c8b9912e": ["länkad", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "länkad",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Hittad i stacken",
   "edd5611a96a67013": "Avfärdad",
   "3d6039f3e56f6448": "Väntar på värdens status",
@@ -15255,10 +15323,24 @@
   "5f029a6440de2840": "Länkade objekt är inte tillgängliga",
   "f4c3f09d10b451b3": "Trådens miljö är inte tillgänglig.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " länkad"], "other": [["count"], " länkade"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " länkad"],
+        "other": [["count"], " länkade"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " öppen"], "other": [["count"], " öppna"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " öppen"],
+        "other": [["count"], " öppna"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Bevakar: agenten vaknar när kontrollerna är klara, någon kommenterar eller grenen får konflikter",
   "15a560968264b0ed": "Öppna",
@@ -15808,6 +15890,8 @@
   "505798f02721ab9f": "Behåll gren- och worktree-kontroller under inmatningsfältet efter att en tråd har startat.",
   "ce581268956c79c1": "Återställ kontext i inmatningsfältet till standard",
   "b5b841f1f227da08": "Håll inmatningsfältets kontext synlig i aktiva trådar",
+  "e5682874d96add73": "Reset chat alignment to default",
+  "4d13a8c381548e42": "Reset chat left gutter to default",
   "23b9335e655cc1be": "Avarkivera",
   "da15b6249d6f5e8c": ["Avarkivera ", ["title"]],
   "ac6cda4a07280973": "Det gick inte att avarkivera tråden",
@@ -15940,7 +16024,16 @@
   "e05df18a60c4310e": "Delad policy",
   "1a242d5421628927": "Styr om bakgrundsarbete får köras efter att ett prenumererat intervall har utlösts.",
   "77fdf9a4e5c0285d": "Uppdatera status för fjärrgrenar i bakgrunden.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "sekund", "other": "sekunder" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "sekund",
+        "other": "sekunder"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall för leverantörshälsa",
   "bae66b38e31db722": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus. Uppdateringar av modellkatalogen följer leverantörens uppdateringskontroller.",
   "4105164e21ea3baf": "Strömövervakning av värd",
@@ -16181,6 +16274,10 @@
       "v": "v"
     }
   ],
+  "fb7544d4d76ada1b": "Claude voice",
+  "1bf347e94630472d": "The speech service on 127.0.0.1:1357 is not answering, so the provider above reads.",
+  "db6e19ca7d80795f": "Reads replies, summaries and warm-ups with the speech service on this device (127.0.0.1:1357), in place of the provider above.",
+  "08f2b2411a5365d0": "Read with the Claude voice",
   "e2965944edd98775": "Kunde inte installera t3",
   "53d25c6a8148e181": "Kunde inte ta bort t3",
   "c5e4d388ae5d901d": "Kunde inte lägga till t3 i PATH",
@@ -17345,6 +17442,10 @@
   "7becdc6f3255bcdb": "Sidofält: växla",
   "a18ad75272919742": "Senaste trådar: nästa",
   "ce5ca2a15e248983": "Senaste trådar: föregående",
+  "a1970fc23d240b4c": "Chat: New Thread in Home Project",
+  "425f8f17ba3dc63b": "Voice: Play or Pause the Spoken Summary",
+  "4f0384058b8e74d3": "Voice: Show or Fold the Spoken Summary",
+  "c9f91d2b9227263f": "Voice: Show or Fold the Warm-up of the Latest Long Reply",
   "1f7a97cb2d7aeefd": "Navigering: bakåt",
   "c772c85d5f2f8eea": "Navigering: framåt",
   "4cedf35251137750": "Terminal: växla",
@@ -17412,6 +17513,7 @@
   "b9dfc7a0e0eda610": "Öppna stängd flik igen",
   "e18fd44f484b3828": "Förhandsvisning: fokusera URL",
   "12d674360d35e41c": "Förhandsvisning: sök på sidan",
+  "6a1c390843b337a5": ["Model shortcut ", ["n"]],
   "1ff0e38c0910f5b9": ["Tråd: hoppa: ", ["n"]],
   "e4578896f73e2944": ["Modellväljare: hoppa: ", ["n"]],
   "c173c8bbc749f2b9": ["Kör skript: ", ["name"]],
@@ -19026,6 +19128,8 @@
   "0acdabe0cc54abe7": "Följ systemet",
   "a0e2f0f6d62630a3": "Temablandning",
   "7be755d463d8e89c": "Diff-färger",
+  "7693beeb2c704750": "Chat alignment",
+  "176ef52c0c3a6f0b": "Chat left gutter",
   "8093a166374c3111": "Panelanimeringar",
   "4289aa2fe13992f5": "Språk",
   "3ac964c639e5b2de": "Tidsformat",
@@ -19033,6 +19137,8 @@
   "34e6a30e96e3a25c": "Projektgruppering",
   "c1ad7ceaf68ebad5": "Projektordning",
   "557a6e22489fb58d": "Avsnittet Arbetar",
+  "98958d4753b1b241": "Shelve when working",
+  "933e4f92d746f276": "Never shelve",
   "2cbe9321e5d8acd4": "Markera inaktiva trådar som klara automatiskt",
   "388f38e8ab00ab3f": "Behåll trådar med en PR",
   "b30df6c651944a20": "Markera mergade trådar som klara automatiskt",
@@ -19447,6 +19553,8 @@
   "195f45e34fcbb18e": "Endast ikon",
   "410063bc7b926619": "Ikon och namn",
   "7d87cf28496f22d7": "En rad",
+  "17651ef2d106b518": "Edge stripe",
+  "cba306cc491f6882": "Dot",
   "c47dc3908b63dd1e": "Radbryt till två rader",
   "e829707b333ba513": ["Visa ", ["item"], " som"],
   "a7b09e936dbf1853": "Förhandsvisningens bredd",
@@ -21002,6 +21110,12 @@
     ["idleMinutes"],
     " inaktiva min"
   ],
+  "73889576c382ba82": "Reset fork artwork to default",
+  "470951b8d622b7f3": ["Clear the model of model shortcut ", ["n"]],
+  "5dc5ccb612c41a5e": "Clear the model",
+  "f71f61ee70f1833e": ["Model for model shortcut ", ["n"]],
+  "d9954b57bf8ea950": "Reset return placement to default",
+  "4724439ea9db2e9d": "Reset shelf scope to default",
   "d0e96f3fe761fab8": "Anpassad API-slutpunkt",
   "8666717172688da8": "Kontrollerar leverantörsstatus",
   "e855a298a345f695": "Väntar på att servern rapporterar detaljer om installation och autentisering.",
@@ -21026,6 +21140,7 @@
   "2b216db27a077978": ["En gång, ", ["time"]],
   "40373ae98a848e74": ["Var ", ["minutes"], ":e min"],
   "e072db7a156409f6": ["Var ", ["seconds"], ":e s"],
+  "8a5c33068baa5e2d": [["label"], ", catches up"],
   "6b3d4217064fa954": ["Dagligen kl. ", ["time"]],
   "362df710a2391084": ["Dagligen kl. ", ["time"], " ", ["zone"]],
   "9b383f94f8f2773c": ["Vardagar kl. ", ["time"]],
@@ -21140,7 +21255,7 @@
   "f1057208d1899124": "snooza förval tider senare i kväll i morgon nästa vecka påminn snooze",
   "79cc709a153be9b7": "användning kvot hastighetsbegränsning återställning vakna återhämta fortsätt",
   "97159b8f9c3349a4": "användning kvot hastighetsbegränsning återställning återhämta fortsätt",
-  "cac7d70a0cd22347": "dölj fäll ihop pågående bevakning trådar inkorg sidofält hylla",
+  "c8b2ec395d008907": "hide fold running monitoring threads inbox sidebar shelf return order environment",
   "743dda5e37bdd614": "beta mappar projektträd klassiskt sidofält",
   "43eeee8c6cc810b8": "beta enkelt sidofält mapprader flera rader gren pull request detaljer",
   "87826b0c9c56666e": "dölj verktygsanrop kommandon redigeringar sökningar arbetslogg aktivitet tyst chatt zen bara slutliga svar",
@@ -23065,10 +23180,10 @@
   "a64fc1719e73c34e": "Läs upp härifrån",
   "96596a9c1cf43dcc": "Det gick inte att läsa upp",
   "a5f0bcfda41e0b8c": "Fortsätt läsa upp",
-  "945aec5c9eb93728": "Pausa uppläsningen",
-  "da71f3e542e592d1": "Förbereder uppläsning",
-  "1651b2b4470b3502": "Läser upp",
   "ee5965c6551e270b": "Gå till aktuell plats",
+  "ca7e7ece0332cade": "Close the warm-up",
+  "65f048d1afe3b46b": "Fold the voice dock",
+  "a61f2b9906265f93": "Open the voice dock",
   "3156457de567e2e3": "Uppläsningshastighet",
   "88e63f144acff25e": "Sluta läsa upp",
   "912fdb97fe4427d7": "Avbryt talgenereringen",
@@ -23246,6 +23361,7 @@
   "5343a6d5a58c9fee": "Öppna aktiva subagenter och länkade pull requests först. Annars öppnas Ändringar för redigeringar av minst 3 filer eller 50 rader.",
   "03f05e395eb0ecad": "proaktiv öppna automatiskt subagenter agenter diff pull request pr högerpanel agent slutförd",
   "c3a48b9bbe9004ae": "Visa förbrukad användning",
+  "c09e18af182968af": "Fork artwork",
   "3c6389b97a0c96f7": "Fyll gränsstaplarna från 0 % till 100 % använt i stället för att tömma den återstående kvoten.",
   "c63e9a5eafa16acb": "användning gränser staplar riktning använt återstående kvot procent",
   "8df7cab528d61531": "använt",
@@ -23352,6 +23468,8 @@
   "fd57ce952a2aa416": "valfritt",
   "22061727f95c9104": "Kontrollskript",
   "b751a2090c6d9411": "Körs före varje schemalagd körning. Agenten startar bara om skriptet avslutas med 0.",
+  "cca5772438198b3e": "Catch up today if missed",
+  "43ec99d46a999cb3": "Uses this environment's time zone. Run now also counts as today's run.",
   "f80e32a081fb3147": "Markera som ej klar",
   "afa99739f00a3690": "Dela med gäst…",
   "7e902de2e09b5afc": "Väck",
@@ -23560,8 +23678,21 @@
   "a0a40e4f3b7652dd": ["Poster i ", ["label"]],
   "6bfbb7478e35f0f6": "ordlistan",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Det gick inte att infoga färdighetens instruktioner. Välj en fullständig, läsbar lokal färdighetsfil.",
   "c626556267b04869": "Dikteringen skickades inte. Spara nycklarna säkert eller ta bort dem från det ursprungliga utkastet och skicka igen.",
@@ -23585,11 +23716,21 @@
     " i inställningarna för versionshantering."
   ],
   "a21254b9f28477f8": [["label"], "-konto för ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Standard (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Standard (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Standard",
   "9074ac3bf0bf490a": [
     "Den här inloggningen är inte längre inloggad, så ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " använder standardkontot."
   ],
   "4e1b110c75783939": "Ta bort åsidosättning",
