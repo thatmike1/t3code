@@ -11,6 +11,7 @@ import {
   type ThreadRightPanelState,
   useRightPanelStore,
 } from "./rightPanelStore";
+import { openThreadBeside } from "./sideChatWindowStore";
 
 export interface ReopenOwnerState {
   environmentKnown: boolean;
@@ -169,7 +170,7 @@ function reopenPanelTab(
       panels.openIssue(ref, surface);
       break;
     case "thread":
-      panels.openThread(ref, surface.threadId);
+      openThreadBeside(ref, surface.threadId);
       break;
     case "linked-thread":
       panels.openLinkedThread(ref, surface);

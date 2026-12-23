@@ -27,7 +27,8 @@ import { newMessageId, newThreadId, randomUUID } from "~/lib/utils";
 import { requestConfirmDialog } from "../../confirmDialog";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import { startPanelOpen, useRightPanelStore } from "../../rightPanelStore";
+import { startPanelOpen } from "../../rightPanelStore";
+import { openSideChatWindow } from "../../sideChatWindowStore";
 import { readThreadShell, waitForThreadShell } from "../../state/entities";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -125,7 +126,7 @@ export function useSideChat(input: {
         return false;
       }
       unconfirmedForks.clear(threadRef, commandId, turnKey);
-      openPanel(() => useRightPanelStore.getState().openThread(threadRef, targetThreadId));
+      openPanel(() => openSideChatWindow(threadRef, targetThreadId));
       return true;
     }
     // Stored before sending so a reload while the fork is in flight still resends it.
@@ -214,7 +215,7 @@ export function useSideChat(input: {
       if (modelSelection !== undefined) drafts.setModelSelection(targetRef, modelSelection);
       if (draft !== undefined) drafts.setPrompt(targetRef, draft);
     }
-    openPanel(() => useRightPanelStore.getState().openThread(threadRef, targetThreadId));
+    openPanel(() => openSideChatWindow(threadRef, targetThreadId));
     return true;
   };
   const begin = async (content: SideChatStart) => {

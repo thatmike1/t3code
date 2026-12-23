@@ -15,6 +15,7 @@ import { getClientSettings } from "../hooks/useSettings";
 import { linkedThreadRouteParams } from "../linkedThreadSurface";
 import { isElementOfAnyWindow } from "./ownerWindow";
 import { openPanelInPlace, rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
+import { openSideChatWindow, openThreadBeside } from "../sideChatWindowStore";
 import { isThreadPoppedOut } from "../threadPopoutStore";
 
 /** Whether an event started in the side chat pane (`data-side-chat-pane`), which the main chat ignores. */
@@ -35,7 +36,7 @@ export interface SideChatParentPanel {
 }
 
 /**
- * Where opening `threadRef` should route. A side chat opens as a tab of its parent and returns the
+ * Where opening `threadRef` should route. A side chat opens in its parent's window and returns the
  * parent; any other thread returns `threadRef`. So does the side chat of a parent in a thread
  * pop-out, which shows no such tab, and for a click in a pop-out (`fromPopout`) a side chat in
  * its own window, which the pop-out's router raises. The main window keeps the parent.
@@ -52,7 +53,7 @@ export function resolveThreadOpenRoute(
     return threadRef;
   }
   // The caller goes to the parent itself.
-  openPanelInPlace(() => useRightPanelStore.getState().openThread(parentRef, threadRef.threadId));
+  openPanelInPlace(() => openSideChatWindow(parentRef, threadRef.threadId));
   return parentRef;
 }
 
@@ -75,7 +76,7 @@ function canOpenThreadInPanel(
 }
 
 /**
- * Opens a side chat or subagent where the click asked: as a tab beside `panelRef`, the thread the
+ * Opens a side chat or subagent where the click asked: beside `panelRef`, the thread the
  * click happened in, or on the main screen through `navigate`. Returns where it went.
  */
 export function openSideThread(input: {
@@ -91,7 +92,7 @@ export function openSideThread(input: {
     panelAvailable: canOpenThreadInPanel(threadRef, panelRef),
   });
   if (target === "panel" && panelRef !== null) {
-    useRightPanelStore.getState().openThread(panelRef, threadRef.threadId);
+    openThreadBeside(panelRef, threadRef.threadId);
   } else {
     input.navigate(threadRef);
   }
