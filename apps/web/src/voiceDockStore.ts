@@ -32,15 +32,15 @@ export type VoiceDockMorph = "unfold" | "fold";
 interface VoiceDockState {
   folded: boolean;
   morph: VoiceDockMorph | null;
-  /** How many composers show the folded tab in their gutter, where the morph can play. */
-  gutters: number;
+  /** How many composers show the dock or its tab, where the morph can play. */
+  docks: number;
   selected: VoiceDockMode | null;
   sources: Record<string, VoiceDockSource>;
-  /** Folds or unfolds, with the morph when a gutter can show it and motion is welcome. */
+  /** Folds or unfolds, with the morph when a composer can show it and motion is welcome. */
   setFolded: (folded: boolean) => void;
   endMorph: () => void;
-  /** Counts a gutter in until the returned function is called. */
-  registerGutter: () => () => void;
+  /** Counts a composer in until the returned function is called. */
+  registerDock: () => () => void;
   select: (mode: VoiceDockMode) => void;
   /** Picks `mode` and unfolds, for a click that asked to read it. */
   show: (mode: VoiceDockMode) => void;
@@ -60,12 +60,12 @@ function prefersReducedMotion() {
  * mid-flight and replaying it from either end would jump.
  */
 function foldChange(
-  state: Pick<VoiceDockState, "folded" | "morph" | "gutters">,
+  state: Pick<VoiceDockState, "folded" | "morph" | "docks">,
   folded: boolean,
 ): Pick<VoiceDockState, "folded" | "morph"> {
   if (state.folded === folded) return { folded, morph: state.morph };
   if (state.morph !== null) return { folded, morph: null };
-  const animate = state.gutters > 0 && !prefersReducedMotion();
+  const animate = state.docks > 0 && !prefersReducedMotion();
   return { folded, morph: animate ? (folded ? "fold" : "unfold") : null };
 }
 
@@ -74,14 +74,14 @@ export const useVoiceDockStore = create<VoiceDockState>()(
     (set) => ({
       folded: false,
       morph: null,
-      gutters: 0,
+      docks: 0,
       selected: null,
       sources: {},
       setFolded: (folded) => set((state) => foldChange(state, folded)),
       endMorph: () => set({ morph: null }),
-      registerGutter: () => {
-        set((state) => ({ gutters: state.gutters + 1 }));
-        return () => set((state) => ({ gutters: state.gutters - 1 }));
+      registerDock: () => {
+        set((state) => ({ docks: state.docks + 1 }));
+        return () => set((state) => ({ docks: state.docks - 1 }));
       },
       select: (selected) => set({ selected }),
       show: (selected) => set((state) => ({ selected, ...foldChange(state, false) })),

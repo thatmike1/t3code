@@ -5,7 +5,6 @@ import {
   clampVoiceSpeed,
   createLiveVoiceQueue,
   dockModeOfReading,
-  dockSnake,
   LEGACY_VOICE_RATE_KEY,
   liveVoiceReading,
   migrateVoiceRate,
@@ -187,51 +186,5 @@ describe("resolveDockView", () => {
       }),
     ).toEqual({ modes: ["reply"], mode: "reply" });
     expect(resolveDockView({ ...none, selected: null })).toEqual({ modes: [], mode: null });
-  });
-});
-
-describe("dockSnake", () => {
-  // the tab tucked 11 px out from behind the composer's left edge, the dock above its top edge
-  const tab = { left: -11, top: 10, right: 5, bottom: 58 };
-  const dock = { left: 22, top: -90, right: 700, bottom: 17 };
-  const px = (value: string) => value.split(" ").map((part) => Number.parseFloat(part));
-
-  it("draws its path up from the tab, round the corner and along the composer's top edge", () => {
-    expect(dockSnake(tab, dock)!.path).toBe("M -3 50 L -3 14 A 22 22 0 0 1 19 -8 L 692 -8");
-  });
-
-  it("starts as the tab and ends lying under the dock from its left edge to its right", () => {
-    const snake = dockSnake(tab, dock)!;
-    const first = snake.frames[0]!;
-    const last = snake.frames.at(-1)!;
-    expect(first.offset).toBe(0);
-    // the dash plus a half-width cap at each end is the tab's height
-    expect(px(first.strokeDasharray)[0]! + snake.width).toBeCloseTo(tab.bottom - tab.top, 1);
-    expect(px(first.strokeDashoffset)[0]).toBeCloseTo(0);
-    expect(last.offset).toBe(1);
-    expect(px(last.strokeDasharray)[0]! + snake.width).toBeCloseTo(dock.right - dock.left, 1);
-    const length = 36 + (Math.PI / 2) * 22 + 673;
-    expect(-px(last.strokeDashoffset)[0]!).toBeCloseTo(length - (dock.right - dock.left - 16), 1);
-  });
-
-  it("leads with the head while the tail follows, and never moves backwards", () => {
-    const { frames } = dockSnake(tab, dock)!;
-    let head = -Infinity;
-    let tail = -Infinity;
-    for (const frame of frames) {
-      const start = -px(frame.strokeDashoffset)[0]!;
-      const end = start + px(frame.strokeDasharray)[0]!;
-      expect(start).toBeGreaterThanOrEqual(tail - 0.02);
-      expect(end).toBeGreaterThanOrEqual(head - 0.02);
-      [head, tail] = [end, start];
-    }
-    // a quarter of the way through, the head has left and the tail has barely started
-    const early = frames[Math.round(frames.length / 4)]!;
-    expect(px(early.strokeDasharray)[0]!).toBeGreaterThan(100);
-  });
-
-  it("gives up when the dock leaves no room to turn the corner", () => {
-    expect(dockSnake(tab, { ...dock, right: 30 })).toBe(null);
-    expect(dockSnake({ ...tab, bottom: tab.top }, dock)).toBe(null);
   });
 });
