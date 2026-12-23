@@ -14686,6 +14686,9 @@
   "2d287723ff1c491a": ["已添加 ", ["provider"], " 实例 '", ["instanceId"], "'。"],
   "df0b1926f0b24578": "添加提供方",
   "c269e209043238c5": "显示更多",
+  "9d7d3322353a5e58": "Let it float",
+  "82932e78050f2781": "Snap to the left",
+  "a1ddda39ab3b56e1": "Collapse side chat",
   "f26ff5861e819ae9": "更多提供方",
   "b52d5696e3dd83ca": "手动输入",
   "c3f9fa259cdecbbd": ["在 ", ["environment"], " 上运行已安装的 ACP 可执行文件。"],
@@ -18018,18 +18021,18 @@
   "a30cf22729b62ba6": "加入队列",
   "e8b66ff2206124b3": "引导当前执行",
   "1559fec0d1a30de3": "子智能体和侧聊",
-  "0b70e2dcdd9de738": [
-    "单击时子智能体、侧聊或关联环境中的会话在哪里打开。按住 ",
+  "8f71b3f60b553af0": [
+    "Where a click opens a subagent, a side chat, or a thread on a linked environment. A side chat gets a window over its thread, the others a tab in the side panel. ",
     ["modifier"],
-    " 单击或中键单击会改为在主视图中打开。"
+    "-click or middle-click opens it in the main view instead."
   ],
-  "2b7cf1e15921ea23": [
-    "单击时子智能体、侧聊或关联环境中的会话在哪里打开。按住 ",
+  "3c300bcc18e1d50b": [
+    "Where a click opens a subagent, a side chat, or a thread on a linked environment. ",
     ["modifier"],
-    " 单击或中键单击会改为在侧边面板中打开。"
+    "-click or middle-click opens it beside the thread instead."
   ],
   "18b71ad624469523": "将子智能体和侧聊的打开位置重置为默认值",
-  "8467ff4782eb3d00": "侧边面板",
+  "397ea3f0048f39e4": "Beside the thread",
   "2843b5e02c1d158e": "主视图",
   "67ade6d93560c517": "屏幕阅读器",
   "f81a46ae2bdf1781": "隐藏智能体执行的命令、编辑和搜索。“隐藏成功的调用”仍保留失败项；“专注模式”仅显示最终回答。审批、提问和错误始终显示。",
@@ -18112,7 +18115,7 @@
   "b9ebecdb8db71466": "系统默认使用浏览器或操作系统的时钟偏好。",
   "62f8a7774dc1ffb7": "加入队列",
   "c711b55bc1500f08": "引导当前执行",
-  "e79128045796685d": "侧边面板",
+  "93c37b422b8cc540": "Beside the thread",
   "d81dc62319ba223e": "主视图",
   "54139af0114a2729": "红色与绿色（默认）",
   "8d4a851d370639e4": "蓝色与橙色",

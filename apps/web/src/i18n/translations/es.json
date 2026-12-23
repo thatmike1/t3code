@@ -15855,6 +15855,9 @@
   "2d287723ff1c491a": ["Se añadió la instancia '", ["instanceId"], "' de ", ["provider"], "."],
   "df0b1926f0b24578": "Añadir proveedor",
   "c269e209043238c5": "Mostrar más",
+  "9d7d3322353a5e58": "Let it float",
+  "82932e78050f2781": "Snap to the left",
+  "a1ddda39ab3b56e1": "Collapse side chat",
   "f26ff5861e819ae9": "Más proveedores",
   "b52d5696e3dd83ca": "Introducir manualmente",
   "c3f9fa259cdecbbd": ["Ejecuta un ejecutable ACP instalado en ", ["environment"], "."],
@@ -19338,18 +19341,18 @@
   "a30cf22729b62ba6": "Poner en cola",
   "e8b66ff2206124b3": "Redirigir",
   "1559fec0d1a30de3": "Subagentes y chats laterales",
-  "0b70e2dcdd9de738": [
-    "Dónde abre un clic un subagente, un chat lateral o un hilo de un entorno vinculado. ",
+  "8f71b3f60b553af0": [
+    "Where a click opens a subagent, a side chat, or a thread on a linked environment. A side chat gets a window over its thread, the others a tab in the side panel. ",
     ["modifier"],
-    "-clic o el clic central lo abren en la vista principal."
+    "-click or middle-click opens it in the main view instead."
   ],
-  "2b7cf1e15921ea23": [
-    "Dónde abre un clic un subagente, un chat lateral o un hilo de un entorno vinculado. ",
+  "3c300bcc18e1d50b": [
+    "Where a click opens a subagent, a side chat, or a thread on a linked environment. ",
     ["modifier"],
-    "-clic o el clic central lo abren en el panel lateral."
+    "-click or middle-click opens it beside the thread instead."
   ],
   "18b71ad624469523": "Restablecer dónde se abren los subagentes y chats laterales al valor predeterminado",
-  "8467ff4782eb3d00": "Panel lateral",
+  "397ea3f0048f39e4": "Beside the thread",
   "2843b5e02c1d158e": "Vista principal",
   "67ade6d93560c517": "Lector de pantalla",
   "f81a46ae2bdf1781": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran.",
@@ -19436,7 +19439,7 @@
   "b9ebecdb8db71466": "Con «Del sistema» se usa el formato de hora de tu navegador o sistema operativo.",
   "62f8a7774dc1ffb7": "Poner en cola",
   "c711b55bc1500f08": "Redirigir",
-  "e79128045796685d": "Panel lateral",
+  "93c37b422b8cc540": "Beside the thread",
   "d81dc62319ba223e": "Vista principal",
   "54139af0114a2729": "Rojo y verde (predeterminado)",
   "8d4a851d370639e4": "Azul y naranja",

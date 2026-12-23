@@ -15664,6 +15664,9 @@
   "2d287723ff1c491a": [["provider"], " instance '", ["instanceId"], "' was added."],
   "df0b1926f0b24578": "Add provider",
   "c269e209043238c5": "Show more",
+  "9d7d3322353a5e58": "Let it float",
+  "82932e78050f2781": "Snap to the left",
+  "a1ddda39ab3b56e1": "Collapse side chat",
   "f26ff5861e819ae9": "More providers",
   "b52d5696e3dd83ca": "Enter manually",
   "c3f9fa259cdecbbd": ["Run an installed ACP executable on ", ["environment"], "."],
@@ -19115,18 +19118,18 @@
   "a30cf22729b62ba6": "Queue",
   "e8b66ff2206124b3": "Steer",
   "1559fec0d1a30de3": "Subagents and side chats",
-  "0b70e2dcdd9de738": [
-    "Where a click opens a subagent, a side chat, or a thread on a linked environment. ",
+  "8f71b3f60b553af0": [
+    "Where a click opens a subagent, a side chat, or a thread on a linked environment. A side chat gets a window over its thread, the others a tab in the side panel. ",
     ["modifier"],
     "-click or middle-click opens it in the main view instead."
   ],
-  "2b7cf1e15921ea23": [
+  "3c300bcc18e1d50b": [
     "Where a click opens a subagent, a side chat, or a thread on a linked environment. ",
     ["modifier"],
-    "-click or middle-click opens it in the side panel instead."
+    "-click or middle-click opens it beside the thread instead."
   ],
   "18b71ad624469523": "Reset where subagents and side chats open to default",
-  "8467ff4782eb3d00": "Side panel",
+  "397ea3f0048f39e4": "Beside the thread",
   "2843b5e02c1d158e": "Main view",
   "67ade6d93560c517": "Screen reader",
   "f81a46ae2bdf1781": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show.",
@@ -19213,7 +19216,7 @@
   "b9ebecdb8db71466": "System default follows your browser or OS clock preference.",
   "62f8a7774dc1ffb7": "Queue",
   "c711b55bc1500f08": "Steer",
-  "e79128045796685d": "Side panel",
+  "93c37b422b8cc540": "Beside the thread",
   "d81dc62319ba223e": "Main view",
   "54139af0114a2729": "Red & green (default)",
   "8d4a851d370639e4": "Blue & orange",

@@ -17234,6 +17234,9 @@
   "2d287723ff1c491a": ["Dodano instancję ", ["provider"], " '", ["instanceId"], "'."],
   "df0b1926f0b24578": "Dodaj dostawcę",
   "c269e209043238c5": "Pokaż więcej",
+  "9d7d3322353a5e58": "Let it float",
+  "82932e78050f2781": "Snap to the left",
+  "a1ddda39ab3b56e1": "Collapse side chat",
   "f26ff5861e819ae9": "Więcej dostawców",
   "b52d5696e3dd83ca": "Wprowadź ręcznie",
   "c3f9fa259cdecbbd": ["Uruchom zainstalowany plik wykonywalny ACP na ", ["environment"], "."],
@@ -20818,18 +20821,18 @@
   "a30cf22729b62ba6": "Kolejkuj",
   "e8b66ff2206124b3": "Steruj",
   "1559fec0d1a30de3": "Subagenci i rozmowy boczne",
-  "0b70e2dcdd9de738": [
-    "Miejsce, w którym kliknięcie otwiera subagenta, rozmowę boczną lub wątek na powiązanym środowisku. Kliknięcie z ",
+  "8f71b3f60b553af0": [
+    "Where a click opens a subagent, a side chat, or a thread on a linked environment. A side chat gets a window over its thread, the others a tab in the side panel. ",
     ["modifier"],
-    " lub środkowym przyciskiem otwiera go zamiast tego w widoku głównym."
+    "-click or middle-click opens it in the main view instead."
   ],
-  "2b7cf1e15921ea23": [
-    "Miejsce, w którym kliknięcie otwiera subagenta, rozmowę boczną lub wątek na powiązanym środowisku. Kliknięcie z ",
+  "3c300bcc18e1d50b": [
+    "Where a click opens a subagent, a side chat, or a thread on a linked environment. ",
     ["modifier"],
-    " lub środkowym przyciskiem otwiera go zamiast tego w panelu bocznym."
+    "-click or middle-click opens it beside the thread instead."
   ],
   "18b71ad624469523": "Zresetuj miejsce otwierania subagentów i rozmów bocznych do domyślnego",
-  "8467ff4782eb3d00": "Panel boczny",
+  "397ea3f0048f39e4": "Beside the thread",
   "2843b5e02c1d158e": "Widok główny",
   "67ade6d93560c517": "Czytnik ekranu",
   "f81a46ae2bdf1781": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko ostateczne odpowiedzi. Zatwierdzenia, pytania i błędy są widoczne zawsze.",
@@ -20916,7 +20919,7 @@
   "b9ebecdb8db71466": "Domyślne ustawienie systemowe podąża za preferencją zegara przeglądarki lub systemu.",
   "62f8a7774dc1ffb7": "Kolejkuj",
   "c711b55bc1500f08": "Steruj",
-  "e79128045796685d": "Panel boczny",
+  "93c37b422b8cc540": "Beside the thread",
   "d81dc62319ba223e": "Widok główny",
   "54139af0114a2729": "Czerwony i zielony (domyślne)",
   "8d4a851d370639e4": "Niebieski i pomarańczowy",

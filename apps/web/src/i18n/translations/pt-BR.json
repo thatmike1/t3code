@@ -15895,6 +15895,9 @@
   "2d287723ff1c491a": ["A instância '", ["instanceId"], "' do ", ["provider"], " foi adicionada."],
   "df0b1926f0b24578": "Adicionar provedor",
   "c269e209043238c5": "Mostrar mais",
+  "9d7d3322353a5e58": "Let it float",
+  "82932e78050f2781": "Snap to the left",
+  "a1ddda39ab3b56e1": "Collapse side chat",
   "f26ff5861e819ae9": "Mais provedores",
   "b52d5696e3dd83ca": "Informar manualmente",
   "c3f9fa259cdecbbd": ["Execute um executável ACP instalado em ", ["environment"], "."],
@@ -19369,18 +19372,18 @@
   "a30cf22729b62ba6": "Enfileirar",
   "e8b66ff2206124b3": "Direcionar",
   "1559fec0d1a30de3": "Subagentes e chats paralelos",
-  "0b70e2dcdd9de738": [
-    "Onde um clique abre um subagente, um chat paralelo ou uma thread de um ambiente vinculado. ",
+  "8f71b3f60b553af0": [
+    "Where a click opens a subagent, a side chat, or a thread on a linked environment. A side chat gets a window over its thread, the others a tab in the side panel. ",
     ["modifier"],
-    "-clique ou o clique do meio abre na visualização principal."
+    "-click or middle-click opens it in the main view instead."
   ],
-  "2b7cf1e15921ea23": [
-    "Onde um clique abre um subagente, um chat paralelo ou uma thread de um ambiente vinculado. ",
+  "3c300bcc18e1d50b": [
+    "Where a click opens a subagent, a side chat, or a thread on a linked environment. ",
     ["modifier"],
-    "-clique ou o clique do meio abre no painel lateral."
+    "-click or middle-click opens it beside the thread instead."
   ],
   "18b71ad624469523": "Redefinir onde subagentes e chats paralelos abrem para o padrão",
-  "8467ff4782eb3d00": "Painel lateral",
+  "397ea3f0048f39e4": "Beside the thread",
   "2843b5e02c1d158e": "Visualização principal",
   "67ade6d93560c517": "Leitor de tela",
   "f81a46ae2bdf1781": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem.",
@@ -19467,7 +19470,7 @@
   "b9ebecdb8db71466": "\"Padrão do sistema\" usa o formato de horário do navegador ou do sistema operacional.",
   "62f8a7774dc1ffb7": "Enfileirar",
   "c711b55bc1500f08": "Direcionar",
-  "e79128045796685d": "Painel lateral",
+  "93c37b422b8cc540": "Beside the thread",
   "d81dc62319ba223e": "Visualização principal",
   "54139af0114a2729": "Vermelho e verde (padrão)",
   "8d4a851d370639e4": "Azul e laranja",

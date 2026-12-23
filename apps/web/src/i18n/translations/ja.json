@@ -15039,6 +15039,9 @@
   "2d287723ff1c491a": [["provider"], " のインスタンス '", ["instanceId"], "' を追加しました。"],
   "df0b1926f0b24578": "プロバイダーを追加",
   "c269e209043238c5": "さらに表示",
+  "9d7d3322353a5e58": "Let it float",
+  "82932e78050f2781": "Snap to the left",
+  "a1ddda39ab3b56e1": "Collapse side chat",
   "f26ff5861e819ae9": "その他のプロバイダー",
   "b52d5696e3dd83ca": "手動で入力",
   "c3f9fa259cdecbbd": [
@@ -18444,18 +18447,18 @@
   "a30cf22729b62ba6": "キュー",
   "e8b66ff2206124b3": "軌道修正",
   "1559fec0d1a30de3": "サブエージェントとサイドチャット",
-  "0b70e2dcdd9de738": [
-    "クリックでサブエージェント、サイドチャット、リンクされた環境のスレッドを開く場所です。",
+  "8f71b3f60b553af0": [
+    "Where a click opens a subagent, a side chat, or a thread on a linked environment. A side chat gets a window over its thread, the others a tab in the side panel. ",
     ["modifier"],
-    " を押しながらクリックするか中クリックすると、代わりにメインビューで開きます。"
+    "-click or middle-click opens it in the main view instead."
   ],
-  "2b7cf1e15921ea23": [
-    "クリックでサブエージェント、サイドチャット、リンクされた環境のスレッドを開く場所です。",
+  "3c300bcc18e1d50b": [
+    "Where a click opens a subagent, a side chat, or a thread on a linked environment. ",
     ["modifier"],
-    " を押しながらクリックするか中クリックすると、代わりにサイドパネルで開きます。"
+    "-click or middle-click opens it beside the thread instead."
   ],
   "18b71ad624469523": "サブエージェントとサイドチャットを開く場所をデフォルトにリセット",
-  "8467ff4782eb3d00": "サイドパネル",
+  "397ea3f0048f39e4": "Beside the thread",
   "2843b5e02c1d158e": "メインビュー",
   "67ade6d93560c517": "スクリーンリーダー",
   "f81a46ae2bdf1781": "エージェントが実行するコマンド、編集、検索を非表示にします。「成功したものを非表示」では失敗は表示されます。Zen では最終的な回答だけを表示します。承認、質問、エラーは常に表示されます。",
@@ -18542,7 +18545,7 @@
   "b9ebecdb8db71466": "「システムのデフォルト」を選ぶと、ブラウザーまたは OS の時刻形式に従います。",
   "62f8a7774dc1ffb7": "キュー",
   "c711b55bc1500f08": "軌道修正",
-  "e79128045796685d": "サイドパネル",
+  "93c37b422b8cc540": "Beside the thread",
   "d81dc62319ba223e": "メインビュー",
   "54139af0114a2729": "赤と緑 (デフォルト)",
   "8d4a851d370639e4": "青とオレンジ",

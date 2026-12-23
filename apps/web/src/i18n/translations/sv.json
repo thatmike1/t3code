@@ -15780,6 +15780,9 @@
   "2d287723ff1c491a": [["provider"], "-instansen '", ["instanceId"], "' lades till."],
   "df0b1926f0b24578": "Lägg till leverantör",
   "c269e209043238c5": "Visa mer",
+  "9d7d3322353a5e58": "Let it float",
+  "82932e78050f2781": "Snap to the left",
+  "a1ddda39ab3b56e1": "Collapse side chat",
   "f26ff5861e819ae9": "Fler leverantörer",
   "b52d5696e3dd83ca": "Ange manuellt",
   "c3f9fa259cdecbbd": ["Kör en installerad ACP-fil på ", ["environment"], "."],
@@ -19229,18 +19232,18 @@
   "a30cf22729b62ba6": "Köa",
   "e8b66ff2206124b3": "Styr om",
   "1559fec0d1a30de3": "Subagenter och sidochattar",
-  "0b70e2dcdd9de738": [
-    "Var ett klick öppnar en subagent, en sidochatt eller en tråd i en länkad miljö. ",
+  "8f71b3f60b553af0": [
+    "Where a click opens a subagent, a side chat, or a thread on a linked environment. A side chat gets a window over its thread, the others a tab in the side panel. ",
     ["modifier"],
-    "-klick eller mittenklick öppnar den i huvudvyn i stället."
+    "-click or middle-click opens it in the main view instead."
   ],
-  "2b7cf1e15921ea23": [
-    "Var ett klick öppnar en subagent, en sidochatt eller en tråd i en länkad miljö. ",
+  "3c300bcc18e1d50b": [
+    "Where a click opens a subagent, a side chat, or a thread on a linked environment. ",
     ["modifier"],
-    "-klick eller mittenklick öppnar den i sidopanelen i stället."
+    "-click or middle-click opens it beside the thread instead."
   ],
   "18b71ad624469523": "Återställ var subagenter och sidochattar öppnas till standard",
-  "8467ff4782eb3d00": "Sidopanel",
+  "397ea3f0048f39e4": "Beside the thread",
   "2843b5e02c1d158e": "Huvudvy",
   "67ade6d93560c517": "Skärmläsare",
   "f81a46ae2bdf1781": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid.",
@@ -19327,7 +19330,7 @@
   "b9ebecdb8db71466": "Systemstandard följer webbläsarens eller operativsystemets klockinställning.",
   "62f8a7774dc1ffb7": "Köa",
   "c711b55bc1500f08": "Styr om",
-  "e79128045796685d": "Sidopanel",
+  "93c37b422b8cc540": "Beside the thread",
   "d81dc62319ba223e": "Huvudvy",
   "54139af0114a2729": "Rött och grönt (standard)",
   "8d4a851d370639e4": "Blått och orange",
