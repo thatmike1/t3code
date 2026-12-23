@@ -1086,6 +1086,13 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     margin-inline-start: var(--html-preview-lane-offset, 0px);
   }
 
+  /* LegendList gives every row container inline paint containment, which clips at its edge. Left
+     alignment makes that edge the chat column's, so a row with a wider preview has to paint past it.
+     The timeline scroller still clips at the canvas. */
+  .messages-timeline-scroll div:has(> .messages-timeline-row-frame .html-preview-lane) {
+    contain: layout style !important;
+  }
+
   .messages-timeline-row-frame {
     padding-inline: 0;
   }
