@@ -24,7 +24,7 @@ import { useRef } from "react";
 import { newMessageId, newThreadId, randomUUID } from "~/lib/utils";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import { useRightPanelStore } from "../../rightPanelStore";
+import { openSideChatWindow } from "../../sideChatWindowStore";
 import { readThreadShell, waitForThreadShell } from "../../state/entities";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -169,7 +169,7 @@ export function useSideChat(input: {
       if (modelSelection !== undefined) drafts.setModelSelection(targetRef, modelSelection);
       if (draft !== undefined) drafts.setPrompt(targetRef, draft);
     }
-    useRightPanelStore.getState().openThread(threadRef, targetThreadId);
+    openSideChatWindow(threadRef, targetThreadId);
     return true;
   };
   const begin = async (content: SideChatStart) => {

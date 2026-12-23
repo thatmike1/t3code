@@ -48,6 +48,7 @@ import {
 } from "../../threadRoutes";
 import { useOpenThreadFamily, useThreadLoadFailure } from "../ThreadRouteView";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { cn } from "../../lib/utils";
 import { useThreadPopout } from "../../threadPopoutStore";
 import { textDirection } from "../../textDirection";
 import ChatView from "../ChatView";
@@ -138,6 +139,9 @@ export default function SideThreadPane(props: {
   readonly onClose: () => void;
   readonly onBackToSubagents?: (() => void) | undefined;
   readonly onOpenInMainView?: (() => void) | undefined;
+  /** Set when a side chat floats in its window: its tabs, and the window's own buttons. */
+  readonly window?: { readonly tabs: ReactNode; readonly actions: ReactNode } | undefined;
+  readonly onDeleted?: (() => void) | undefined;
 }) {
   const { parentRef, surface } = props;
   const { threadId } = surface;
@@ -245,6 +249,7 @@ export default function SideThreadPane(props: {
       useComposerDraftStore.getState().clearDraftThread(threadRef);
       useRightPanelStore.getState().closeSurface(parentRef, surface.id);
       useClosedViewStore.getState().forget({ kind: "panel-tab", threadRef: parentRef, surface });
+      props.onDeleted?.();
     } else if (!isAtomCommandInterrupted(result)) {
       const error = squashAtomCommandFailure(result);
       toastManager.add({
@@ -347,10 +352,18 @@ export default function SideThreadPane(props: {
       className="flex h-full min-h-0 flex-col"
     >
       {isSideChat ? (
-        <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border pr-1 pl-3">
-          <h2 className="min-w-0 flex-1 truncate text-xs font-medium" dir={textDirection(title)}>
-            {title}
-          </h2>
+        <div
+          data-side-chat-drag={props.window ? "" : undefined}
+          className={cn(
+            "flex h-9 shrink-0 items-center gap-1 border-b border-border pr-1 pl-3",
+            props.window && "cursor-grab touch-none select-none active:cursor-grabbing",
+          )}
+        >
+          {props.window?.tabs ?? (
+            <h2 className="min-w-0 flex-1 truncate text-xs font-medium" dir={textDirection(title)}>
+              {title}
+            </h2>
+          )}
           <SharedTooltipTrigger
             render={
               <Button
@@ -378,6 +391,7 @@ export default function SideThreadPane(props: {
           >
             <Trash2Icon />
           </Button>
+          {props.window?.actions}
           <Button
             variant="ghost"
             size="icon-xs"

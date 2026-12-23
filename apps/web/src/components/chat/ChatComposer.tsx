@@ -154,6 +154,7 @@ import {
 import { buildDraftThreadRouteParams, buildThreadRouteParams } from "../../threadRoutes";
 import { ComposerStashBadge } from "./ComposerStashBadge";
 import { ComposerStashMenu } from "./ComposerStashMenu";
+import { SideChatShoulderTabs } from "./SideChatWindow";
 import { useComposerTriggerState } from "./useComposerTriggerState";
 import { useComposerMenuItems } from "./useComposerMenuItems";
 import { useComposerMultilinePrompt } from "./useComposerMultilinePrompt";
@@ -4983,6 +4984,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         </ComposerBanner.Column>
         {/* fork: the folded voice dock where the window leaves no gutter beside the composer */}
         <VoiceDockShoulderTab threadRef={routeThreadRef} />
+        <SideChatShoulderTabs threadRef={routeThreadRef} />
         <ComposerTidyAsks tidy={composerTidy} />
         <ComposerStashBadge
           count={stashQueue.length}

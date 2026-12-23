@@ -28,6 +28,7 @@ export function resolveChatCanvasLayout({
   detailsCard = null,
   findBar = null,
   leftGutter = null,
+  startReserve = null,
 }: {
   container: PreviewMiniPlayerSize;
   preview: ChatCanvasPreview | null;
@@ -40,6 +41,8 @@ export function resolveChatCanvasLayout({
   findBar?: PreviewMiniPlayerObstacles["detailsCard"];
   /** left-aligned chat's start gutter; null centers the chat. */
   leftGutter?: number | null;
+  /** where the chat may start beside a docked side chat, as far as the lane has room. */
+  startReserve?: number | null;
 }) {
   const centeredWidth = Math.max(0, Math.min(maxChatWidth, container.width - padding * 2));
   const laneRight = detailsCard
@@ -51,10 +54,11 @@ export function resolveChatCanvasLayout({
   const usedLeftGutter =
     leftGutter === null ? 0 : Math.min(leftGutter, Math.max(0, (laneWidth - normalWidth) / 2));
   const canvasCenterLeft = (container.width - normalWidth) / 2;
-  const normalLeft =
+  const alignedLeft =
     leftGutter === null
       ? Math.max(padding, Math.min(canvasCenterLeft, laneRight - normalWidth))
       : padding + usedLeftGutter;
+  const normalLeft = Math.max(alignedLeft, Math.min(startReserve ?? 0, laneRight - normalWidth));
   let chat = {
     left: normalLeft,
     width: normalWidth,
@@ -191,7 +195,7 @@ export function resolveChatCanvasLayout({
     }
   }
   // left-aligned lanes wrap the column exactly; centered lanes only shift its center.
-  if (leftGutter !== null) {
+  if (leftGutter !== null || startReserve !== null) {
     chat = {
       ...chat,
       insetStart: chat.left - padding,

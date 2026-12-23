@@ -1,17 +1,20 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { expect, it } from "vite-plus/test";
 
-import { selectActiveRightPanelSurface, useRightPanelStore } from "../rightPanelStore";
-import { selectThreadRightPanelState } from "../rightPanelStore";
+import { selectThreadRightPanelState, useRightPanelStore } from "../rightPanelStore";
+import { useSideChatWindowStore } from "../sideChatWindowStore";
 import { openSideThread, resolveThreadOpenRoute } from "./sideChatPane";
 
 const environmentId = EnvironmentId.make("environment:test");
 const mainRef = scopeThreadRef(environmentId, ThreadId.make("main"));
 const sideChatRef = scopeThreadRef(environmentId, ThreadId.make("side-chat"));
 
-it("routes a side chat to its parent with the side chat tab active", () => {
+it("routes a side chat to its parent with its window open, out of the panel", () => {
   useRightPanelStore.setState(useRightPanelStore.getInitialState());
+  useSideChatWindowStore.setState(useSideChatWindowStore.getInitialState());
+  // A tab saved before side chats had a window must not show the same chat twice.
+  useRightPanelStore.getState().openThread(mainRef, sideChatRef.threadId);
   const route = resolveThreadOpenRoute(
     sideChatRef,
     { lineage: { sideChat: true, parentThreadId: mainRef.threadId } as never },
@@ -19,9 +22,14 @@ it("routes a side chat to its parent with the side chat tab active", () => {
   );
 
   expect(route).toEqual(mainRef);
+  expect(useSideChatWindowStore.getState().byThreadKey[scopedThreadKey(mainRef)]).toEqual({
+    threadIds: [sideChatRef.threadId],
+    activeThreadId: sideChatRef.threadId,
+    collapsed: false,
+  });
   expect(
-    selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, mainRef)?.id,
-  ).toBe("thread:side-chat");
+    selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, mainRef).surfaces,
+  ).toEqual([]);
   expect(
     resolveThreadOpenRoute(
       mainRef,

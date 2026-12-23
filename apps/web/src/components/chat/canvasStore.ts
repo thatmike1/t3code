@@ -155,6 +155,7 @@ export function resolveChatCanvasModel({
   threadRef,
   preview,
   detailsCardInlineOpen,
+  startReserve = null,
 }: {
   measurements: ChatCanvasMeasurements;
   detailsCardMeasurement: DetailsCardMeasurement | null;
@@ -162,6 +163,8 @@ export function resolveChatCanvasModel({
   threadRef: ScopedThreadRef | null;
   preview: ChatCanvasPreview | null;
   detailsCardInlineOpen: boolean;
+  /** Where the chat may start beside a docked side chat. */
+  startReserve?: number | null;
 }) {
   const container = { width: measurements.width, height: measurements.height };
   const { findBar } = measurements;
@@ -210,6 +213,7 @@ export function resolveChatCanvasModel({
       detailsCard: card,
       findBar,
       leftGutter: measurements.leftGutter ?? null,
+      startReserve,
     });
   const { layout, chatLaneInsetEnd } = reserveWaitingCardLane(
     resolveLayout(detailsCardInlineOpen ? detailsCard : null),
