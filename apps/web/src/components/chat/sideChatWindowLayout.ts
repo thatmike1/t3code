@@ -35,6 +35,9 @@ const cover = (container: Size): SideChatFrame => ({
   ...maxSize(container),
 });
 
+/** Whether the window fills the canvas, with nowhere to be moved, resized or docked. */
+export const sideChatCoversCanvas = (container: Size) => container.width < FULL_COVER_WIDTH;
+
 /** Keeps a frame inside the canvas without changing where it is remembered. */
 export function clampSideChatFrame(frame: SideChatFrame, container: Size): SideChatFrame {
   const max = maxSize(container);
@@ -75,7 +78,7 @@ export function resolveSideChatFrame(input: {
   readonly dockedWidth: number;
 }): SideChatFrame {
   const { container, chat } = input;
-  if (container.width < FULL_COVER_WIDTH) return cover(container);
+  if (sideChatCoversCanvas(container)) return cover(container);
   if (!input.docked) {
     return clampSideChatFrame(input.frame ?? firstSideChatFrame(container, chat), container);
   }
@@ -96,7 +99,7 @@ export const docksOnRelease = (input: {
   readonly pointerX: number;
   readonly container: Size;
 }) =>
-  input.container.width >= FULL_COVER_WIDTH &&
+  !sideChatCoversCanvas(input.container) &&
   (input.pointerX <= DOCK_POINTER_REACH || input.x <= -DOCK_PUSH);
 
 export type SideChatResizeEdge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";

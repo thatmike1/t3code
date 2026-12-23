@@ -45,6 +45,7 @@ import {
   docksOnRelease,
   resizeSideChatFrame,
   resolveSideChatFrame,
+  sideChatCoversCanvas,
   type SideChatFrame,
   type SideChatResizeEdge,
 } from "./sideChatWindowLayout";
@@ -286,7 +287,7 @@ function WindowFrame(props: {
   }, [view]);
 
   const begin = (event: ReactPointerEvent<HTMLElement>, edge: SideChatResizeEdge | null) => {
-    if (event.button !== 0 || props.closing) return;
+    if (event.button !== 0 || props.closing || sideChatCoversCanvas(container)) return;
     gestureRef.current = {
       pointerId: event.pointerId,
       pointerType: event.pointerType,
@@ -349,7 +350,11 @@ function WindowFrame(props: {
   };
 
   if (container.width === 0) return null;
-  const handles = docked ? RESIZE_HANDLES.filter(({ edge }) => edge === "e") : RESIZE_HANDLES;
+  const handles = sideChatCoversCanvas(container)
+    ? []
+    : docked
+      ? RESIZE_HANDLES.filter(({ edge }) => edge === "e")
+      : RESIZE_HANDLES;
   return (
     <>
       <div
@@ -367,7 +372,7 @@ function WindowFrame(props: {
         data-closed={props.closing ? "" : undefined}
         inert={props.closing}
         className={cn(
-          "pointer-events-auto absolute rounded-xl border border-border bg-background shadow-2xl outline-none",
+          "pointer-events-auto absolute rounded-xl border border-foreground/20 bg-background shadow-2xl outline-none",
           "transition-[opacity,scale] duration-(--panel-animation-duration) ease-out starting:scale-98 starting:opacity-0 motion-reduce:transition-none",
           "data-closed:pointer-events-none data-closed:scale-98 data-closed:opacity-0",
         )}
@@ -407,23 +412,26 @@ function WindowFrame(props: {
 function WindowActions({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
   const docked = useSideChatWindowStore((state) => state.docked);
+  const container = useChatCanvas()?.container ?? null;
   const snapLabel = docked ? gt`Let it float` : gt`Snap to the left`;
   return (
     <>
-      <SharedTooltipTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={snapLabel}
-            onClick={() => useSideChatWindowStore.getState().setDocked(!docked)}
-          >
-            {docked ? <PanelLeftCloseIcon /> : <PanelLeftIcon />}
-          </Button>
-        }
-        label={snapLabel}
-        side="bottom"
-      />
+      {container === null || sideChatCoversCanvas(container) ? null : (
+        <SharedTooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={snapLabel}
+              onClick={() => useSideChatWindowStore.getState().setDocked(!docked)}
+            >
+              {docked ? <PanelLeftCloseIcon /> : <PanelLeftIcon />}
+            </Button>
+          }
+          label={snapLabel}
+          side="bottom"
+        />
+      )}
       <SharedTooltipTrigger
         render={
           <Button
@@ -535,7 +543,7 @@ function SideChatShoulderTab(props: {
         <ComposerBanner.Icon>
           <MessagesSquareIcon />
         </ComposerBanner.Icon>
-        <ComposerBanner.Content>
+        <ComposerBanner.Content className="pe-2">
           <span className="max-w-48 truncate" dir={textDirection(title)}>
             {title}
           </span>
