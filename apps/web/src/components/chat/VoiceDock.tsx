@@ -6,7 +6,6 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   ChevronDownIcon,
-  ChevronUpIcon,
   PauseIcon,
   PlayIcon,
   RotateCwIcon,
@@ -36,11 +35,7 @@ import { toggleCavemanWarmup } from "~/lib/cavemanWarmupRunner";
 import { cn } from "~/lib/utils";
 import {
   clampVoiceSpeed,
-  DOCK_SNAKE_MS,
-  DOCK_SNAKE_PHASES,
-  DOCK_SWELL_EASING,
   dockModeOfReading,
-  dockSnake,
   dockWords,
   latestReply,
   latestSaySummary,
@@ -52,7 +47,6 @@ import {
   VOICE_SPEED_STEP,
   warmupReadingId,
   wordReadState,
-  type DockBox,
   type VoiceDockMode,
   type VoiceReading,
 } from "~/lib/voiceDock.logic";
@@ -669,7 +663,7 @@ function SummaryBody({ model }: { model: DockModel }) {
 /**
  * The voice dock, open: a row to play, pick Summary, Warm-up or Whole reply and set the speed,
  * over the summary's or warm-up's words, lit as read (a whole reply lights up in the thread).
- * Folded, {@link VoiceDockGutter} or, without a gutter, {@link VoiceDockShoulderTab} stands in.
+ * Folded, {@link VoiceDockTab} stands in.
  */
 export function VoiceDock({ threadRef }: { threadRef: ScopedThreadRef }) {
   const gt = useGT();
@@ -682,14 +676,22 @@ export function VoiceDock({ threadRef }: { threadRef: ScopedThreadRef }) {
   useFollowReadings();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves the speed the fork's old speed store saved into read-aloud settings, once
   useEffect(() => migrateSavedVoiceRate(), []);
-  // folding keeps the dock in place until the shell has taken over from it
-  if (model.mode === null || (model.folded && model.morph !== "fold")) return null;
+  const present = model.mode !== null;
+  const attachmentRef = useRef<HTMLDivElement>(null);
+  const registerDock = useVoiceDockStore((state) => state.registerDock);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the dock's store a composer shows it, so folding animates only where it is seen
+  useEffect(() => (present ? registerDock() : undefined), [present, registerDock]);
+  useDockMorph(present ? model.morph : null, attachmentRef);
+  if (model.mode === null) return null;
+  // folding keeps the dock in place until it has shrunk to its tab
+  if (model.folded && model.morph !== "fold") return <VoiceDockTab model={model} />;
   const { mode } = model;
   const morphing = model.morph !== null;
   const body = mode === "summary" || mode === "warmup";
   const awayHere = away !== null && model.activeMode === "reply";
   return (
     <ComposerBanner.Attachment
+      ref={attachmentRef}
       data-voice-dock-attachment
       className={cn(!morphing && "transition-opacity duration-150 ease-out starting:opacity-0")}
     >
@@ -703,7 +705,7 @@ export function VoiceDock({ threadRef }: { threadRef: ScopedThreadRef }) {
         data-voice-dock-settled={morphing ? undefined : "true"}
         className={cn(
           "px-1.5 [--composer-banner-padding-block:--spacing(1.5)]",
-          morphing && "pointer-events-none",
+          morphing && "pointer-events-none overflow-hidden",
         )}
       >
         <div className="flex min-w-0 items-center gap-1.5">
@@ -770,17 +772,10 @@ export function VoiceDock({ threadRef }: { threadRef: ScopedThreadRef }) {
   );
 }
 
-// the folded tab and the shell that travels between it and the dock share the composer's glass,
-// so the tab reads as a sliver of the composer and the shell lands on the dock without a seam
-const GLASS = cn(
-  "border border-(--chat-composer-outline) bg-(--chat-composer-glass-surface)/(--glass-opacity) backdrop-blur-(--glass-blur) backdrop-saturate-(--glass-saturation)",
-  "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:bg-(--chat-composer-glass-surface)",
-);
+// bars at rest heights, an echo of the dock's waveform; they lift with the voice
+const GLYPH_BARS = [0.4, 0.7, 1, 0.6, 0.45] as const;
 
-// three bars at rest heights, an echo of the dock's waveform; they lift with the voice
-const GLYPH_BARS = [0.45, 1, 0.65] as const;
-
-/** The tabs' mark. Still unless audio plays, then each bar follows the voice a beat apart. */
+/** The tab's mark. Still unless audio plays, then each bar follows the voice a beat apart. */
 const DockGlyph = memo(function DockGlyph({
   level,
   live,
@@ -802,11 +797,11 @@ const DockGlyph = memo(function DockGlyph({
       if (!bar) return;
       const rest = GLYPH_BARS[index] ?? 1;
       const lift = levels[(index + 1) % levels.length] ?? 0;
-      bar.style.transform = `scaleY(${Math.min(1, rest * (0.8 + lift * 0.9))})`;
+      bar.style.transform = `scaleY(${Math.min(1, rest * (0.5 + lift * 1.1))})`;
     });
   }, [level, live, reducedMotion]);
   return (
-    <span aria-hidden className={cn("flex h-3 items-center gap-0.5", className)}>
+    <span aria-hidden className={cn("flex items-center gap-0.5", className)}>
       {GLYPH_BARS.map((rest, index) => (
         <span
           // oxlint-disable-next-line react/no-array-index-key -- a fixed set of bars
@@ -815,7 +810,7 @@ const DockGlyph = memo(function DockGlyph({
             barsRef.current[index] = bar;
           }}
           className="h-full w-0.5 origin-center rounded-full bg-current transition-transform duration-150 ease-out motion-reduce:transition-none"
-          style={{ transform: `scaleY(${rest * 0.8})` }}
+          style={{ transform: `scaleY(${rest * 0.5})` }}
         />
       ))}
     </span>
@@ -836,165 +831,51 @@ function OpenDockTooltip() {
   );
 }
 
+const DOCK_TAB = { width: 44, height: 24 } as const;
+const DOCK_MORPH_MS = 420;
+
 /**
- * Plays the snake: the tab hands over to a band that slides out from behind the composer and
- * round its corner, then a glass shell swells out of it into the dock, its slot rising in step.
- * A fold plays it backwards; anything it cannot measure ends the morph at once (a plain fold).
+ * Grows the dock out of its folded tab: sideways along the composer's top edge, then up to its
+ * height, its words last. It is the dock's own glass that moves, so any glass setting shows as set.
  */
-function useDockSnake(
+function useDockMorph(
   morph: VoiceDockMorph | null,
-  tabRef: RefObject<HTMLButtonElement | null>,
-  bandRef: RefObject<SVGSVGElement | null>,
-  shellRef: RefObject<HTMLDivElement | null>,
+  attachmentRef: RefObject<HTMLDivElement | null>,
 ) {
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- animates DOM boxes in two React subtrees, measured after the commit and before paint
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- animates the dock from its measured size after the commit and before paint
   useLayoutEffect(() => {
     if (morph === null) return;
     const end = () => useVoiceDockStore.getState().endMorph();
-    const tab = tabRef.current;
-    const band = bandRef.current;
-    const shell = shellRef.current;
-    const frame = shell?.parentElement ?? null;
-    const attachment =
-      frame
-        ?.closest("[data-chat-composer-form]")
-        ?.querySelector<HTMLElement>("[data-voice-dock-attachment]") ?? null;
-    const dock = attachment?.querySelector<HTMLElement>("[data-voice-dock=open]") ?? null;
-    const strokes = band ? Array.from(band.querySelectorAll("path")) : [];
-    // a drawer under the dock would move with it, so the shell would land beside the dock
-    if (
-      !tab ||
-      !band ||
-      !shell ||
-      !frame ||
-      !attachment ||
-      !dock ||
-      strokes.length === 0 ||
-      attachment.nextElementSibling !== null ||
-      typeof shell.animate !== "function"
-    ) {
+    const dock = attachmentRef.current?.querySelector<HTMLElement>("[data-voice-dock=open]");
+    if (!dock || typeof dock.animate !== "function") {
       end();
       return;
     }
-    const bounds = frame.getBoundingClientRect();
-    const box = (element: Element): DockBox => {
-      const rect = element.getBoundingClientRect();
-      return {
-        left: rect.left - bounds.left,
-        top: rect.top - bounds.top,
-        right: rect.right - bounds.left,
-        bottom: rect.bottom - bounds.top,
-      };
-    };
-    const tabBox = box(tab);
-    const dockBox = box(dock);
-    const snake = dockSnake(tabBox, dockBox);
-    if (snake === null) {
-      end();
-      return;
-    }
-    for (const stroke of strokes) stroke.setAttribute("d", snake.path);
-    const tabOpacity = Number(getComputedStyle(tab).opacity) || 1;
-    const dockRadius = getComputedStyle(dock, "::before").borderTopLeftRadius;
-    const cap = `${snake.width / 2}px`;
-    // the shell starts as the band's straight run, a pill on the composer's top edge
-    Object.assign(shell.style, {
-      left: `${dockBox.left}px`,
-      width: `${dockBox.right - dockBox.left}px`,
-      bottom: `${bounds.height - dockBox.bottom}px`,
-    });
-    // the dock's slot is never shorter than the part of it tucked under the composer
-    const slotRest = Math.max(0, dockBox.bottom);
-    const slotOpen = attachment.offsetHeight;
-    const [swellFrom, swellTo] = DOCK_SNAKE_PHASES.swell;
-    const at = (fraction: number) => swellFrom + (swellTo - swellFrom) * fraction;
+    const tucked = Number.parseFloat(getComputedStyle(dock, "::after").height) || 0;
+    const tabHeight = `${DOCK_TAB.height + tucked}px`;
+    const width = `${dock.offsetWidth}px`;
     const timing = {
-      duration: DOCK_SNAKE_MS,
+      duration: DOCK_MORPH_MS,
       fill: "both",
       direction: morph === "unfold" ? "normal" : "reverse",
     } as const;
-
-    const animations: Animation[] = [
-      // the tab fades into the band that takes its place, its bars with it
-      tab.animate(
-        [
-          { opacity: tabOpacity, offset: 0 },
-          { opacity: 0, offset: 0.1 },
-          { opacity: 0, offset: 1 },
-        ],
-        timing,
-      ),
-      ...strokes.map((stroke) =>
-        stroke.animate(
-          snake.frames.map((step) => ({ ...step })),
-          timing,
-        ),
-      ),
-      band.animate(
-        [
-          { opacity: tabOpacity, offset: 0 },
-          { opacity: 1, offset: 0.12 },
-          { opacity: 1, offset: swellFrom },
-          { opacity: 0, offset: at(0.25) },
-          { opacity: 0, offset: 1 },
-        ],
-        timing,
-      ),
-      // the shell appears over the band's straight run and swells up into the dock
-      shell.animate(
-        [
-          { opacity: 0, offset: 0 },
-          { opacity: 0, offset: swellFrom },
-          { opacity: 1, offset: swellFrom },
-          { opacity: 1, offset: at(0.7) },
-          { opacity: 0, offset: 1 },
-        ],
-        timing,
-      ),
-      shell.animate(
-        [
-          { top: `${-snake.width}px`, borderRadius: `${cap} ${cap} 0 0`, offset: 0 },
-          {
-            top: `${-snake.width}px`,
-            borderRadius: `${cap} ${cap} 0 0`,
-            offset: swellFrom,
-            easing: DOCK_SWELL_EASING,
-          },
-          { top: `${dockBox.top}px`, borderRadius: `${dockRadius} ${dockRadius} 0 0`, offset: 1 },
-        ],
-        timing,
-      ),
-      // the slot rises with the shell's top edge, so the rows above lift in step with it
-      attachment.animate(
-        [
-          { height: `${slotRest}px`, offset: 0 },
-          { height: `${slotRest}px`, offset: swellFrom, easing: DOCK_SWELL_EASING },
-          { height: `${slotOpen}px`, offset: 1 },
-        ],
-        timing,
-      ),
-      // the dock's own glass takes over from the shell as it settles
+    const animations = [
       dock.animate(
         [
-          { opacity: 0, offset: 0 },
-          { opacity: 0, offset: at(0.7) },
-          { opacity: 1, offset: 1 },
+          {
+            width: `${DOCK_TAB.width}px`,
+            height: tabHeight,
+            easing: "cubic-bezier(0.5, 0, 0.2, 1)",
+          },
+          { width, height: tabHeight, offset: 0.6, easing: "cubic-bezier(0.33, 1, 0.68, 1)" },
+          { width, height: `${dock.offsetHeight}px` },
         ],
-        { ...timing, pseudoElement: "::before" },
+        timing,
+      ),
+      ...Array.from(dock.children, (child) =>
+        child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], timing),
       ),
     ];
-    // the words arrive as the dock nears its height, and leave before it shrinks
-    for (const child of dock.children)
-      animations.push(
-        child.animate(
-          [
-            { opacity: 0, offset: 0 },
-            { opacity: 0, offset: at(0.55) },
-            { opacity: 1, offset: 1 },
-          ],
-          timing,
-        ),
-      );
     let live = true;
     void Promise.all(animations.map((animation) => animation.finished)).then(
       () => {
@@ -1006,133 +887,21 @@ function useDockSnake(
       live = false;
       for (const animation of animations) animation.cancel();
     };
-  }, [morph, tabRef, bandRef, shellRef]);
+  }, [attachmentRef, morph]);
 }
 
 /**
- * The folded dock tucked behind the composer's left edge: a glass tab that shows only a sliver,
- * with the voice's three bars lying sideways in it as a grip. It stays faint until the pointer
- * finds it or the voice speaks. A click slides the dock out from behind the composer, and
- * folding draws it back in. Renders only where the lane leaves a gutter.
+ * The folded dock: a glass tab that peeks over the composer's top edge without taking height from
+ * the thread. It rises when the pointer or focus finds it and while the voice speaks. Under a
+ * notice it takes a row of its own, since the notice covers the edge.
  */
-export function VoiceDockGutter({ threadRef }: { threadRef: ScopedThreadRef }) {
+function VoiceDockTab({ model }: { model: DockModel }) {
   const gt = useGT();
-  const wide = useMediaQuery("sm");
-  const model = useDockModel(threadRef);
-  const setFolded = useVoiceDockStore((state) => state.setFolded);
-  const registerGutter = useVoiceDockStore((state) => state.registerGutter);
-  const tabRef = useRef<HTMLButtonElement>(null);
-  const bandRef = useRef<SVGSVGElement>(null);
-  const shellRef = useRef<HTMLDivElement>(null);
-  const present = wide && model.mode !== null;
-  const playing = model.active && model.state.status === "playing";
-  const level = useLevel(present && model.folded && playing);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the dock's store a gutter can show the fold, so folding animates only where it is seen
-  useEffect(() => (present ? registerGutter() : undefined), [present, registerGutter]);
-  useDockSnake(present ? model.morph : null, tabRef, bandRef, shellRef);
-  if (!present) return null;
-  const morphing = model.morph !== null;
-  return (
-    <>
-      {morphing ? (
-        <>
-          {/* the band: an outline stroke 2 px wider under the body, both one travelling dash */}
-          <svg
-            ref={bandRef}
-            aria-hidden
-            data-voice-dock-band
-            className="pointer-events-none absolute top-0 left-0 size-px overflow-visible opacity-0"
-          >
-            <path
-              fill="none"
-              strokeLinecap="round"
-              strokeWidth={18}
-              className="stroke-(--chat-composer-outline)"
-            />
-            <path
-              fill="none"
-              strokeLinecap="round"
-              strokeWidth={16}
-              className="stroke-(--chat-composer-glass-surface)"
-            />
-          </svg>
-          <div
-            ref={shellRef}
-            aria-hidden
-            data-voice-dock-shell
-            className={cn("pointer-events-none absolute opacity-0", GLASS)}
-          />
-        </>
-      ) : null}
-      {model.folded || model.morph === "unfold" ? (
-        <Tooltip>
-          <TooltipTrigger
-            delay={0}
-            render={
-              <button
-                ref={tabRef}
-                type="button"
-                aria-expanded={false}
-                aria-label={gt`Open the voice dock`}
-                data-voice-dock="folded"
-                data-voice-dock-tab="gutter"
-                data-voice-dock-state={model.state.status}
-                onClick={() => setFolded(false)}
-                className={cn(
-                  // tucked under the composer's left edge, 11 px of it peeking out
-                  "absolute top-2.5 -left-2.75 h-12 w-4 cursor-pointer rounded-full outline-none",
-                  "transition-[opacity,color,translate] duration-200 ease-out starting:opacity-0 motion-reduce:transition-[opacity,color]",
-                  // a wider hit area than the sliver, out into the gutter
-                  "before:absolute before:-inset-y-1.5 before:right-0 before:-left-2.5 before:content-['']",
-                  "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                  GLASS,
-                  playing
-                    ? "text-foreground opacity-100"
-                    : "text-muted-foreground opacity-45 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
-                  // it leans out a little further when the pointer finds it
-                  "hover:-translate-x-0.75 focus-visible:-translate-x-0.75 motion-reduce:translate-x-0!",
-                  morphing && "pointer-events-none",
-                )}
-              />
-            }
-          >
-            <DockGlyph
-              level={level}
-              live={playing}
-              className="absolute top-1/2 left-1.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rotate-90"
-            />
-          </TooltipTrigger>
-          <OpenDockTooltip />
-        </Tooltip>
-      ) : null}
-    </>
-  );
-}
-
-/**
- * The folded dock where the window leaves no gutter beside the composer (a phone, T3 over
- * Connect): the same mark in a small tab on the composer's shoulder, beside Asks and Stash.
- */
-export function VoiceDockShoulderTab({ threadRef }: { threadRef: ScopedThreadRef }) {
-  const gt = useGT();
-  const wide = useMediaQuery("sm");
-  const model = useDockModel(threadRef);
   const setFolded = useVoiceDockStore((state) => state.setFolded);
   const playing = model.active && model.state.status === "playing";
-  const level = useLevel(!wide && model.folded && playing);
-  if (wide || !model.folded || model.mode === null) return null;
+  const level = useLevel(playing);
   return (
-    <ComposerBanner.Root
-      density="comfortable"
-      width="content"
-      data-composer-shoulder-tab
-      className={cn(
-        "transition-opacity duration-150 ease-out starting:opacity-0",
-        playing
-          ? "opacity-100"
-          : "opacity-50 hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100",
-      )}
-    >
+    <div className="relative h-[calc(1rem+1px)] shrink-0 not-first:h-[calc(2.5rem+1px)]">
       <Tooltip>
         <TooltipTrigger
           delay={0}
@@ -1142,20 +911,39 @@ export function VoiceDockShoulderTab({ threadRef }: { threadRef: ScopedThreadRef
               aria-expanded={false}
               aria-label={gt`Open the voice dock`}
               data-voice-dock="folded"
-              data-voice-dock-tab="shoulder"
+              data-voice-dock-state={model.state.status}
               onClick={() => setFolded(false)}
               className={cn(
-                "inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md px-2 outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                playing ? "text-foreground" : "text-muted-foreground",
+                "group/voice-tab absolute bottom-0 left-0 w-11 cursor-pointer outline-none",
+                // a taller hit area than the part that peeks out
+                "before:absolute before:inset-x-0 before:-top-2 before:bottom-0 before:content-['']",
+                playing
+                  ? "text-foreground"
+                  : "text-muted-foreground hover:text-foreground focus-visible:text-foreground",
               )}
             />
           }
         >
-          <DockGlyph level={level} live={playing} />
-          <ChevronUpIcon className="size-3" />
+          <ComposerBanner.Surface
+            className={cn(
+              "flex h-[calc(1.875rem+1px)] justify-center pt-1 transition-[height,padding] duration-200 ease-out motion-reduce:transition-none",
+              "group-hover/voice-tab:h-[calc(2.5rem+1px)] group-hover/voice-tab:pt-1.5 group-focus-visible/voice-tab:h-[calc(2.5rem+1px)] group-focus-visible/voice-tab:pt-1.5",
+              "group-focus-visible/voice-tab:before:border-ring pointer-coarse:h-[calc(2.5rem+1px)] pointer-coarse:pt-1.5",
+              playing && "h-[calc(2.5rem+1px)] pt-1.5",
+            )}
+          >
+            <DockGlyph
+              level={level}
+              live={playing}
+              className={cn(
+                "h-1.5 transition-[height] duration-200 ease-out group-hover/voice-tab:h-3 group-focus-visible/voice-tab:h-3 motion-reduce:transition-none pointer-coarse:h-3",
+                playing && "h-3",
+              )}
+            />
+          </ComposerBanner.Surface>
         </TooltipTrigger>
         <OpenDockTooltip />
       </Tooltip>
-    </ComposerBanner.Root>
+    </div>
   );
 }
