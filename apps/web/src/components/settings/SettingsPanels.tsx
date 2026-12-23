@@ -1583,7 +1583,9 @@ export function ChatSettingsPanel() {
                 aria-label={gt`Open subagents and side chats in`}
               >
                 <SelectValue>
-                  {settings.sideThreadOpenTarget === "panel" ? gt`Beside the thread` : gt`Main view`}
+                  {settings.sideThreadOpenTarget === "panel"
+                    ? gt`Beside the thread`
+                    : gt`Main view`}
                 </SelectValue>
               </SelectTrigger>
               <SelectPopup align="end" alignItemWithTrigger={false}>
