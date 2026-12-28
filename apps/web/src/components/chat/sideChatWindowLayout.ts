@@ -10,8 +10,8 @@ interface Size {
   readonly height: number;
 }
 
-export const SIDE_CHAT_WINDOW_GAP = 12;
-export const SIDE_CHAT_WINDOW_MIN = { width: 360, height: 300 } as const;
+const SIDE_CHAT_WINDOW_GAP = 12;
+const SIDE_CHAT_WINDOW_MIN = { width: 360, height: 300 } as const;
 export const DEFAULT_DOCKED_WIDTH = 640;
 /** Between a docked window and the chat, whose voice tab leans out of the composer's left edge. */
 const DOCKED_CHAT_GAP = 36;
