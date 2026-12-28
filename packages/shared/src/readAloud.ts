@@ -9,6 +9,7 @@ import { remarkGithubAlerts } from "./markdownGithubAlerts.ts";
 import { markdownMathRanges, mayContainMath, parseMarkdownWithMath } from "./markdownMath.ts";
 import {
   absoluteFilePathMatches,
+  homeFilePathMatches,
   inlineCodeFilePathCandidate,
   isMarkdownFileLinkLabel,
   parseMarkdownFileLink,
@@ -558,7 +559,12 @@ function speechOf(
       const at = text.sources[index];
       return at === undefined || at === ADDED ? undefined : at;
     };
-    for (const { index, path } of absoluteFilePathMatches(text.text, words.windowsDrivePaths)) {
+    const paths = [
+      ...absoluteFilePathMatches(text.text, words.windowsDrivePaths),
+      // fork: the fork's chat also shows `~/` paths as chips
+      ...homeFilePathMatches(text.text),
+    ].sort((a, b) => a.index - b.index);
+    for (const { index, path } of paths) {
       const file = spokenFile(path);
       if (!file) continue;
       const end = index + path.length;

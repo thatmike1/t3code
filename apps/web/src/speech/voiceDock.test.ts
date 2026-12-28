@@ -57,6 +57,13 @@ const fakeSpeechSynthesis = {
   cancel: () => {},
   getVoices: () => [],
 };
+/** Ends each piece as the system voice queues it, sentence by sentence and span by span. */
+async function endEverySystemPiece() {
+  for (let ended = 0; ended < utterances.length; ended += 1) {
+    utterances[ended]!.onend?.();
+    await settle();
+  }
+}
 class FakeUtterance {
   rate = 1;
   lang = "";
@@ -220,7 +227,8 @@ describe("the Claude voice falling back to the chosen provider", () => {
       await settle();
       expect(sent).toHaveLength(1);
       expect(readAloudController.getSnapshot()).toMatchObject({ id: "reply", status: "playing" });
-      expect(spoken).toEqual([markdown]);
+      await endEverySystemPiece();
+      expect(spoken.join("")).toBe(markdown);
       // the next reading goes straight to the fallback
       expect(useClaudeVoiceStore.getState().health).toBe("unavailable");
     },
@@ -309,16 +317,12 @@ describe("the Claude voice when the service hangs", () => {
     expect(utterances).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(30_000);
     await settle();
-    for (let span = 0; span < 3; span += 1) {
-      expect(utterances).toHaveLength(span + 1);
-      utterances[span]!.onend?.();
-      await settle();
-    }
+    expect(utterances.length).toBeGreaterThan(0);
+    await endEverySystemPiece();
     await reading;
     expect(readAloudController.getSnapshot().status).toBe("idle");
     expect(sent).toHaveLength(1);
-    expect(utterances).toHaveLength(3);
-    expect(utterances.map((utterance) => utterance.text).join(" ")).toMatch(/Paragraph 69 /);
+    expect(spoken.join("")).toMatch(/Paragraph 69 /);
   });
 
   it("gives up on a body that stalls at the deadline, falls back, and asks again next time", async () => {

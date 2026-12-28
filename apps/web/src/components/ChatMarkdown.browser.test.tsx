@@ -1,6 +1,6 @@
 import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { DEFAULT_READ_ALOUD_SETTINGS } from "@t3tools/contracts/readAloud";
-import { readAloudText } from "@t3tools/shared/read-aloud";
+import { readAloudSpeech, readAloudText } from "@t3tools/shared/read-aloud";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type ReactElement } from "react";
 import { createPortal } from "react-dom";
@@ -523,7 +523,7 @@ it("highlights a bare path chip and then the prose of the paragraph it starts", 
     provider: "system",
   });
   await vi.waitFor(() => expect(readAloudController.getSnapshot().status).toBe("playing"));
-  const spoken = readAloudText(markdown, true);
+  const spoken = readAloudSpeech(markdown, true).text;
   const painted = async (at: number, length: number) => {
     await act(() => readAloudWords.emit({ start: at, end: at + length }));
     return [...(CSS.highlights.get("t3-read-aloud-word") ?? [])].map(

@@ -1500,3 +1500,15 @@ export function prosePathFromMatch(matched: string, before: string | undefined):
   const target = path.includes("/", 1) || path.startsWith("~/") ? path : null;
   return target === null || prosePathLinkCandidate(target) === null ? null : target;
 }
+
+/** fork: `~/` paths in prose, which the fork's chat shows as file chips beside absolute ones. */
+export function homeFilePathMatches(text: string): Array<{ index: number; path: string }> {
+  if (!text.includes("~/")) return [];
+  const matches: Array<{ index: number; path: string }> = [];
+  for (const match of text.matchAll(PROSE_PATH_PATTERN)) {
+    if (!match[0].startsWith("~/")) continue;
+    const path = prosePathFromMatch(match[0], text[match.index - 1]);
+    if (path) matches.push({ index: match.index, path });
+  }
+  return matches;
+}
