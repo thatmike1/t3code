@@ -655,6 +655,7 @@ export function WorkflowRunFeed({
               focus={picked !== null && keys.has(picked) ? picked : null}
               current={shown}
               onPick={pick}
+              onOpenThread={onOpenThread}
               loose={loose}
               paused={pausedApart}
               end={ended ? endWord : null}
@@ -1013,6 +1014,7 @@ function WorkflowTimeline({
   nowMs,
   focus,
   onPick,
+  onOpenThread,
   loose,
   paused,
   end,
@@ -1025,6 +1027,7 @@ function WorkflowTimeline({
   readonly nowMs: number;
   readonly focus: string | null;
   readonly onPick: (key: string) => void;
+  readonly onOpenThread: (thread: WorkflowThreadTarget) => void;
   /** Questions whose step is not in the list yet. */
   readonly loose: ReadonlyArray<WorkflowQuestion>;
   /** The run is paused, and not at a step that failed. */
@@ -1051,6 +1054,7 @@ function WorkflowTimeline({
       selected={focus === `step:${beat.name}`}
       current={current === `step:${beat.name}`}
       onPick={() => onPick(`step:${beat.name}`)}
+      onOpenThread={onOpenThread}
       sub={sub}
       openedAtMs={openedAtMs}
     />
@@ -1276,6 +1280,7 @@ function WorkflowBeatRow({
   nowMs,
   selected,
   onPick,
+  onOpenThread,
   sub,
   openedAtMs,
   current,
@@ -1288,6 +1293,7 @@ function WorkflowBeatRow({
   readonly nowMs: number;
   readonly selected: boolean;
   readonly onPick: () => void;
+  readonly onOpenThread: (thread: WorkflowThreadTarget) => void;
   readonly sub: boolean;
   readonly openedAtMs: number;
   readonly current: boolean;
@@ -1309,6 +1315,14 @@ function WorkflowBeatRow({
   const modelSelection = useThreadModelSelection(threadRef);
   const modelInstanceId = modelSelection?.instanceId ?? null;
   const modelSlug = under || said === null ? (modelSelection?.model ?? null) : null;
+  const threadOpen = useWorkflowThreadOpen(environmentId, threadEnvironmentId);
+  // fork: an agent's step opens its chat; the step stays picked under it, for the way back
+  const pickStep = () => {
+    onPick();
+    if (threadRef !== null && beat.thread !== null && threadOpen.open !== "unavailable") {
+      onOpenThread(beat.thread);
+    }
+  };
   const liveStatus = useQuietThreadShellSelector(
     under ? threadRef : null,
     selectWorkflowAgentLiveStatus,
@@ -1433,7 +1447,7 @@ function WorkflowBeatRow({
       duration={workflowStepTime(elapsedOf(beat), m, locale)}
       selected={selected}
       current={current}
-      onPick={onPick}
+      onPick={pickStep}
       sub={sub}
     />
   );

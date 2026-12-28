@@ -1,7 +1,7 @@
-import type { WorkflowRunsSnapshot } from "@t3tools/contracts/workflow";
+import type { WorkflowRunsSnapshot, WorkflowStep } from "@t3tools/contracts/workflow";
 import { describe, expect, it } from "vite-plus/test";
 
-import { workflowInboxNext, workflowInboxRows } from "./workflowInbox.logic";
+import { workflowInboxNext, workflowInboxRows, workflowRunChat } from "./workflowInbox.logic";
 
 const run = (runId: string, title: string, url: string) => ({
   runId,
@@ -79,5 +79,33 @@ describe("workflow inbox queue", () => {
     // The last row resolved: the nearest open one before it.
     expect(workflowInboxNext(rows, c, (key) => key === a)).toBe(a);
     expect(workflowInboxNext(rows, c, () => false)).toBeNull();
+  });
+});
+
+describe("workflowRunChat", () => {
+  const step = (name: string, minute: number, over: Partial<WorkflowStep> = {}): WorkflowStep => ({
+    name,
+    kind: "agent",
+    status: "completed",
+    attempts: 1,
+    detail: null,
+    threadId: `thread-${name}`,
+    environmentId: null,
+    result: null,
+    said: null,
+    startedAt: new Date(Date.UTC(2026, 11, 1, 10, minute)).toISOString(),
+    endedAt: null,
+    ...over,
+  });
+
+  it("opens the agent at work, else the last one that started, and nothing without agents", () => {
+    const plain = step("vps", 9, { kind: "step", threadId: null, status: "running" });
+    expect(workflowRunChat([step("rebase", 2), step("watch", 1), plain])?.threadId).toBe(
+      "thread-rebase",
+    );
+    expect(
+      workflowRunChat([step("watch", 1, { status: "running" }), step("rebase", 2)])?.threadId,
+    ).toBe("thread-watch");
+    expect(workflowRunChat([plain, step("queued", 3, { threadId: null })])).toBeNull();
   });
 });

@@ -59,6 +59,7 @@ const state = vi.hoisted(() => ({
   commands: [] as Array<unknown>,
   fail: null as string | null,
   references: {} as Record<string, ReadonlyArray<unknown>>,
+  steps: {} as Record<string, ReadonlyArray<unknown>>,
   // What the live subscription says once an answer lands.
   onAnswer: null as (() => void) | null,
   // Holds the answer's reply until it settles, as on a slow connection.
@@ -90,7 +91,11 @@ vi.mock(import("../../state/query"), async (original) => ({
     if (request === state.live) return answered(state.snapshot);
     const runId = (request as { runId?: string }).runId ?? "";
     if (state.snapshot.runs.some((listed) => (listed as { runId?: string }).runId === runId)) {
-      return answered({ run: null, steps: [], references: state.references[runId] ?? [] });
+      return answered({
+        run: null,
+        steps: state.steps[runId] ?? [],
+        references: state.references[runId] ?? [],
+      });
     }
     // A run the list leaves out is read on its own; the server has no run a stale link names.
     const unlisted = state.unlisted[runId];
@@ -193,6 +198,9 @@ async function desktop() {
 
 const selectedRow = () => document.querySelector("[role=option][aria-selected=true]")?.textContent;
 
+const shortcutHints = () =>
+  document.querySelector("footer[aria-label='Keyboard shortcuts']")?.textContent;
+
 /** Fresh mock state for each test, before it sets its own. */
 function setup() {
   state.unlisted = {};
@@ -200,6 +208,7 @@ function setup() {
   state.commands = [];
   state.fail = null;
   state.references = {};
+  state.steps = {};
   state.onAnswer = null;
   state.reply = null;
 }
@@ -307,5 +316,69 @@ describe("WorkflowInbox", () => {
         atom === primaryServerKeybindingsAtom ? keybindings : get(atom)) as typeof get);
     expect(press("о", "KeyJ")).toBe(false);
     expect(selectedRow()).toContain("#1 Crash");
+  });
+
+  it("O goes from the question to its run to the run's chat, and straight to it without a question", async () => {
+    setup();
+    await using _ = await desktop();
+    state.snapshot = {
+      workflows: [],
+      runs: [run("a", "#1 Crash"), { ...run("b", "#2 Slow"), status: "running" }],
+      questions: [question("a", 1)],
+    };
+    const agent = (name: string, minute: number) => ({
+      name,
+      kind: "agent",
+      status: "completed",
+      attempts: 1,
+      detail: null,
+      threadId: `thread-${name}`,
+      environmentId: null,
+      result: null,
+      said: null,
+      startedAt: at(minute),
+      endedAt: at(minute),
+    });
+    state.steps = { a: [agent("triage-agent", 1)], b: [agent("watch", 1), agent("rebase", 2)] };
+    const onOpenRunDetail = vi.fn();
+    const onOpenThread = vi.fn();
+    const inbox = (runOpen: boolean) => (
+      <WorkflowInbox
+        environmentId={environmentId}
+        scope="all"
+        selectedRunId={null}
+        runOpen={runOpen}
+        onOpenRunDetail={onOpenRunDetail}
+        onCloseRunDetail={vi.fn()}
+        onOpenRun={vi.fn()}
+        shownTab={null}
+        onOpenReference={vi.fn()}
+        onCloseLinked={vi.fn()}
+        onOpenThread={onOpenThread}
+        onOpenDefinitions={vi.fn()}
+      />
+    );
+    await using screen = await render(inbox(false));
+    await expect.element(screen.getByText("a: bug or intended?")).toBeVisible();
+    await userEvent.keyboard("o");
+    expect(onOpenRunDetail).toHaveBeenCalledWith("a");
+    expect(onOpenThread).not.toHaveBeenCalled();
+
+    await screen.rerender(inbox(true));
+    await vi.waitFor(() => expect(shortcutHints()).toContain("open chat"));
+    await userEvent.keyboard("o");
+    expect(onOpenThread).toHaveBeenLastCalledWith("a", {
+      threadId: "thread-triage-agent",
+      environmentId: null,
+    });
+
+    await screen.rerender(inbox(false));
+    await userEvent.keyboard("j");
+    await expect.element(screen.getByText("Run detail #2 Slow")).toBeVisible();
+    await userEvent.keyboard("o");
+    expect(onOpenThread).toHaveBeenLastCalledWith("b", {
+      threadId: "thread-rebase",
+      environmentId: null,
+    });
   });
 });

@@ -12393,7 +12393,7 @@
   "de83551dc1d3e27f": "abrir elemento vinculado",
   "0f2d3267c005ee86": "motivo",
   "e5f0a740f34abf81": "abrir ejecución",
-  "b64bad46b0393fcc": "leer la ejecución",
+  "d115db2b72239d6e": "abrir chat",
   "8779da9f65deb1b4": "filtrar",
   "115c69de3202f664": "Abrir",
   "a7cada74ffde72c4": [["count", "plural", { "=1": "1.er intento", "=2": "2.º intento", "=3": "3.er intento", "other": [["count"], ".º intento"] }]],

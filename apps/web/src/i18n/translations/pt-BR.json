@@ -12355,7 +12355,7 @@
   "de83551dc1d3e27f": "abrir item vinculado",
   "0f2d3267c005ee86": "motivo",
   "e5f0a740f34abf81": "abrir execução",
-  "b64bad46b0393fcc": "ler a execução",
+  "d115db2b72239d6e": "abrir chat",
   "8779da9f65deb1b4": "filtrar",
   "115c69de3202f664": "Abrir",
   "a7cada74ffde72c4": [["count", "plural", { "=1": "1ª tentativa", "=2": "2ª tentativa", "=3": "3ª tentativa", "other": [["count"], "ª tentativa"] }]],

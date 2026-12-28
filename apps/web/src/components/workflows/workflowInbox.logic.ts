@@ -13,6 +13,7 @@ import {
   type WorkflowRun,
   type WorkflowRunSubject,
   type WorkflowRunsSnapshot,
+  type WorkflowStep,
 } from "@t3tools/contracts/workflow";
 import { foldSearchText } from "@t3tools/shared/path";
 import { parseUrl } from "@t3tools/shared/url";
@@ -227,4 +228,27 @@ export function workflowInboxLinks(
   }
   for (const link of row.ask?.view.links ?? []) addExternal(link.label, link.url);
   return { inApp, external };
+}
+
+/**
+ * fork: the chat a run opens on O: the agent at work, else the last one that started. Null for a
+ * run without agent threads.
+ */
+export function workflowRunChat(
+  steps: ReadonlyArray<WorkflowStep>,
+): { readonly threadId: string; readonly environmentId: string | null } | null {
+  let chat: WorkflowStep | null = null;
+  for (const step of steps) {
+    if (step.kind !== "agent" || step.threadId === null) continue;
+    if (chat !== null) {
+      const working = step.status === "running";
+      if (working !== (chat.status === "running")) {
+        if (!working) continue;
+      } else if (Date.parse(step.startedAt) < Date.parse(chat.startedAt)) continue;
+    }
+    chat = step;
+  }
+  return chat === null || chat.threadId === null
+    ? null
+    : { threadId: chat.threadId, environmentId: chat.environmentId };
 }

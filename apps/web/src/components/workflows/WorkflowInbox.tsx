@@ -66,7 +66,8 @@ import {
   WorkflowReferenceChip,
   WorkflowReferencePanel,
 } from "./WorkflowReferences";
-import WorkflowThreadPane from "./WorkflowThreadPane";
+import { useWorkflowThreadOpen } from "./useWorkflowThreadOpen";
+import WorkflowThreadPane, { useOpenThreadPage } from "./WorkflowThreadPane";
 import {
   RelativeLabel,
   WorkflowChip,
@@ -84,6 +85,7 @@ import {
   workflowInboxRunList,
   workflowInboxRunRows,
   workflowInboxStep,
+  workflowRunChat,
   type WorkflowInboxAsk,
   type WorkflowInboxFilter,
   type WorkflowInboxLinks,
@@ -458,6 +460,14 @@ export function WorkflowInbox({
     shownTab === null || selectedRunId === null
       ? null
       : (runReferences.find((reference) => showsReference(shownTab, reference)) ?? null);
+  // fork: the chat O opens from the run, when this client can reach the environment it is in
+  const runChat = workflowRunChat(detail.data?.steps ?? []);
+  const runChatOpen = useWorkflowThreadOpen(
+    environmentId,
+    runChat?.environmentId == null ? environmentId : EnvironmentId.make(runChat.environmentId),
+  );
+  const chat = runChatOpen.open === "unavailable" ? null : runChat;
+  const chatShown = shownTab !== null && "thread" in shownTab;
   const referencesError = detail.error ?? rowDetail.error ?? null;
   const referencesLoaded =
     detail.data != null && (selected?.runId === detailRunId || rowDetail.data != null);
@@ -542,7 +552,7 @@ export function WorkflowInbox({
     if (runScroll.current === null) runFocusPending.current = true;
     else runScroll.current.focus({ preventScroll: true });
   };
-  /** O: the run, read in the detail; for a question, shown in its place. */
+  /** The run, read in the detail; for a question, shown in its place. */
   const openRunDetail = (opener: HTMLElement | null) => {
     if (selected === null) return;
     // On a narrow screen the detail takes the list's place to show it.
@@ -680,6 +690,25 @@ export function WorkflowInbox({
     focusViewer();
   };
 
+  /** Shows an agent's chat over the run; closing it puts focus back on the step or list. */
+  const openThread = (runId: string, thread: WorkflowThreadTarget) => {
+    setReading(true);
+    const focused = document.activeElement;
+    openedFrom.current =
+      focused instanceof HTMLElement && runBox.current?.contains(focused) === true ? focused : null;
+    onOpenThread(runId, thread);
+    focusViewer();
+  };
+  /** O: one level in, from the question to its run to the run's chat, and out of the chat again. */
+  const stepIn = () => {
+    if (selected === null) return;
+    if (chatShown) closeLinked();
+    else if (!runShown) openRunDetail(null);
+    else if (chat !== null) openThread(selected.runId, chat);
+    else if (runLayer) closeRun();
+    else openRunDetail(null);
+  };
+
   const submit = async (row: WorkflowInboxRow, choice: WorkflowQuestionChoice) => {
     const question = row.ask;
     if (!askOpen(question) || pending.has(question.key) || !canAnswer) return;
@@ -793,6 +822,11 @@ export function WorkflowInbox({
         toggleLinked();
         return true;
       }
+      if (key === "o" && selected !== null) {
+        event.preventDefault();
+        stepIn();
+        return true;
+      }
       return false;
     };
     switch (area) {
@@ -886,8 +920,7 @@ export function WorkflowInbox({
       case "o":
         if (selected === null) return;
         event.preventDefault();
-        if (runLayer) closeRun();
-        else openRunDetail(null);
+        stepIn();
         return;
       case "Enter":
         return confirm();
@@ -1112,7 +1145,7 @@ export function WorkflowInbox({
       onSelect={(runId) => {
         if (runId !== null) onOpenRun(runId);
       }}
-      onOpenThread={(thread) => onOpenThread(node.run.runId, thread)}
+      onOpenThread={(thread) => openThread(node.run.runId, thread)}
       onOpenReference={(reference, opener) => openLink(reference, opener)}
       {...(decides ? { onDecide: closeRun } : {})}
       context={context}
@@ -1427,6 +1460,15 @@ export function WorkflowInbox({
           back={focusLayer === "viewer" && runShown ? "run" : runLayer ? "decision" : "list"}
           deciding={deciding}
           hasLinks={(links?.inApp.length ?? 0) > 0}
+          stepIn={
+            chatShown
+              ? "back"
+              : selected !== null && !runShown
+                ? "run"
+                : selected !== null && chat !== null
+                  ? "chat"
+                  : null
+          }
         />
       ) : null}
     </div>
@@ -2024,7 +2066,23 @@ function LinkedViewer({
   // A subject read from the run list says nothing of its state; the panel only shows one it has.
   const full: WorkflowRunReference | null =
     reference === null ? null : { state: null, steps: [], origin: "step", ...reference };
-  const openPage = full === null ? null : openReferencePage(full);
+  const openThreadPage = useOpenThreadPage();
+  const threadEnvironmentId =
+    "thread" in tab && tab.env !== undefined ? EnvironmentId.make(tab.env) : environmentId;
+  const threadOpen = useWorkflowThreadOpen(environmentId, threadEnvironmentId);
+  // fork: an agent's chat has a page of its own too, though the run does not list it as an item
+  const openPage =
+    "thread" in tab
+      ? runProblem !== null || threadOpen.open === "unavailable"
+        ? null
+        : () =>
+            openThreadPage(
+              scopeThreadRef(threadEnvironmentId, ThreadId.make(tab.thread)),
+              threadOpen.open === "linked" ? environmentId : undefined,
+            )
+      : full === null
+        ? null
+        : openReferencePage(full);
   return (
     <div ref={boxRef} className="absolute inset-0 isolate z-20 flex flex-col bg-background">
       <div className="flex h-9 shrink-0 items-center gap-1 border-b px-2">
@@ -2184,6 +2242,7 @@ function ShortcutLegend({
   back,
   deciding,
   hasLinks,
+  stepIn,
 }: {
   readonly area: FocusArea;
   /** What Esc in a layer goes back to. */
@@ -2191,6 +2250,8 @@ function ShortcutLegend({
   /** The picked row has a question open, which the list's keys decide. */
   readonly deciding: boolean;
   readonly hasLinks: boolean;
+  /** What O shows next; null where the run already shows and has no chat. */
+  readonly stepIn: "run" | "chat" | "back" | null;
 }) {
   const backHint =
     back === "decision" ? (
@@ -2201,6 +2262,18 @@ function ShortcutLegend({
       <T>back to the list</T>
     );
   const gt = useGT();
+  const stepInHint =
+    stepIn === null ? null : (
+      <Hint keys={["O"]}>
+        {stepIn === "run" ? (
+          <T>open run</T>
+        ) : stepIn === "chat" ? (
+          <T context="shortcut hint: shows the agent's chat thread">open chat</T>
+        ) : (
+          <T>back to the run</T>
+        )}
+      </Hint>
+    );
   return (
     <footer
       aria-label={gt`Keyboard shortcuts`}
@@ -2217,6 +2290,7 @@ function ShortcutLegend({
           <Hint keys={["J", "K"]}>
             <T>move</T>
           </Hint>
+          {stepIn === "back" ? null : stepInHint}
           <Hint keys={["Esc"]}>{backHint}</Hint>
         </>
       ) : area === "viewer-control" || area === "viewer-widget" ? (
@@ -2279,7 +2353,7 @@ function ShortcutLegend({
               <T>reason</T>
             </Hint>
           ) : null}
-          <Hint keys={["O"]}>{deciding ? <T>open run</T> : <T>read the run</T>}</Hint>
+          {stepInHint}
           <Hint keys={["/"]}>
             <T>filter</T>
           </Hint>
