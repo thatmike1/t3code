@@ -180,7 +180,7 @@ import {
   useRetainedContextPayloads,
 } from "./composerContextUndo";
 import { ComposerBanner } from "./ComposerBanner";
-import { VoiceDock } from "./VoiceDock";
+import { VoiceDock, VoiceDockShoulder } from "./VoiceDock";
 import { composerMainSurfaceClassName } from "./ComposerSurface";
 import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
@@ -5186,7 +5186,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           "has-data-[voice-dock=open]:flex-wrap-reverse has-data-[voice-dock=open]:items-start has-data-[voice-dock=open]:justify-end has-data-[voice-dock=open]:gap-y-0",
         )}
       >
-        <ComposerBanner.Column className="has-data-[voice-dock=open]:min-w-[min(100%,15rem)]">
+        <VoiceDockShoulder threadRef={routeThreadRef} />
+        <ComposerBanner.Column
+          className={cn(
+            "has-data-[voice-dock=open]:min-w-[min(100%,15rem)]",
+            // beside the folded dock's tab an empty column stays, keeping the other tabs at the end
+            "[[data-voice-dock-shoulder]+&]:empty:flex",
+          )}
+        >
           <ComposerBannerStack items={shelfItems} />
           {/* fork: the voice dock replaces upstream's read-aloud bar */}
           <VoiceDock threadRef={routeThreadRef} />

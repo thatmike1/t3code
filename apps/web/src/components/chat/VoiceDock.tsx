@@ -224,6 +224,11 @@ function useDockModel(threadRef: ScopedThreadRef) {
 
 type DockModel = ReturnType<typeof useDockModel>;
 
+/** Folding keeps the dock in place until it has shrunk to its tab. */
+function showsDockTab(model: DockModel) {
+  return model.mode !== null && model.folded && model.morph !== "fold";
+}
+
 /** Play or pause what the dock shows; while another mode speaks, the first press switches to this. */
 function togglePlayback(model: DockModel, m: M) {
   const { mode, modeIsActive, readings } = model;
@@ -663,7 +668,7 @@ function SummaryBody({ model }: { model: DockModel }) {
 /**
  * The voice dock, open: a row to play, pick Summary, Warm-up or Whole reply and set the speed,
  * over the summary's or warm-up's words, lit as read (a whole reply lights up in the thread).
- * Folded, {@link VoiceDockTab} stands in.
+ * Folded, {@link VoiceDockShoulder} stands in.
  */
 export function VoiceDock({ threadRef }: { threadRef: ScopedThreadRef }) {
   const gt = useGT();
@@ -682,9 +687,7 @@ export function VoiceDock({ threadRef }: { threadRef: ScopedThreadRef }) {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the dock's store a composer shows it, so folding animates only where it is seen
   useEffect(() => (present ? registerDock() : undefined), [present, registerDock]);
   useDockMorph(present ? model.morph : null, attachmentRef);
-  if (model.mode === null) return null;
-  // folding keeps the dock in place until it has shrunk to its tab
-  if (model.folded && model.morph !== "fold") return <VoiceDockTab model={model} />;
+  if (model.mode === null || showsDockTab(model)) return null;
   const { mode } = model;
   const morphing = model.morph !== null;
   const body = mode === "summary" || mode === "warmup";
@@ -832,11 +835,25 @@ function OpenDockTooltip() {
 }
 
 const DOCK_TAB = { width: 44, height: 24 } as const;
+// the shelf's gap-1 between the tab and a notice beside it
+const DOCK_TAB_GAP = 4;
 const DOCK_MORPH_MS = 420;
+
+/** The notices stacked over the dock in the composer's shelf. */
+function noticesAbove(attachment: HTMLElement | null) {
+  const notices: Element[] = [];
+  let above = attachment?.previousElementSibling ?? null;
+  while (above !== null) {
+    notices.push(above);
+    above = above.previousElementSibling;
+  }
+  return notices;
+}
 
 /**
  * Grows the dock out of its folded tab: sideways along the composer's top edge, then up to its
  * height, its words last. It is the dock's own glass that moves, so any glass setting shows as set.
+ * A notice beside the tab lifts out of the way first, and settles back last when the dock folds.
  */
 function useDockMorph(
   morph: VoiceDockMorph | null,
@@ -854,6 +871,7 @@ function useDockMorph(
     const tucked = Number.parseFloat(getComputedStyle(dock, "::after").height) || 0;
     const tabHeight = `${DOCK_TAB.height + tucked}px`;
     const width = `${dock.offsetWidth}px`;
+    const besideTab = DOCK_TAB.width + DOCK_TAB_GAP;
     const timing = {
       duration: DOCK_MORPH_MS,
       fill: "both",
@@ -875,6 +893,21 @@ function useDockMorph(
       ...Array.from(dock.children, (child) =>
         child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], timing),
       ),
+      ...noticesAbove(attachmentRef.current).map((notice) =>
+        notice.animate(
+          [
+            {
+              marginInlineStart: `${besideTab}px`,
+              width: `calc(100% - ${besideTab}px)`,
+              translate: `0 ${DOCK_TAB.height}px`,
+              easing: "cubic-bezier(0.33, 1, 0.68, 1)",
+            },
+            { marginInlineStart: "0px", width: "100%", translate: "0 0", offset: 0.35 },
+            { marginInlineStart: "0px", width: "100%", translate: "0 0" },
+          ],
+          timing,
+        ),
+      ),
     ];
     let live = true;
     void Promise.all(animations.map((animation) => animation.finished)).then(
@@ -891,9 +924,17 @@ function useDockMorph(
 }
 
 /**
+ * The folded dock's place at the start of the composer's shelf. It sits beside the notices like
+ * the Stash tab does, so a notice keeps touching the composer and the tab never moves for one.
+ */
+export function VoiceDockShoulder({ threadRef }: { threadRef: ScopedThreadRef }) {
+  const model = useDockModel(threadRef);
+  return showsDockTab(model) ? <VoiceDockTab model={model} /> : null;
+}
+
+/**
  * The folded dock: a glass tab that peeks over the composer's top edge without taking height from
- * the thread. It rises when the pointer or focus finds it and while the voice speaks. Under a
- * notice it takes a row of its own, since the notice covers the edge.
+ * the thread. It rises when the pointer or focus finds it and while the voice speaks.
  */
 function VoiceDockTab({ model }: { model: DockModel }) {
   const gt = useGT();
@@ -901,7 +942,7 @@ function VoiceDockTab({ model }: { model: DockModel }) {
   const playing = model.active && model.state.status === "playing";
   const level = useLevel(playing);
   return (
-    <div className="relative h-[calc(1rem+1px)] shrink-0 not-first:h-[calc(2.5rem+1px)]">
+    <div data-voice-dock-shoulder className="relative h-[calc(1rem+1px)] w-11 shrink-0">
       <Tooltip>
         <TooltipTrigger
           delay={0}
