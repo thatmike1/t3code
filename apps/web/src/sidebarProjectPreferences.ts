@@ -1,4 +1,5 @@
-import type { ContextMenuItem, EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
 
 export const OTHER_PROJECTS_TOGGLE_VALUE = "\0other-projects";
 

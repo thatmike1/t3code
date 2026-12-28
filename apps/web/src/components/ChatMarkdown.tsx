@@ -2514,7 +2514,7 @@ const markdownOptions = new WeakMap<MarkdownExtensions, Map<string, MarkdownPars
 /** One options object per configuration, so equal messages share a renderer and its cache. */
 function parseOptions(
   extensions: MarkdownExtensions,
-  flags: Omit<Required<MarkdownParseOptions>, "extensions">,
+  flags: Omit<Required<MarkdownParseOptions>, "extensions" | "forkAutolinks">,
 ): MarkdownParseOptions {
   let byFlags = markdownOptions.get(extensions);
   if (!byFlags) markdownOptions.set(extensions, (byFlags = new Map()));

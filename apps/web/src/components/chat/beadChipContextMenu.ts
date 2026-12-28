@@ -1,4 +1,4 @@
-import type { ContextMenuItem } from "@t3tools/contracts";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
 
 export type BeadChipContextMenuAction = "copy-id" | "copy-link" | "open-in-preview";
 

@@ -1,5 +1,5 @@
 import * as Deferred from "effect/Deferred";
-import type { WidgetsSnapshot } from "@t3tools/contracts";
+import type { WidgetsSnapshot } from "@t3tools/contracts/widgets";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";

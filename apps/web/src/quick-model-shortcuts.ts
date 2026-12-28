@@ -1,13 +1,12 @@
 import {
-  type ClientSettings,
   type KeybindingCommand,
   LEGACY_QUICK_MODEL_COMMAND_SLOTS,
-  type ModelSelection,
-  type ModelShortcutSlots,
-  type ProviderInstanceId,
   QUICK_MODEL_KEYBINDING_COMMANDS,
   type QuickModelKeybindingCommand,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/keybindings";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ClientSettings, ModelShortcutSlots } from "@t3tools/contracts/settings";
 import type { AppModelOption } from "./modelSelection";
 import type { ProviderInstanceEntry } from "./providerInstances";
 

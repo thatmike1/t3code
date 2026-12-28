@@ -58,7 +58,14 @@ const sentBy = <E>(
   program: (
     analytics: AnalyticsService.AnalyticsService["Service"],
   ) => Effect.Effect<void, E, never>,
-  { env = {}, policy, settings = {}, statuses = [204], holdFirstSend }: Harness = {},
+  // fork: the fork defaults to off, so these tests name the tier upstream defaults to
+  {
+    env = {},
+    policy,
+    settings = { telemetryTier: "minimal" },
+    statuses = [204],
+    holdFirstSend,
+  }: Harness = {},
 ) =>
   Effect.gen(function* () {
     const requests: Array<HttpClientRequest.HttpClientRequest> = [];
@@ -189,22 +196,17 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
   // fork: telemetry is opt-in, so an install with nothing set sends nothing.
   it.effect("sends nothing until T3CODE_TELEMETRY_ENABLED turns telemetry on", () =>
     Effect.gen(function* () {
-      const record = Effect.gen(function* () {
-        const analytics = yield* AnalyticsService.AnalyticsService;
-        yield* analytics.record("test.default");
-        yield* analytics.flush;
+      const record = (analytics: AnalyticsService.AnalyticsService["Service"]) =>
+        Effect.gen(function* () {
+          yield* analytics.record("provider.turn.completed", TURN);
+          yield* analytics.flush;
+        });
+      assert.deepEqual(yield* sentBy(record, { settings: {} }), []);
+      const optedIn = yield* sentBy(record, {
+        settings: {},
+        env: { T3CODE_TELEMETRY_ENABLED: "true" },
       });
-      const unset = yield* sendFor(0, respondWithStatus(204), record, undefined, {}).pipe(
-        Effect.provideService(HostProcess.Environment, {}),
-      );
-      assert.deepEqual(unset, []);
-      const optedIn = yield* sendFor(0, respondWithStatus(204), record, undefined, {
-        T3CODE_TELEMETRY_ENABLED: true,
-      }).pipe(Effect.provideService(HostProcess.Environment, {}));
-      assert.deepEqual(
-        optedIn.flat().map((event) => event.event),
-        ["test.default"],
-      );
+      assert.deepEqual(optedIn.flatMap(eventNames), ["provider.turn.completed"]);
     }),
   );
 

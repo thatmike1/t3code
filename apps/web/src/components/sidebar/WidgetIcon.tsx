@@ -1,4 +1,4 @@
-import type { WidgetIcon as WidgetIconName } from "@t3tools/contracts";
+import type { WidgetIcon as WidgetIconName } from "@t3tools/contracts/widgets";
 import {
   ActivityIcon,
   BellIcon,

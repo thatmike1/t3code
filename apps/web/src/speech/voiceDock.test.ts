@@ -1,4 +1,4 @@
-import { DEFAULT_READ_ALOUD_SETTINGS } from "@t3tools/contracts";
+import { DEFAULT_READ_ALOUD_SETTINGS } from "@t3tools/contracts/readAloud";
 import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
 import { mSource } from "gt-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";

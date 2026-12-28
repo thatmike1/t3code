@@ -1,10 +1,5 @@
-import type {
-  EnvironmentId,
-  TabTintColor,
-  TabTintSnapshot,
-  ThreadId,
-  ThreadTabTint,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { TabTintColor, TabTintSnapshot, ThreadTabTint } from "@t3tools/contracts/tabTint";
 
 import { appendTabFocusMarker } from "@t3tools/shared/tabFocus";
 

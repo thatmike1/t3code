@@ -1,4 +1,5 @@
-import { EnvironmentId, ThreadId, type TabTintSnapshot } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { TabTintSnapshot } from "@t3tools/contracts/tabTint";
 import { describe, expect, it } from "vite-plus/test";
 
 import { findThreadTabTint } from "./tabTintState";

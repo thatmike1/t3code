@@ -1,4 +1,4 @@
-import type { ThreadSwitcherInputEvent } from "@t3tools/contracts";
+import type { ThreadSwitcherInputEvent } from "@t3tools/contracts/ipc";
 
 export interface ThreadSwitcherKeyInput {
   readonly type: string;

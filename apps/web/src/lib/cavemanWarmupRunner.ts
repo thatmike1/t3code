@@ -5,12 +5,13 @@
 
 import { EnvironmentRegistry } from "@t3tools/client-runtime/connection";
 import { runStream } from "@t3tools/client-runtime/rpc";
-import { type EnvironmentId, type ThreadId, WS_METHODS } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
-import { AtomRegistry } from "effect/reactivity";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import { useCavemanWarmupStore } from "../cavemanWarmupStore";
 import { readAloudController } from "../speech/readAloud";

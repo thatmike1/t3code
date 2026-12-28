@@ -1,5 +1,6 @@
 import { useGT } from "gt-react";
-import type { ModelShortcutSlots, QuickModelKeybindingCommand } from "@t3tools/contracts";
+import type { QuickModelKeybindingCommand } from "@t3tools/contracts/keybindings";
+import type { ModelShortcutSlots } from "@t3tools/contracts/settings";
 
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
 import { getCustomModelOptionsByInstance } from "../../modelSelection";

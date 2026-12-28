@@ -7,7 +7,7 @@
  */
 import * as NodeOS from "node:os";
 
-import type { TabTintSnapshot } from "@t3tools/contracts";
+import type { TabTintSnapshot } from "@t3tools/contracts/tabTint";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";

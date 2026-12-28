@@ -1,4 +1,7 @@
-import { QUICK_MODEL_KEYBINDING_COMMANDS, type ResolvedKeybindingRule } from "@t3tools/contracts";
+import {
+  QUICK_MODEL_KEYBINDING_COMMANDS,
+  type ResolvedKeybindingRule,
+} from "@t3tools/contracts/keybindings";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 
 import { type KeybindingRow, whenAstToExpression } from "./KeybindingsSettings.logic";

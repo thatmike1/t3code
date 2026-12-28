@@ -1,4 +1,4 @@
-import type { TidyDraftAsk } from "@t3tools/contracts";
+import type { TidyDraftAsk } from "@t3tools/contracts/tidyDraft";
 import * as DateTime from "effect/DateTime";
 
 import { ACTIVE_RUN_STATUSES } from "../orchestration-v2/ThreadManagementService.ts";

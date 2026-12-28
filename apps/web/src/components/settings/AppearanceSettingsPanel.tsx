@@ -1,5 +1,5 @@
 import { ForkArtworkSettings } from "./fork-artwork";
-import type { ChatAlignment } from "@t3tools/contracts";
+import type { ChatAlignment } from "@t3tools/contracts/settings";
 import {
   CHAT_LEFT_GUTTER_STEP,
   MIN_CHAT_LEFT_GUTTER,

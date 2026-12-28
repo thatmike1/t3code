@@ -1,4 +1,4 @@
-import type { Widget } from "@t3tools/contracts";
+import type { Widget } from "@t3tools/contracts/widgets";
 
 /** How long a widget stays fresh when its file does not say. */
 const DEFAULT_WIDGET_STALE_AFTER_SECONDS = 120;

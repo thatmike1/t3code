@@ -2,7 +2,6 @@ import { expect, it, vi } from "@effect/vitest";
 import {
   CommandId,
   EventId,
-  type ScheduledTask,
   MessageId,
   ProjectId,
   ProviderThreadId,

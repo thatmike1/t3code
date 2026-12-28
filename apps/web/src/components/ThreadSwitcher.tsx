@@ -6,7 +6,8 @@ import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ProjectId, ProviderDriverKind } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import {
@@ -67,7 +68,8 @@ import {
   visitTarget,
 } from "../thread-switcher.logic";
 import { resolveThreadRouteTarget } from "../threadRoutes";
-import { formatRelativeTimeLabel } from "../timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
+import { mSource } from "gt-react";
 import { useUiStateStore } from "../uiStateStore";
 import {
   hasUnseenCompletion,
@@ -125,7 +127,7 @@ function draftPreviewLabel(composer: ComposerThreadDraftState): string {
 
 function compactTimeLabel(timestamp: string | null): string {
   if (timestamp === null) return "";
-  const label = formatRelativeTimeLabel(timestamp);
+  const label = formatRelativeTimeLabel(timestamp, mSource);
   if (label === "just now") return "now";
   return label.endsWith(" ago") ? label.slice(0, -4) : label;
 }

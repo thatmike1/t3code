@@ -1,4 +1,4 @@
-import type { WidgetsSnapshot } from "@t3tools/contracts";
+import type { WidgetsSnapshot } from "@t3tools/contracts/widgets";
 
 import { usePrimaryEnvironment } from "../state/environments";
 import { useEnvironmentQuery } from "../state/query";

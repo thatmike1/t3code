@@ -1,4 +1,4 @@
-import type { Widget } from "@t3tools/contracts";
+import type { Widget } from "@t3tools/contracts/widgets";
 import { memo } from "react";
 
 import { useNowMinute } from "../../hooks/useNowMinute";

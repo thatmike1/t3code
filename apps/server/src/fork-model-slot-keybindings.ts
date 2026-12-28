@@ -1,4 +1,4 @@
-import { LEGACY_QUICK_MODEL_COMMAND_SLOTS } from "@t3tools/contracts";
+import { LEGACY_QUICK_MODEL_COMMAND_SLOTS } from "@t3tools/contracts/keybindings";
 
 /** fork: points named model shortcut entries at their numbered slot; null when none were found. */
 export function renameLegacyModelSlotCommands(

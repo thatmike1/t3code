@@ -2368,7 +2368,9 @@ function FilePreviewPanelContent({
               onFocus={() => queueMicrotask(focusEditorFromContent)}
             />
           ) : null}
-          {isFolder || showsKeptDocument ? null : relativePath && file.isMissingHostFile && isHostFile ? (
+          {isFolder || showsKeptDocument ? null : relativePath &&
+            file.isMissingHostFile &&
+            isHostFile ? (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-xs leading-relaxed">
               <p className="text-muted-foreground">{file.error}</p>
               <Button

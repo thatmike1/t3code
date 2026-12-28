@@ -1,4 +1,4 @@
-import { QUICK_MODEL_KEYBINDING_COMMANDS } from "@t3tools/contracts";
+import { QUICK_MODEL_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import { describe, expect, it } from "vite-plus/test";
 

@@ -3,7 +3,7 @@
  * one the voice dock offers. Finished warm-ups survive restarts; the fold is the dock's.
  */
 
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 

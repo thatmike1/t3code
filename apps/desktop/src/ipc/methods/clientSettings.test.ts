@@ -1,4 +1,4 @@
-import { DEFAULT_CLIENT_SETTINGS, type ForkArtwork } from "@t3tools/contracts";
+import { DEFAULT_CLIENT_SETTINGS, type ForkArtwork } from "@t3tools/contracts/settings";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -7,6 +7,7 @@ import * as Option from "effect/Option";
 import * as DesktopLinuxUrlHandler from "../../app/DesktopLinuxUrlHandler.ts";
 import * as DesktopClientSettings from "../../settings/DesktopClientSettings.ts";
 import * as DesktopSnapShot from "../../snapShot/DesktopSnapShot.ts";
+import * as DesktopTray from "../../window/DesktopTray.ts";
 import * as DesktopWindow from "../../window/DesktopWindow.ts";
 import * as ElectronApp from "../../electron/ElectronApp.ts";
 import { setClientSettings } from "./clientSettings.ts";
@@ -32,6 +33,7 @@ describe("client settings icon updates", () => {
             }),
         }),
         Layer.mock(DesktopSnapShot.DesktopSnapShot)({ configure: () => Effect.void }),
+        Layer.mock(DesktopTray.DesktopTray)({ configure: () => Effect.void }),
         Layer.mock(ElectronApp.ElectronApp)({
           preferredSystemLanguages: Effect.succeed(["en-US"]),
         }),

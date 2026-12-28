@@ -1,4 +1,5 @@
-import type { ThreadId, ThreadTabTint } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadTabTint } from "@t3tools/contracts/tabTint";
 import { tabFocusLabel } from "@t3tools/shared/tabFocus";
 import { memo, type MouseEvent as ReactMouseEvent } from "react";
 

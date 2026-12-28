@@ -4,7 +4,7 @@
  * answer, read aloud uses the provider picked in Settings → Voice.
  */
 
-import type { ReadAloudSettings } from "@t3tools/contracts";
+import type { ReadAloudSettings } from "@t3tools/contracts/readAloud";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 

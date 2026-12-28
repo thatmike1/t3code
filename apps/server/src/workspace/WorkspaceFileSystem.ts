@@ -837,9 +837,7 @@ export const make = Effect.gen(function* () {
           }),
       });
       // a symlinked parent can still lead into the state folder.
-      const realParent = yield* Effect.promise(() =>
-        NodeFSP.realpath(parent).catch(() => parent),
-      );
+      const realParent = yield* Effect.promise(() => NodeFSP.realpath(parent).catch(() => parent));
       if (yield* isServerInternalPath(path.join(realParent, path.basename(requestedPath)))) {
         return yield* new WorkspacePaths.WorkspacePathOutsideRootError({
           workspaceRoot: input.cwd,
@@ -957,10 +955,7 @@ export const make = Effect.gen(function* () {
                 cause,
               }),
           });
-          if (
-            input.expectedContents === undefined ||
-            currentContents !== input.expectedContents
-          ) {
+          if (input.expectedContents === undefined || currentContents !== input.expectedContents) {
             return yield* new WorkspaceHostFileChangedError({ resolvedPath: realTargetPath });
           }
           const bytes = Buffer.from(input.contents, "utf8");

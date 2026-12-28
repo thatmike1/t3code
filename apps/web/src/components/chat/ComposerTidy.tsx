@@ -1,4 +1,5 @@
-import type { EnvironmentId, ThreadId, TidyDraftAsk } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { TidyDraftAsk } from "@t3tools/contracts/tidyDraft";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,

@@ -7480,7 +7480,9 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             fileSystem,
             path,
           }),
-          resolveToolSearchOverride(cwd, launchArgSettings),
+          resolveStartupSettings(cwd, launchArgSettings).pipe(
+            Effect.map((startup) => startup.toolSearchOverride),
+          ),
         ],
         { concurrency: "unbounded" },
       ).pipe(Effect.mapError(failed("Claude's launch settings could not be read")));

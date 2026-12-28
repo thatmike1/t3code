@@ -2019,7 +2019,7 @@ function walks(
 function chatHast(tree: Root, walk: Walk): Root {
   transform(tree, walk, false, false);
   if (walk.mathEntries.length > 0) populateMathSearchText(walk);
-  options.forkAutolinks?.(tree);
+  walk.options.forkAutolinks?.(tree);
   preserveImageSourceMeta(tree as never);
   normalizeLocalFileLinks(tree as never);
   return sanitizeChatHast(tree);

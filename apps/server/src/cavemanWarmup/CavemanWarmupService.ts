@@ -2,8 +2,8 @@ import {
   type CavemanWarmupChunk,
   CavemanWarmupError,
   type CavemanWarmupInput,
-  defaultInstanceIdForDriver,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/cavemanWarmup";
+import { defaultInstanceIdForDriver } from "@t3tools/contracts/providerInstance";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

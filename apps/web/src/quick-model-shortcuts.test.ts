@@ -1,12 +1,11 @@
 import { assert, describe, it } from "vite-plus/test";
+import type { KeybindingCommand } from "@t3tools/contracts/keybindings";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
   ClientSettingsSchema,
   DEFAULT_CLIENT_SETTINGS,
-  type KeybindingCommand,
   type ModelShortcutSlots,
-  ProviderDriverKind,
-  ProviderInstanceId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import * as Schema from "effect/Schema";
 import type { AppModelOption } from "./modelSelection";
 import type { ProviderInstanceEntry } from "./providerInstances";

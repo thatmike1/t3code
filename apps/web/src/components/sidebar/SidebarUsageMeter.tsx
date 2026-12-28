@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
 import { GaugeIcon, RefreshCwIcon } from "lucide-react";
 import { memo, useRef, useState } from "react";
@@ -10,11 +10,9 @@ import { environmentPresentations } from "../../state/presentation";
 import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
-import {
-  formatRelativeTimeLabel,
-  formatShortTimestamp,
-  formatUpcomingTimestamp,
-} from "../../timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
+import { mSource } from "gt-react";
+import { formatShortTimestamp, formatUpcomingTimestamp } from "../../timestampFormat";
 import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
@@ -88,7 +86,7 @@ function UsageMeterRowView({
   if (reading.state === "missing") {
     detail = source === null ? "No source configured" : "No reading yet";
   } else if (reading.state === "resetSinceReading") {
-    detail = `Reset ${formatShortTimestamp(reading.resetsAt, timestampFormat)}, not measured since (was ${reading.measuredPercent}% ${formatRelativeTimeLabel(reading.checkedAt, now)})`;
+    detail = `Reset ${formatShortTimestamp(reading.resetsAt, timestampFormat)}, not measured since (was ${reading.measuredPercent}% ${formatRelativeTimeLabel(reading.checkedAt, mSource, now)})`;
   } else {
     const clock = reading.resetsAt
       ? formatUpcomingTimestamp(reading.resetsAt, timestampFormat, now)
@@ -99,7 +97,7 @@ function UsageMeterRowView({
         : row.id === "claudeSession"
           ? `, ${formatSessionReset(reading.resetsAt, clock, now)}`
           : `, resets ${clock}`;
-    detail = `Checked ${formatRelativeTimeLabel(reading.checkedAt, now)}${resets}`;
+    detail = `Checked ${formatRelativeTimeLabel(reading.checkedAt, mSource, now)}${resets}`;
   }
   const where =
     source !== null && (showEnvironment || !source.connected)
@@ -203,8 +201,8 @@ export const SidebarUsageMeter = memo(function SidebarUsageMeter() {
     session.reading.state === "missing"
       ? "Claude 5-hour: no reading"
       : session.reading.state === "resetSinceReading"
-        ? `Claude 5-hour: reset ${formatRelativeTimeLabel(session.reading.resetsAt, now)}, not measured since`
-        : `Claude 5-hour: ${session.reading.usedPercent}% used, checked ${formatRelativeTimeLabel(session.reading.checkedAt, now)}`;
+        ? `Claude 5-hour: reset ${formatRelativeTimeLabel(session.reading.resetsAt, mSource, now)}, not measured since`
+        : `Claude 5-hour: ${session.reading.usedPercent}% used, checked ${formatRelativeTimeLabel(session.reading.checkedAt, mSource, now)}`;
   const footerMuted = session.reading.state !== "measured" || session.reading.stale;
   const showEnvironment = new Set(DRIVERS.map((driver) => sources[driver]?.environmentId)).size > 1;
   const messages =

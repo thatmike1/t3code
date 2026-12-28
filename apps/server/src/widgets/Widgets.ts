@@ -6,7 +6,12 @@ import * as Deferred from "effect/Deferred";
  *
  * @module Widgets
  */
-import { type Widget, WidgetFile, WidgetId, type WidgetsSnapshot } from "@t3tools/contracts";
+import {
+  type Widget,
+  WidgetFile,
+  WidgetId,
+  type WidgetsSnapshot,
+} from "@t3tools/contracts/widgets";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";

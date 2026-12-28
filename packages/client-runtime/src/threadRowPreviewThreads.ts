@@ -5,9 +5,9 @@ import {
   ProjectId,
   RunId,
   RuntimeRequestId,
-  type TabTintColor,
   ThreadId,
 } from "@t3tools/contracts/baseSchemas";
+import type { TabTintColor } from "@t3tools/contracts/tabTint";
 import { IssueTrackerKind } from "@t3tools/contracts/issue";
 import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";

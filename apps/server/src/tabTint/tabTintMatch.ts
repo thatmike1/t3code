@@ -9,8 +9,8 @@
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 
-import type { TabTintColor, ThreadTabTint } from "@t3tools/contracts";
-import { ThreadId } from "@t3tools/contracts";
+import type { TabTintColor, ThreadTabTint } from "@t3tools/contracts/tabTint";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 
 import type { ColoredTab } from "./firefoxSession.ts";
 

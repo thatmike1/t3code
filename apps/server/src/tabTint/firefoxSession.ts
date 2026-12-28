@@ -5,7 +5,7 @@
  *
  * @module firefoxSession
  */
-import type { TabTintColor } from "@t3tools/contracts";
+import type { TabTintColor } from "@t3tools/contracts/tabTint";
 
 export const SIDEBERY_EXT_DATA_KEY = "extension:{3c078156-979c-498b-8990-85f7987dd929}:data";
 
