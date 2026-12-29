@@ -122,38 +122,59 @@ export function useComposerTidy(input: {
 
 const keepFocus = (event: PointerEvent) => event.preventDefault();
 
-export function ComposerTidyButton(props: { tidy: ComposerTidy; disabled: boolean }) {
+// keep the same footprint for the hidden, ready, running and result states.
+const tabWidth = "w-30 max-sm:w-26";
+export function ComposerTidyTab({ tidy, length }: { tidy: ComposerTidy; length: number }) {
   const gt = useGT();
-  const label = props.tidy.running ? gt`Tidying the draft…` : gt`Tidy draft`;
+  const [shown, setShown] = useState(false);
+  const visible = length >= (shown ? 260 : 300);
+  if (visible !== shown) setShown(visible);
+  if (tidy.result) return <ComposerTidyAsks tidy={tidy} />;
+  const label = tidy.running ? gt`Tidying the draft…` : gt`Tidy draft`;
+  const hidden = !visible && !tidy.running;
   return (
-    <Tooltip>
-      <TooltipTrigger
-        delay={300}
-        render={
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            aria-label={label}
-            aria-busy={props.tidy.running}
-            disabled={props.disabled || props.tidy.running}
-            onPointerDown={keepFocus}
-            onClick={props.tidy.run}
-            className="shrink-0"
-          />
-        }
-      >
-        {props.tidy.running ? <Spinner className="size-4" /> : <ListChecksIcon />}
-      </TooltipTrigger>
-      <TooltipPopup className="max-w-72">
-        <div className="flex flex-col gap-1 py-0.5">
-          <p className="font-medium">{label}</p>
-          <p className="text-muted-foreground">
-            {gt`The thread's agent rewrites your draft in your words and checks which of its questions the draft answers.`}
-          </p>
-        </div>
-      </TooltipPopup>
-    </Tooltip>
+    <ComposerBanner.Root
+      density="comfortable"
+      width="content"
+      data-composer-shoulder-tab
+      data-tidy-slot
+      inert={hidden}
+      aria-hidden={hidden}
+      className={cn(
+        tabWidth,
+        "transition-[opacity,translate] duration-150 ease-out motion-reduce:transition-none",
+        hidden && "pointer-events-none translate-y-1 opacity-0",
+      )}
+    >
+      <Tooltip>
+        <TooltipTrigger
+          delay={200}
+          render={
+            <ComposerBanner.Row
+              render={<button type="button" disabled={tidy.running} />}
+              aria-label={label}
+              aria-busy={tidy.running}
+              onPointerDown={keepFocus}
+              onClick={tidy.run}
+              className="text-muted-foreground hover:text-foreground"
+            />
+          }
+        >
+          <ComposerBanner.Icon>
+            {tidy.running ? <Spinner size="sm" /> : <ListChecksIcon />}
+          </ComposerBanner.Icon>
+          <ComposerBanner.Content>{tidy.running ? gt`Tidying` : gt`Tidy`}</ComposerBanner.Content>
+        </TooltipTrigger>
+        <TooltipPopup className="max-w-72">
+          <div className="flex flex-col gap-1 py-0.5">
+            <p className="font-medium">{label}</p>
+            <p className="text-muted-foreground">
+              {gt`The thread's agent rewrites your draft in your words and checks which of its questions the draft answers.`}
+            </p>
+          </div>
+        </TooltipPopup>
+      </Tooltip>
+    </ComposerBanner.Root>
   );
 }
 
@@ -165,7 +186,7 @@ const CLOSE_DELAY_MS = 140;
  * it slides the asks out as a stack of cards; it never discards them, so the list stays reachable
  * until the tidied draft is sent or cleared.
  */
-export function ComposerTidyAsks(props: { tidy: ComposerTidy }) {
+function ComposerTidyAsks(props: { tidy: ComposerTidy }) {
   const gt = useGT();
   const [pinned, setPinned] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -228,9 +249,10 @@ export function ComposerTidyAsks(props: { tidy: ComposerTidy }) {
         density="comfortable"
         width="content"
         data-composer-shoulder-tab
+        data-tidy-slot
         data-chat-composer-tidy-asks="true"
         data-expanded={expanded ? "true" : "false"}
-        className="group/tidy-asks"
+        className={cn("group/tidy-asks", tabWidth)}
         ref={tabRef}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
@@ -268,7 +290,7 @@ export function ComposerTidyAsks(props: { tidy: ComposerTidy }) {
               <ComposerBanner.Count
                 className={cn(open > 0 ? "text-warning-foreground" : "text-muted-foreground")}
               >
-                {open > 0 ? gt`${{ open }} open` : <CheckIcon className="size-3" />}
+                {open > 0 ? open : <CheckIcon className="size-3" />}
               </ComposerBanner.Count>
             </ComposerBanner.Actions>
           ) : null}

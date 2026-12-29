@@ -423,7 +423,7 @@ import { HELD_COMPOSER_SEND_BANNER_ID } from "./ComposerHeldSendBanner";
 import { ComposerControlsBar } from "./ComposerControlsBar";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
-import { ComposerTidyAsks, ComposerTidyButton, useComposerTidy } from "./ComposerTidy";
+import { ComposerTidyTab, useComposerTidy } from "./ComposerTidy";
 import { useFreshSessionArmed } from "./freshSessionArms";
 
 function consumePasteAsTextShortcut(deadline: { current: number }): boolean {
@@ -5218,6 +5218,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             "has-data-[voice-dock=open]:min-w-[min(100%,15rem)]",
             // beside the folded dock's tab an empty column stays, keeping the other tabs at the end
             "[[data-voice-dock-shoulder]+&]:empty:flex",
+            "group-has-data-[tidy-slot]/composer-stack:empty:flex",
           )}
         >
           <ComposerBannerStack items={shelfItems} />
@@ -5251,7 +5252,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           ) : null}
         </ComposerBanner.Column>
         <SideChatShoulderTabs threadRef={routeThreadRef} />
-        <ComposerTidyAsks tidy={composerTidy} />
+        {tidyThreadId !== null ? (
+          <ComposerTidyTab key={tidyThreadId} tidy={composerTidy} length={prompt.trim().length} />
+        ) : null}
         <ComposerStashBadge
           count={stashQueue.length}
           menuOpen={isStashMenuOpen}
@@ -5689,12 +5692,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     keepFullHistory={props.keepFullHistory}
                     onToggleKeepFullHistory={props.onToggleKeepFullHistory}
                   >
-                    {tidyThreadId !== null && (prompt.trim().length > 0 || composerTidy.running) ? (
-                      <ComposerTidyButton
-                        tidy={composerTidy}
-                        disabled={prompt.trim().length === 0}
-                      />
-                    ) : null}
                     {speechControls}
                     <VoiceInputSetup
                       environmentId={speechInput.transcriptionEnvironmentId}
