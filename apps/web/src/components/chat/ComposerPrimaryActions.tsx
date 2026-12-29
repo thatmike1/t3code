@@ -35,8 +35,9 @@ import {
   resolveComposerDispatchMode,
 } from "@t3tools/client-runtime/state/composer-dispatch";
 
+// a 20px outer radius scales to 16px on desktop, keeping the inner corners near 3px.
 const splitRight =
-  "h-9 w-[52px] max-sm:pointer-coarse:h-11 rounded-l-sm rounded-r-full sm:h-8 sm:w-[46px] enabled:hover:scale-100";
+  "h-9 w-[52px] max-sm:pointer-coarse:h-11 rounded-l-sm rounded-r-3xl sm:h-8 sm:w-[46px] enabled:hover:scale-100";
 
 function SendArrow() {
   return (
@@ -350,7 +351,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
           className={cn(
             "relative isolate flex shrink-0 cursor-pointer items-center justify-center text-muted-foreground disabled:cursor-default disabled:opacity-50",
             split
-              ? "h-9 w-11 max-sm:pointer-coarse:h-11 rounded-l-full rounded-r-sm bg-foreground/10 enabled:hover:brightness-115 sm:h-8 sm:w-[34px]"
+              ? "h-9 w-11 max-sm:pointer-coarse:h-11 rounded-l-3xl rounded-r-sm bg-foreground/10 enabled:hover:brightness-115 sm:h-8 sm:w-[34px]"
               : "size-9 max-sm:pointer-coarse:size-11 rounded-full enabled:hover:bg-accent enabled:hover:text-foreground sm:size-8",
             split &&
               buttonArtworkVariant === "scribble" &&
@@ -367,8 +368,9 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       ) : null}
       <span
         className={cn(
-          "pointer-events-none -rotate-45",
-          split && "translate-x-[1.5px] -translate-y-px",
+          "pointer-events-none",
+          !(split && isForkArtworkDirection(buttonArtworkVariant)) && "-rotate-45",
+          split && "translate-x-px -translate-y-px",
         )}
       >
         {split && isForkArtworkDirection(buttonArtworkVariant) ? (
