@@ -40,13 +40,13 @@ describe("client settings icon updates", () => {
       );
       return Effect.gen(function* () {
         const store = yield* DesktopClientSettings.DesktopClientSettings;
-        for (const forkArtwork of ["bonsai", "scribble", "off", "paint"] as const) {
+        for (const forkArtwork of ["scribble", "off", "paint"] as const) {
           const settings = { ...DEFAULT_CLIENT_SETTINGS, forkArtwork };
           yield* setClientSettings.handler(settings);
           assert.equal(Option.getOrThrow(yield* store.get).forkArtwork, forkArtwork);
           yield* setClientSettings.handler({ ...settings, confirmQuit: "direct" });
         }
-        assert.deepEqual(windowIcons, ["bonsai", "scribble", "off", "paint"]);
+        assert.deepEqual(windowIcons, ["scribble", "off", "paint"]);
         assert.deepEqual(installedIcons, windowIcons);
       }).pipe(Effect.provide(layer));
     },

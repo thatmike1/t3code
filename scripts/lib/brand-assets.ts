@@ -1,6 +1,5 @@
 export const BRAND_ASSET_PATHS = {
   forkPaintIconPng: "assets/fork/paint-icon-1024.png",
-  forkBonsaiIconPng: "assets/fork/bonsai-icon-1024.png",
   forkWindowsIconIco: "assets/fork/paint-windows.ico",
 
   developmentIconComposerProject: "assets/dev/app-icon.icon",

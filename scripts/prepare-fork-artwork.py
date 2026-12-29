@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cut regenerated sheets: python3 scripts/prepare-fork-artwork.py --source-dir PATH.
 
-Requires Pillow. Input names are {paint,bonsai}-{dark,light}-sheet.png. Bounds
+Requires Pillow. Input names are {style}-{dark,light}-sheet.png. Bounds
 are detected from the matte, blank separator and green key, rather than a fixed
 sheet grid. Outputs go to apps/web/public/fork-artwork by default.
 """
@@ -109,7 +109,8 @@ def main():
     )
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    for direction in ("paint", "bonsai"):
+    for sheet in args.source_dir.glob("*-dark-sheet.png"):
+        direction = sheet.name.removesuffix("-dark-sheet.png")
         for theme in ("dark", "light"):
             prepare(args.source_dir, args.output_dir, direction, theme)
 

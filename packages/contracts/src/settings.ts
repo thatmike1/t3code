@@ -259,8 +259,59 @@ export const EnvironmentIdentificationMode = Schema.Literals([
 export type EnvironmentIdentificationMode = typeof EnvironmentIdentificationMode.Type;
 export const DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE: EnvironmentIdentificationMode = "artwork";
 
-export const ForkArtwork = Schema.Literals(["paint", "bonsai", "scribble", "off"]);
+export const SideChatButton = Schema.Literals(["split", "separate", "off"]);
+export type SideChatButton = typeof SideChatButton.Type;
+
+// paths are relative to the web public directory, except the shared desktop icon in assets/fork.
+interface ForkArtworkTheme {
+  strip: string;
+  circle: string;
+  arrow: string;
+  sideArrow: string;
+  sendSurface: string;
+  sideSurface: string;
+}
+
+function paintTheme(theme: "light" | "dark"): ForkArtworkTheme {
+  const base = `/fork-artwork/paint-${theme}`;
+  return {
+    strip: `${base}-strip.webp`,
+    circle: `${base}-circle.webp`,
+    arrow: `${base}-arrow.png`,
+    sideArrow: `${base}-arrow.png`,
+    // crop the sky around the moon instead of stretching the round button into an oval.
+    sendSurface: `url(${base}-strip.webp) right -112.525px top -0.745px / 414.72px auto no-repeat`,
+    sideSurface: theme === "dark" ? "#374661" : "#c2cfdf",
+  };
+}
+
+export const FORK_ARTWORK = {
+  paint: {
+    label: "Paint",
+    appIcon: "paint-icon-1024.png",
+    dark: paintTheme("dark"),
+    light: paintTheme("light"),
+  },
+} satisfies Record<
+  string,
+  { label: string; appIcon: string; dark: ForkArtworkTheme; light: ForkArtworkTheme }
+>;
+export const FORK_ARTWORK_IDS = Object.keys(FORK_ARTWORK) as Array<keyof typeof FORK_ARTWORK>;
+export const ForkArtwork = Schema.Literals([...FORK_ARTWORK_IDS, "scribble", "off"] as const);
 export type ForkArtwork = typeof ForkArtwork.Type;
+export const forkIconArtwork = (artwork: ForkArtwork) =>
+  FORK_ARTWORK[artwork === "off" || artwork === "scribble" ? "paint" : artwork];
+
+// only the retired setting is accepted on read. writes and the picker use the current registry.
+const StoredForkArtwork = Schema.Literals([...ForkArtwork.literals, "bonsai"] as const).pipe(
+  Schema.decodeTo(
+    ForkArtwork,
+    SchemaTransformation.transform({
+      decode: (value): ForkArtwork => (value === "bonsai" ? "paint" : value),
+      encode: (value) => value,
+    }),
+  ),
+);
 
 export const SnapShotKeyChord = KeybindingShortcut.check(
   Schema.makeFilter(
@@ -608,7 +659,9 @@ export const ClientSettingsSchema = Schema.Struct({
   environmentIdentificationMode: EnvironmentIdentificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE)),
   ),
-  forkArtwork: ForkArtwork.pipe(Schema.withDecodingDefault(Effect.succeed("paint"))),
+  sideChatButton: SideChatButton.pipe(Schema.withDecodingDefault(Effect.succeed("separate"))),
+  microphoneButton: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  forkArtwork: StoredForkArtwork.pipe(Schema.withDecodingDefault(Effect.succeed("paint"))),
   glassOpacity: GlassOpacity.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_GLASS_OPACITY)),
   ),

@@ -1,4 +1,8 @@
-import { DEFAULT_CLIENT_SETTINGS, type ForkArtwork } from "@t3tools/contracts/settings";
+import {
+  DEFAULT_CLIENT_SETTINGS,
+  forkIconArtwork,
+  type ForkArtwork,
+} from "@t3tools/contracts/settings";
 import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -461,7 +465,7 @@ export const make = Effect.gen(function* () {
   const artworkIconPath = (artwork: ForkArtwork) =>
     environment.path.join(
       iconsDir,
-      `${environment.linuxDesktopEntryName}.${artwork === "bonsai" ? "bonsai" : "paint"}.png`,
+      `${environment.linuxDesktopEntryName}.${forkIconArtwork(artwork).appIcon.replace(/-icon-1024\.png$/, "")}.png`,
     );
 
   // a launcher with a themed Icon= name (often read-only, so the entry above cannot be

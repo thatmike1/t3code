@@ -435,7 +435,7 @@ describe("DesktopWindow", () => {
     Effect.gen(function* () {
       const host = makeFakeBrowserWindow();
       const createdWindowOptions: Electron.BrowserWindowConstructorOptions[] = [];
-      const artworkIconPath = "/bundle/fork/bonsai-icon-1024.png";
+      const artworkIconPath = "/bundle/fork/paint-icon-1024.png";
       const layer = layerTest({
         window: host.window,
         createCount: yield* Ref.make(0),
@@ -448,7 +448,7 @@ describe("DesktopWindow", () => {
         const desktopWindow = yield* DesktopWindow.DesktopWindow;
         yield* desktopWindow.createMain;
         assert.equal(createdWindowOptions[0]?.icon, artworkIconPath);
-        yield* desktopWindow.syncIcon("bonsai");
+        yield* desktopWindow.syncIcon("paint");
         assert.deepEqual(host.setIcon.mock.calls, [[artworkIconPath]]);
       }).pipe(Effect.provide(layer));
     }),

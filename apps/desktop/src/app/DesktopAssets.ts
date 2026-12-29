@@ -1,4 +1,4 @@
-import type { ForkArtwork } from "@t3tools/contracts/settings";
+import { type ForkArtwork, forkIconArtwork } from "@t3tools/contracts/settings";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -128,16 +128,6 @@ const resolveIconPath = Effect.fn("desktop.assets.resolveIconPath")(function* (
   return yield* resolveResourcePath(`icon.${ext}`);
 });
 
-function resolveArtworkIconFileName(artwork: ForkArtwork): string {
-  const fileNames = {
-    paint: "paint-icon-1024.png",
-    bonsai: "bonsai-icon-1024.png",
-    scribble: "paint-icon-1024.png",
-    off: "paint-icon-1024.png",
-  } satisfies Record<ForkArtwork, string>;
-  return fileNames[artwork];
-}
-
 /** @public service construction is part of the canonical Effect module API. */
 export const make = Effect.gen(function* () {
   const context = yield* Effect.context<
@@ -154,7 +144,7 @@ export const make = Effect.gen(function* () {
     resolveArtworkIconPath: Effect.fn("desktop.assets.resolveArtworkIconPath")(
       function* (artwork) {
         const environment = yield* DesktopEnvironment.DesktopEnvironment;
-        const fileName = resolveArtworkIconFileName(artwork);
+        const fileName = forkIconArtwork(artwork).appIcon;
         if (!environment.isPackaged) {
           const fileSystem = yield* FileSystem.FileSystem;
           const sourcePath = environment.path.join(environment.rootDir, "assets/fork", fileName);

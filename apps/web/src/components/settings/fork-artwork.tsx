@@ -1,5 +1,5 @@
 import { useGT } from "gt-react";
-import { DEFAULT_CLIENT_SETTINGS, ForkArtwork } from "@t3tools/contracts/settings";
+import { DEFAULT_CLIENT_SETTINGS, ForkArtwork, FORK_ARTWORK } from "@t3tools/contracts/settings";
 import * as Schema from "effect/Schema";
 
 import { useClientSettings, updateClientSettings } from "../../hooks/useSettings";
@@ -7,12 +7,8 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { SettingResetButton, SettingsRow } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 
-const LABELS: Record<ForkArtwork, string> = {
-  paint: "MS Paint",
-  bonsai: "Bonsai",
-  scribble: "Scribble",
-  off: "Off",
-};
+const label = (id: ForkArtwork) =>
+  id === "off" ? "Off" : id === "scribble" ? "Scribble" : FORK_ARTWORK[id].label;
 const isForkArtwork = Schema.is(ForkArtwork);
 
 export function ForkArtworkSettings() {
@@ -40,12 +36,12 @@ export function ForkArtworkSettings() {
           }}
         >
           <SelectTrigger size="sm" className="w-full sm:w-40" aria-label="Fork artwork">
-            <SelectValue>{LABELS[artwork]}</SelectValue>
+            <SelectValue>{label(artwork)}</SelectValue>
           </SelectTrigger>
           <SelectPopup align="end" alignItemWithTrigger={false}>
             {ForkArtwork.literals.map((value) => (
               <SelectItem hideIndicator key={value} value={value}>
-                {LABELS[value]}
+                {label(value)}
               </SelectItem>
             ))}
           </SelectPopup>

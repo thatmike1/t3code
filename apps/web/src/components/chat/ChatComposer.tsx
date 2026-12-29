@@ -2601,7 +2601,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   );
   const startSetupRecording = useStableCallback(() => void speechInput.setup.startRecording());
   // Another draft's recording dims this mic in place, so the footer keeps its width.
-  const showMic = speechInput.available || speechDownload || speechInput.busyElsewhere;
+  const showMic =
+    (settings.microphoneButton || speechInput.state.phase !== "idle" || speechDownload) &&
+    (speechInput.available || speechDownload || speechInput.busyElsewhere);
   const speechControls =
     showMic || speechInput.state.phase === "error" ? (
       <>
@@ -5655,8 +5657,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     canSteer={canSteer}
                     alternateShortcutLabel={alternateSendShortcutLabel}
                     sideChat={
-                      sideChatOffered
+                      sideChatOffered && settings.sideChatButton !== "off"
                         ? {
+                            split: settings.sideChatButton === "split",
                             onStart: startSideChat,
                             disabled: sideChatBlocked,
                             shortcut: shortcutLabelForCommand(keybindings, "composer.sideChat", {

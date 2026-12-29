@@ -75,7 +75,7 @@ function setup(artwork: ForkArtwork, theme: "dark" | "light" = "dark") {
 
 describe("fork composer artwork", () => {
   it.each(["dark", "light"] as const)("renders each artwork option in %s", async (theme) => {
-    for (const artwork of ["paint", "bonsai", "scribble", "off"] as const) {
+    for (const artwork of ["paint", "scribble", "off"] as const) {
       setup(artwork, theme);
       await using screen = await renderActions();
       const button = screen.container.querySelector('button[aria-label="Submit message"]');
@@ -83,7 +83,7 @@ describe("fork composer artwork", () => {
       expect(screen.container.querySelector('[aria-label="fork"]') !== null).toBe(
         artwork !== "off",
       );
-      if (artwork === "paint" || artwork === "bonsai") {
+      if (artwork === "paint") {
         expect(button?.querySelector("img")?.getAttribute("src")).toBe(
           `/fork-artwork/${artwork}-${theme}-circle.webp`,
         );
@@ -96,6 +96,27 @@ describe("fork composer artwork", () => {
       }
     }
   });
+
+  it.each([true, false])(
+    "starts a side chat without submitting the form (split %s)",
+    async (split) => {
+      setup("paint");
+      const onStart = vi.fn();
+      const onSubmitMessage = vi.fn();
+      await using screen = await renderActions({
+        sideChat: { split, onStart, disabled: false, shortcut: "Alt+S" },
+        onSubmitMessage,
+      });
+      const side = screen.container.querySelector<HTMLButtonElement>(
+        'button[aria-label="Send to side chat"]',
+      )!;
+      expect(Boolean(side.closest("[data-split-send]"))).toBe(split);
+      expect(side.type).toBe("button");
+      side.click();
+      expect(onStart).toHaveBeenCalledOnce();
+      expect(onSubmitMessage).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(["Nightly", "Dev"])("Off preserves upstream %s artwork", async (stage) => {
     setup("off");
@@ -117,21 +138,27 @@ describe("fork composer artwork", () => {
     expect(screen.container.querySelector('[aria-label="fork"]')).toBeNull();
   });
 
-  it.each(["paint", "bonsai", "scribble"] as const)(
-    "keeps %s status controls clear",
-    async (artwork) => {
-      setup(artwork);
-      for (const state of [
-        { isSendBusy: true },
-        { canResume: true, hasSendableContent: false },
-        { isRunning: true, canInterrupt: true, hasSendableContent: false },
-      ]) {
-        await using screen = await renderActions(state);
-        const button = screen.container.querySelector("button");
-        expect(button).not.toBeNull();
-        expect(button?.querySelector("img, [data-stage-art]")).toBeNull();
-        expect(button?.querySelector("svg")).not.toBeNull();
-      }
-    },
-  );
+  it.each(["paint", "scribble"] as const)("keeps %s status controls clear", async (artwork) => {
+    setup(artwork);
+    for (const state of [
+      { isSendBusy: true },
+      { isSendHeld: true },
+      { isEditingQueuedMessage: true },
+      { isRunning: true },
+      { canResume: true, hasSendableContent: false },
+      { isRunning: true, canInterrupt: true, hasSendableContent: false },
+    ]) {
+      await using screen = await renderActions({
+        ...state,
+        sideChat: { split: true, onStart: () => {}, disabled: false, shortcut: null },
+      });
+      expect(
+        screen.container.querySelector("[data-split-send] img, [data-split-send] [data-stage-art]"),
+      ).toBeNull();
+      const button = screen.container.querySelector("button");
+      expect(button).not.toBeNull();
+      expect(button?.querySelector("img, [data-stage-art]")).toBeNull();
+      expect(button?.querySelector("svg")).not.toBeNull();
+    }
+  });
 });

@@ -470,11 +470,33 @@ describe("ClientSettings chat layout", () => {
   });
 });
 
+describe("fork composer controls", () => {
+  it("keeps the existing mic alongside a separate side chat button", () => {
+    expect(decodeClientSettings({})).toMatchObject({
+      sideChatButton: "separate",
+      microphoneButton: true,
+    });
+  });
+  it.each(["separate", "split", "off"])(
+    "persists %s independently of dictation",
+    (sideChatButton) => {
+      const patch = { sideChatButton, microphoneButton: false };
+      expect(decodeClientSettingsPatch(patch)).toEqual(patch);
+      expect(encodeClientSettings(decodeClientSettings(patch))).toMatchObject(patch);
+    },
+  );
+});
+
 describe("fork artwork client preference", () => {
   it("defaults existing clients to MS Paint", () => {
     expect(decodeClientSettings({}).forkArtwork).toBe("paint");
   });
-  it.each(["paint", "bonsai", "scribble", "off"])(
+  it("migrates the retired style without discarding other preferences", () => {
+    const saved = decodeClientSettings({ forkArtwork: "bonsai", chatLeftGutter: 64 });
+    expect(saved).toMatchObject({ forkArtwork: "paint", chatLeftGutter: 64 });
+    expect(encodeClientSettings(saved).forkArtwork).toBe("paint");
+  });
+  it.each(["paint", "scribble", "off"])(
     "persists %s without changing environment identification",
     (forkArtwork) => {
       const settings = decodeClientSettings({ forkArtwork, environmentIdentificationMode: "pill" });

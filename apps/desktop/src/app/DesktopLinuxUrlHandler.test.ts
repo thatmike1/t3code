@@ -292,14 +292,14 @@ describe("DesktopLinuxUrlHandler", () => {
         const recorded = emptyRecording();
         const handler = yield* DesktopLinuxUrlHandler.DesktopLinuxUrlHandler.pipe(
           Effect.provide(
-            layerHandler(recorded, { iconSource: "/bundle/fork/bonsai-icon-1024.png" }),
+            layerHandler(recorded, { iconSource: "/bundle/fork/paint-icon-1024.png" }),
           ),
         );
-        yield* handler.syncIcon("bonsai");
+        yield* handler.syncIcon("paint");
         assert.deepEqual(recorded.copies, []);
         assert.deepEqual(recorded.icons, [
           {
-            path: "/home/alice/.local/share/icons/com.t3tools.T3Code.desktop.bonsai.png",
+            path: "/home/alice/.local/share/icons/com.t3tools.T3Code.desktop.paint.png",
             bytes: [...ICON_BYTES],
           },
         ]);
@@ -310,38 +310,37 @@ describe("DesktopLinuxUrlHandler", () => {
         );
         assert.include(
           recorded.files[0]?.content ?? "",
-          "Icon=/home/alice/.local/share/icons/com.t3tools.T3Code.desktop.bonsai.png",
+          "Icon=/home/alice/.local/share/icons/com.t3tools.T3Code.desktop.paint.png",
         );
         assert.deepEqual(recorded.commands, []);
       }),
   );
 
-  it.effect("restores the persisted Bonsai icon at startup", () =>
+  it.effect("restores the persisted Paint icon at startup", () =>
     Effect.gen(function* () {
       const recorded = emptyRecording();
       yield* runRegister(recorded, {
-        settings: { ...DEFAULT_CLIENT_SETTINGS, forkArtwork: "bonsai" },
-        iconSource: "/bundle/fork/bonsai-icon-1024.png",
+        settings: { ...DEFAULT_CLIENT_SETTINGS, forkArtwork: "paint" },
+        iconSource: "/bundle/fork/paint-icon-1024.png",
       });
       assert.deepEqual(recorded.copies, []);
       assert.deepEqual(recorded.icons, [
         {
-          path: "/home/alice/.local/share/icons/com.t3tools.T3Code.desktop.bonsai.png",
+          path: "/home/alice/.local/share/icons/com.t3tools.T3Code.desktop.paint.png",
           bytes: [...ICON_BYTES],
         },
       ]);
       assert.include(
         recorded.files[0]?.content ?? "",
-        "Icon=/home/alice/.local/share/icons/com.t3tools.T3Code.desktop.bonsai.png",
+        "Icon=/home/alice/.local/share/icons/com.t3tools.T3Code.desktop.paint.png",
       );
     }),
   );
 
   // fork: registration installs the app-id theme icons after syncIcon, so they must carry the
-  // chosen artwork too, or a Bonsai user's dock shows Paint.
+  // chosen artwork too.
   it.effect.each([
-    { artwork: "bonsai", sized: true, expected: "bonsai" },
-    { artwork: "bonsai", sized: false, expected: "bundled" },
+    { artwork: "paint", sized: false, expected: "bundled" },
     { artwork: "paint", sized: true, expected: "paint" },
   ] as const)(
     "leaves the $expected icon at both app-id aliases for $artwork artwork (sized: $sized)",
@@ -350,7 +349,7 @@ describe("DesktopLinuxUrlHandler", () => {
         const recorded = emptyRecording();
         const apps = "/home/alice/.local/share/icons/hicolor/256x256/apps";
         const bytes = (value: number) => new Uint8Array([137, 80, 78, 71, value]);
-        const icon = { bonsai: bytes(1), paint: bytes(2), bundled: bytes(3), stale: bytes(4) };
+        const icon = { paint: bytes(2), bundled: bytes(3), stale: bytes(4) };
         const disk = new Map<string, Uint8Array>([
           [`/bundle/fork/${artwork}-icon-1024.png`, ICON_BYTES],
           ["/bundle/icons/256x256.png", icon.bundled],

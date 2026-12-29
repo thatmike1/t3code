@@ -66,15 +66,14 @@ describe("DesktopAssets", () => {
       assert.match(Option.getOrThrow(icons.png), /assets\/fork\/paint-icon-1024\.png$/);
       assert.isTrue(Option.isNone(icons.icns));
       assert.equal(
-        Option.getOrThrow(yield* assets.resolveArtworkIconPath("bonsai")),
-        "/repo/assets/fork/bonsai-icon-1024.png",
+        Option.getOrThrow(yield* assets.resolveArtworkIconPath("paint")),
+        "/repo/assets/fork/paint-icon-1024.png",
       );
     }),
   );
 
   it.effect.each([
     ["paint", "paint-icon-1024.png"],
-    ["bonsai", "bonsai-icon-1024.png"],
     ["scribble", "paint-icon-1024.png"],
     ["off", "paint-icon-1024.png"],
   ] as const)("resolves packaged %s artwork to %s", ([artwork, fileName]) =>
@@ -105,7 +104,7 @@ describe("DesktopAssets", () => {
         ),
       );
       assert.equal(
-        Option.getOrThrow(yield* assets.resolveArtworkIconPath("bonsai")),
+        Option.getOrThrow(yield* assets.resolveArtworkIconPath("paint")),
         "/repo/apps/desktop/resources/icon.png",
       );
     }),

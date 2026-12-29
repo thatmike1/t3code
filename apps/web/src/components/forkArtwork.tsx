@@ -1,21 +1,16 @@
 import { useId } from "react";
-import type { ForkArtwork } from "@t3tools/contracts/settings";
+import { FORK_ARTWORK, type ForkArtwork } from "@t3tools/contracts/settings";
 
 import { useTheme } from "../hooks/useTheme";
 
 export type ForkArtworkDirection = Exclude<ForkArtwork, "off" | "scribble">;
 
 export function isForkArtworkDirection(value: string | null): value is ForkArtworkDirection {
-  return value === "paint" || value === "bonsai";
+  return value !== null && Object.hasOwn(FORK_ARTWORK, value);
 }
 
 export function resolveForkArtworkAssets(direction: ForkArtworkDirection, theme: "dark" | "light") {
-  const base = `/fork-artwork/${direction}-${theme}`;
-  return {
-    strip: `${base}-strip.webp`,
-    circle: `${base}-circle.webp`,
-    arrow: `${base}-arrow.png`,
-  };
+  return FORK_ARTWORK[direction][theme];
 }
 
 export function ForkArtworkImage({
@@ -23,11 +18,20 @@ export function ForkArtworkImage({
   slot,
 }: {
   direction: ForkArtworkDirection;
-  slot: "strip" | "circle" | "arrow";
+  slot: keyof ReturnType<typeof resolveForkArtworkAssets>;
 }) {
   const patternId = useId();
   const { resolvedTheme } = useTheme();
   const assets = resolveForkArtworkAssets(direction, resolvedTheme);
+  if (slot === "sendSurface" || slot === "sideSurface") {
+    return (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
+        style={{ background: assets[slot] }}
+      />
+    );
+  }
   if (slot === "strip") {
     return (
       <>
@@ -55,7 +59,13 @@ export function ForkArtworkImage({
       aria-hidden="true"
       draggable={false}
       src={assets[slot]}
-      className={slot === "circle" ? "h-full w-full" : "pointer-events-none size-5"}
+      className={
+        slot === "circle"
+          ? "h-full w-full"
+          : slot === "sideArrow"
+            ? "pointer-events-none size-4"
+            : "pointer-events-none size-5"
+      }
     />
   );
 }
