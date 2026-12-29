@@ -10,6 +10,7 @@ import {
 } from "react";
 import { msg, useGT, useMessages } from "gt-react";
 import {
+  ArrowUpLeftIcon,
   CheckIcon,
   ChevronLeftIcon,
   Minimize2Icon,
@@ -46,6 +47,7 @@ interface PendingActionState {
 interface ComposerPrimaryActionsProps {
   /** Footer controls (dictation) that always sit right before the primary button. */
   children?: ReactNode;
+  sideChat?: { onStart: () => void; disabled: boolean; shortcut: string | null } | undefined;
   compact: boolean;
   canOperateThread: boolean;
   pendingAction: PendingActionState | null;
@@ -282,6 +284,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   canSteer = true,
   alternateShortcutLabel = null,
   stopShortcutLabel = null,
+  sideChat,
   voiceInputActive = false,
   isSendBusy,
   isSendHeld = false,
@@ -358,6 +361,28 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   const isSendDisabled = !canOperateThread || sendDisabledReason !== null;
   const stageBackdropVariant = useSidebarStageBackdropVariant(environmentIdentificationMode);
 
+  const sideChatLabel = hasSendableContent ? gt`Send to side chat` : gt`Start side chat`;
+  const sideButton = sideChat ? (
+    <SharedTooltipTrigger
+      label={
+        <>
+          {sideChatLabel} {sideChat.shortcut ? <kbd>{sideChat.shortcut}</kbd> : null}
+        </>
+      }
+      render={
+        <button
+          type="button"
+          aria-label={sideChatLabel}
+          disabled={sideChat.disabled}
+          {...pointerFocusProps}
+          onClick={sideChat.onStart}
+          className="relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground enabled:hover:bg-accent enabled:hover:text-foreground disabled:cursor-default disabled:opacity-50 sm:size-8"
+        />
+      }
+    >
+      <ArrowUpLeftIcon aria-hidden="true" className="size-4" />
+    </SharedTooltipTrigger>
+  ) : null;
   const renderStopGenerationButton = (insidePendingAction: boolean) => (
     <StopGenerationButton
       key="interrupt"
@@ -452,6 +477,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     return (
       <>
         {children}
+        {sideButton}
         {renderStopGenerationButton(false)}
       </>
     );
@@ -588,6 +614,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     return withStopButton(
       <>
         {children}
+        {sideButton}
         {submit}
       </>,
     );
@@ -629,6 +656,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         <span className="text-muted-foreground">{compactTokens}</span>
       </SharedTooltipTrigger>
       {children}
+      {sideButton}
       {submit}
     </div>,
   );

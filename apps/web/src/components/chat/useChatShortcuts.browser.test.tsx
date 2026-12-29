@@ -86,6 +86,7 @@ function Chat(props: {
   scriptsRan?: string[];
   queued?: string[];
   contextReads?: string[];
+  sideChats?: string[];
   copied?: string[];
   previewFocus?: boolean;
 }) {
@@ -93,7 +94,9 @@ function Chat(props: {
     enabled: !props.disabled,
     keybindings: [
       ...stopBindings,
-      ...DEFAULT_RESOLVED_KEYBINDINGS.filter((rule) => rule.command === "composer.model.slot3"),
+      ...DEFAULT_RESOLVED_KEYBINDINGS.filter(
+        (rule) => rule.command === "composer.model.slot3" || rule.command === "composer.sideChat",
+      ),
       ctrl("j", "composer.model.slot2", true),
       ctrl("f", "chat.find"),
       ctrl("m", "modelPicker.toggle", true),
@@ -129,6 +132,10 @@ function Chat(props: {
           props.composerKeys.push(key);
           return true;
         },
+        startSideChat: () => {
+          props.sideChats?.push("side");
+          return true;
+        },
         selectQuickModel: (command) => {
           props.models?.push(command);
           return true;
@@ -154,6 +161,13 @@ function Chat(props: {
 
 // router: false because the chat shortcuts and the launcher stand-in never navigate.
 const options = { router: false } as const;
+
+it("opens a side chat with Alt+S", async () => {
+  const sideChats: string[] = [];
+  await using _screen = await render(<Chat composerKeys={[]} sideChats={sideChats} />, options);
+  await userEvent.keyboard("{Alt>}s{/Alt}");
+  expect(sideChats).toEqual(["side"]);
+});
 
 it("routes default and reassigned model keys to the composer", async () => {
   const models: string[] = [];

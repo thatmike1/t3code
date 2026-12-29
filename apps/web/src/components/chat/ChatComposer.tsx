@@ -480,6 +480,7 @@ export interface ChatComposerHandle {
   replyToResponse: (response: ResponseContextRecord) => boolean;
   openModelPicker: () => void;
   stepReasoningEffort: (direction: 1 | -1) => void;
+  startSideChat: () => boolean;
   /** fork: a model shortcut slot picks its model for a thread that has not started; false lets the key through */
   selectQuickModel: (command: KeybindingCommand) => boolean;
   toggleModelPicker: () => void;
@@ -567,6 +568,7 @@ export interface ChatComposerProps {
   keepFullHistory: boolean;
   onToggleKeepFullHistory: () => void;
   onUsageLimitsCommand?: (() => void) | undefined;
+  onSendSideChat?: () => void;
   sideChatAvailable?: boolean;
   sideChatDisabledReason?: string | null;
   onForkLatest?: ForkLatest | undefined;
@@ -4645,6 +4647,26 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const composerBelongsToThread = (threadRef: ScopedThreadRef) =>
     threadRef.environmentId === environmentId && threadRef.threadId === activeThreadId;
 
+  const sideChatOffered =
+    props.sideChatAvailable &&
+    props.sideChatDisabledReason == null &&
+    !!props.onSendSideChat &&
+    canOperateThread &&
+    !activePendingProgress;
+  const sideChatBlocked =
+    submissionBlocked ||
+    isEditingQueuedMessage ||
+    isSendBusy ||
+    composerSendHeld ||
+    speechInput.freezesEditor ||
+    voiceInputActive ||
+    keys.length > 0;
+  const startSideChat = useStableCallback(() => {
+    if (!sideChatOffered || sideChatBlocked || notifyIfDraftWorkPending(attachmentTargetKey, m))
+      return false;
+    props.onSendSideChat?.();
+    return true;
+  });
   useImperativeHandle(
     composerRef,
     () => ({
@@ -4824,6 +4846,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         if (command === "composer.effort") markOpenToEffort(trigger);
         trigger.click();
       },
+      startSideChat,
       compactContext: compactThreadContextStable,
       isModelPickerOpen: () => isComposerModelPickerOpen,
       isVoiceInputActive: () => voiceInputActive,
@@ -4964,6 +4987,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       },
     }),
     [
+      startSideChat,
       activeThread,
       activeThreadId,
       addComposerAttachments,
@@ -5630,6 +5654,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     followUpBehavior={followUpBehavior}
                     canSteer={canSteer}
                     alternateShortcutLabel={alternateSendShortcutLabel}
+                    sideChat={
+                      sideChatOffered
+                        ? {
+                            onStart: startSideChat,
+                            disabled: sideChatBlocked,
+                            shortcut: shortcutLabelForCommand(keybindings, "composer.sideChat", {
+                              context: { composerFocus: true },
+                            }),
+                          }
+                        : undefined
+                    }
                     stopShortcutLabel={stopShortcutLabel}
                     voiceInputActive={voiceInputActive}
                     isSendBusy={isSendBusy}

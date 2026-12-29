@@ -12,6 +12,7 @@ const COMPOSER_SHORTCUT_KEYS = [
   "modelPicker.toggle",
   "composer.increaseEffort",
   "composer.decreaseEffort",
+  "composer.sideChat",
   "composer.host",
   "composer.effort",
   "composer.mode",
@@ -57,6 +58,8 @@ export function composerShortcutCommands(
     "composer.decreaseEffort": ({ event }) => {
       if (!event.repeat) composerRef.current?.stepReasoningEffort(-1);
     },
+    "composer.sideChat": ({ event }) =>
+      event.repeat ? undefined : (composerRef.current?.startSideChat() ?? false),
     "composer.host": openControl(composerRef, "composer.host"),
     "composer.effort": openControl(composerRef, "composer.effort"),
     "composer.mode": openControl(composerRef, "composer.mode"),

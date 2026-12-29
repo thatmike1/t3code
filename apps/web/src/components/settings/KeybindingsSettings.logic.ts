@@ -58,6 +58,7 @@ function compareCommands(
 
 const forkCommands = new Set<KeybindingCommand>([
   ...QUICK_MODEL_KEYBINDING_COMMANDS,
+  "composer.sideChat",
   "chat.newHome",
   "voice.playPause",
   "voice.toggleSummary",
@@ -630,6 +631,7 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "theme.select": msg("Theme: Select"),
   "appearance.cycle": msg("Appearance: Cycle"),
   "themeEditor.toggle": msg("Theme Editor: Toggle"),
+  "composer.sideChat": msg("Composer: Start side chat"),
   "composer.stash": msg("Composer: Stash"),
   "composer.host": msg("Composer: Host"),
   "composer.cycleHost": msg("Composer: Cycle Host"),
