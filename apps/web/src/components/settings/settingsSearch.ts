@@ -24,6 +24,7 @@ export type SettingsPath =
   | "/settings/general"
   | "/settings/diagnostics"
   | "/settings/voice"
+  | "/settings/fork"
   | "/settings/appearance"
   | "/settings/chat"
   | "/settings/diffs"
@@ -107,6 +108,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string | Msg
   "/settings/diagnostics": msg("Diagnostics"),
   "/settings/projects": msg("Projects"),
   "/settings/general": msg("General"),
+  "/settings/fork": msg("Fork"),
   "/settings/appearance": msg("Appearance"),
   "/settings/chat": msg("Chat"),
   "/settings/diffs": msg("Diffs & pull requests"),
@@ -152,6 +154,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
     headingHidden: true,
     paths: [
       "/settings/general",
+      "/settings/fork",
       "/settings/appearance",
       "/settings/chat",
       "/settings/diffs",
@@ -449,9 +452,41 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/appearance",
   },
   {
+    id: "side-chat-button",
+    title: msg("Side chat button"),
+    to: "/settings/fork",
+    searchTerms: [msg("split send separate icon composer shortcut Alt S")],
+  },
+  {
+    id: "microphone-button",
+    title: msg("Microphone button"),
+    to: "/settings/fork",
+    searchTerms: [msg("mic voice input dictation record message box")],
+  },
+  {
+    id: "claude-voice",
+    title: msg("Claude voice"),
+    to: "/settings/fork",
+    searchTerms: [msg("local speech read aloud summaries warm-ups")],
+  },
+  {
+    id: "bead-boards",
+    title: msg("Beadside boards"),
+    to: "/settings/fork",
+    searchTerms: [msg("issue prefix repository URL")],
+  },
+  {
+    id: "fork-working-shelf",
+    title: msg("Working section preferences"),
+    to: "/settings/fork",
+    searchTerms: [
+      msg("finished threads return placement shelve scope picked environments old spot"),
+    ],
+  },
+  {
     id: "fork-artwork",
     title: "Fork artwork",
-    to: "/settings/appearance",
+    to: "/settings/fork",
     searchTerms: ["ms paint scribble fork mark sidebar send button off"],
   },
   {
@@ -463,13 +498,13 @@ const SETTINGS_SEARCH_ITEMS = [
   {
     id: "chat-alignment",
     title: "Chat alignment",
-    to: "/settings/appearance",
+    to: "/settings/fork",
     searchTerms: ["conversation layout centered left reading column"],
   },
   {
     id: "chat-left-gutter",
     title: "Chat left gutter",
-    to: "/settings/appearance",
+    to: "/settings/fork",
     searchTerms: ["conversation layout margin offset widescreen"],
   },
   {
@@ -1849,6 +1884,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/projects": "project",
   "/settings/general": null,
   "/settings/voice": null,
+  "/settings/fork": null,
   "/settings/appearance": null,
   "/settings/chat": null,
   "/settings/diffs": null,
@@ -1879,12 +1915,14 @@ const RENAMED_SETTINGS_PATHS: ReadonlyMap<string, SettingsPath> = new Map([
 const SPLIT_SETTINGS_PATHS: ReadonlySet<string> = new Set([
   "/settings/general",
   "/settings/appearance",
+  "/settings/voice",
   "/settings/source-control",
   "/settings/connections",
   ...RENAMED_SETTINGS_PATHS.keys(),
 ]);
 // Section anchors that moved but are not search results themselves.
 const MOVED_SECTION_ANCHORS: ReadonlyMap<string, SettingsPath> = new Map([
+  ["chat-layout", "/settings/fork"],
   ["authorized-clients", "/settings/access"],
   ["text-generation", "/settings/threads"],
   ["about", "/settings/about"],

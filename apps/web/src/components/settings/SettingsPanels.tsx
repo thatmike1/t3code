@@ -2,8 +2,6 @@ import { scopedIdleCompaction } from "@t3tools/client-runtime/provider-advanced"
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import { useAtomValue } from "@effect/atom-react";
-import { ForkPreferences } from "./fork-preferences";
-import { WorkingShelfSettings } from "./fork-working-shelf";
 import { NotificationSettings } from "./NotificationSettings";
 import { TelemetrySettings } from "./TelemetrySettings";
 import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
@@ -527,6 +525,12 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...(settings.language !== DEFAULT_UNIFIED_SETTINGS.language ? [gt`Language`] : []),
     ...(settings.usageLimitsShowUsed ? [gt`Show usage consumed`] : []),
+    ...(settings.sideChatButton !== DEFAULT_UNIFIED_SETTINGS.sideChatButton
+      ? [gt`Side chat button`]
+      : []),
+    ...(settings.microphoneButton !== DEFAULT_UNIFIED_SETTINGS.microphoneButton
+      ? [gt`Microphone button`]
+      : []),
     ...(settings.forkArtwork !== DEFAULT_UNIFIED_SETTINGS.forkArtwork ? [gt`Fork artwork`] : []),
     ...(settings.timestampFormat !== DEFAULT_UNIFIED_SETTINGS.timestampFormat
       ? [gt`Time format`]
@@ -771,6 +775,8 @@ export function useSettingsRestore(onRestored?: () => void) {
       screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
+      sideChatButton: DEFAULT_UNIFIED_SETTINGS.sideChatButton,
+      microphoneButton: DEFAULT_UNIFIED_SETTINGS.microphoneButton,
       forkArtwork: DEFAULT_UNIFIED_SETTINGS.forkArtwork,
       glassOpacity: DEFAULT_UNIFIED_SETTINGS.glassOpacity,
       panelAnimationDurationMs: DEFAULT_UNIFIED_SETTINGS.panelAnimationDurationMs,
@@ -965,8 +971,6 @@ export function GeneralSettingsPanel() {
         ) : null}
       </SettingsSection>
 
-      <ForkPreferences />
-
       <SettingsSection id="sidebar" title={gt`Sidebar`}>
         <SidebarNavigationSettings />
         <SettingsRow
@@ -1079,7 +1083,6 @@ export function GeneralSettingsPanel() {
             />
           }
         />
-        {settings.sidebarWorkingShelfEnabled ? <WorkingShelfSettings /> : null}
       </SettingsSection>
 
       <SettingsSection id="confirmations" title={gt`Confirmations`}>

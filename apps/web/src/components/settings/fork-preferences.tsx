@@ -55,7 +55,7 @@ export function ForkPreferences() {
 
   return (
     <>
-      <SettingsSection title="Beadside boards">
+      <SettingsSection id="bead-boards" title="Beadside boards">
         <p className={SECTION_NOTE_CLASSNAME}>
           Map each repository's full issue prefix to its running board, at a URL reachable from this
           device. Short IDs link only when every configured board answers and the suffix is unique.

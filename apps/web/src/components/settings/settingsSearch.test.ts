@@ -5,11 +5,22 @@ import {
   filterAvailableSettingsSearchItems,
   getSettingsSearchTargetScope,
   isSettingsSearchScopeAvailable,
+  movedSettingsPath,
   searchSettings,
   SETTINGS_NAV_LABELS,
   SETTINGS_SECTION_LABELS,
   type SettingsSearchItem,
 } from "./settingsSearch";
+
+it("finds fork controls and redirects their old links", () => {
+  expect(searchSettings("split send")[0]?.to).toBe("/settings/fork");
+  expect(searchSettings("microphone button")[0]?.to).toBe("/settings/fork");
+  for (const anchor of ["chat-layout", "chat-alignment", "chat-left-gutter", "fork-artwork"])
+    expect(movedSettingsPath("/settings/appearance", anchor)).toBe("/settings/fork");
+  expect(movedSettingsPath("/settings/general", "bead-boards")).toBe("/settings/fork");
+  expect(movedSettingsPath("/settings/voice", "claude-voice")).toBe("/settings/fork");
+  expect(movedSettingsPath("/settings/general", "working-shelf")).toBeNull();
+});
 
 const ITEMS: ReadonlyArray<SettingsSearchItem> = [
   {

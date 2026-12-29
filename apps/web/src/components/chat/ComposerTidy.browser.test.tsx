@@ -1,3 +1,4 @@
+import "~/index.css";
 import { expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
 import { ComposerTidyTab, type ComposerTidy } from "./ComposerTidy";
@@ -16,6 +17,7 @@ it("reserves one slot as Tidy appears, runs, and becomes Asks", async () => {
   await using screen = await render(tab(299), { router: false });
   const slot = () => screen.container.querySelector<HTMLElement>("[data-tidy-slot]")!;
   const width = slot().getBoundingClientRect().width;
+  expect(width).toBeGreaterThan(0);
   expect(slot().inert).toBe(true);
   for (const [length, shown] of [
     [300, true],

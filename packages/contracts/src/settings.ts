@@ -280,7 +280,7 @@ function paintTheme(theme: "light" | "dark"): ForkArtworkTheme {
     arrow: `${base}-arrow.png`,
     sideArrow: `${base}-arrow.png`,
     // crop the sky around the moon instead of stretching the round button into an oval.
-    sendSurface: `url(${base}-strip.webp) right -112.525px top -0.745px / 414.72px auto no-repeat`,
+    sendSurface: `url(${base}-strip.webp) right -114.525px top -0.745px / 414.72px auto no-repeat`,
     sideSurface: theme === "dark" ? "#374661" : "#c2cfdf",
   };
 }
