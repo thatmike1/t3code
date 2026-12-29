@@ -36,7 +36,7 @@ import {
 } from "@t3tools/client-runtime/state/composer-dispatch";
 
 const splitRight =
-  "h-9 w-[52px] rounded-l-sm rounded-r-full sm:h-8 sm:w-[46px] enabled:hover:scale-100";
+  "h-9 w-[52px] max-sm:pointer-coarse:h-11 rounded-l-sm rounded-r-full sm:h-8 sm:w-[46px] enabled:hover:scale-100";
 
 function SendArrow() {
   return (
@@ -63,6 +63,7 @@ interface PendingActionState {
 interface ComposerPrimaryActionsProps {
   /** Footer controls (dictation) that always sit right before the primary button. */
   children?: ReactNode;
+  collapsed?: { label: string; disabled: boolean };
   sideChat?:
     | { split: boolean; onStart: () => void; disabled: boolean; shortcut: string | null }
     | undefined;
@@ -232,69 +233,9 @@ function StopGenerationButton({
   );
 }
 
-/** The collapsed mobile composer's Stop, shown in place of `children` while a turn can be stopped. */
-export function CollapsedComposerStopAction({
-  children,
-  stopShortcutLabel = null,
-  canOperateThread,
-  canInterrupt,
-  runId,
-  hasSendableContent,
-  isEditingQueuedMessage,
-  onInterrupt,
-  stopRef,
-}: {
-  children: ReactNode;
-  stopShortcutLabel?: string | null;
-  canOperateThread: boolean;
-  canInterrupt: boolean;
-  runId: string | null;
-  hasSendableContent: boolean;
-  isEditingQueuedMessage: boolean;
-  onInterrupt: () => void;
-  stopRef?: Ref<ComposerStopHandle | null>;
-}) {
-  const [stopPhase, requestStop] = useStopPhase({
-    runId,
-    canInterrupt,
-    canOperateThread,
-    onInterrupt,
-    stopRef,
-  });
-  const guardLandedClick: MouseEventHandler = (event) => {
-    if (stopPhase === "landed") event.stopPropagation();
-  };
-  if (
-    !(canInterrupt || stopPhase === "pending" || stopPhase === "timedOut") ||
-    hasSendableContent ||
-    isEditingQueuedMessage
-  ) {
-    return (
-      <span className="contents" onClickCapture={guardLandedClick}>
-        {children}
-      </span>
-    );
-  }
-  return (
-    <span
-      data-chat-composer-transition-actions="true"
-      data-chat-composer-collapsed-controls="true"
-      className="flex shrink-0"
-    >
-      <StopGenerationButton
-        stopPhase={stopPhase}
-        canOperateThread={canOperateThread}
-        insidePendingAction={false}
-        stopShortcutLabel={stopShortcutLabel}
-        preserveComposerFocusOnPointerDown
-        onStop={() => requestStop(true)}
-      />
-    </span>
-  );
-}
-
 export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   children,
+  collapsed,
   compact,
   canOperateThread,
   pendingAction,
@@ -409,8 +350,8 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
           className={cn(
             "relative isolate flex shrink-0 cursor-pointer items-center justify-center text-muted-foreground disabled:cursor-default disabled:opacity-50",
             split
-              ? "h-9 w-11 rounded-l-full rounded-r-sm bg-foreground/10 enabled:hover:brightness-115 sm:h-8 sm:w-[34px]"
-              : "size-9 rounded-full enabled:hover:bg-accent enabled:hover:text-foreground sm:size-8",
+              ? "h-9 w-11 max-sm:pointer-coarse:h-11 rounded-l-full rounded-r-sm bg-foreground/10 enabled:hover:brightness-115 sm:h-8 sm:w-[34px]"
+              : "size-9 max-sm:pointer-coarse:size-11 rounded-full enabled:hover:bg-accent enabled:hover:text-foreground sm:size-8",
             split &&
               buttonArtworkVariant === "scribble" &&
               "border border-foreground/20 bg-background",
@@ -540,7 +481,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     (canInterrupt || stopPhase === "pending" || stopPhase === "timedOut") &&
     !hasSendableContent &&
     !isEditingQueuedMessage &&
-    !isSendHeld
+    (!isSendHeld || collapsed !== undefined)
   ) {
     return (
       <>
@@ -598,7 +539,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
 
   const sendButton = (
     <button
-      type={showResume ? "button" : "submit"}
+      type={collapsed || showResume ? "button" : "submit"}
       className={cn(
         "relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full shadow-xs transition-all duration-150 enabled:cursor-pointer enabled:inset-shadow-control-highlight enabled:hover:scale-105 active:inset-shadow-control-pressed active:shadow-none disabled:pointer-events-none disabled:shadow-none disabled:hover:scale-100 sm:h-8 sm:w-8 [&_svg]:pointer-events-none",
         split && splitRight,
@@ -623,12 +564,14 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         else onSubmitMessage?.(event);
       }}
       disabled={
-        isBusyOrHeld ||
-        isSendDisabled ||
-        isEnvironmentUnavailable ||
-        (!hasSendableContent && !showResume)
+        collapsed
+          ? collapsed.disabled
+          : isBusyOrHeld ||
+            isSendDisabled ||
+            isEnvironmentUnavailable ||
+            (!hasSendableContent && !showResume)
       }
-      aria-label={submitStatus ?? submitLabel}
+      aria-label={collapsed?.label ?? submitStatus ?? submitLabel}
       aria-busy={isBusyOrHeld || undefined}
     >
       {buttonArtworkVariant && buttonArtworkVariant !== "scribble" ? (
@@ -670,7 +613,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   const submit = (
     <Tooltip key="submit">
       <TooltipTrigger render={<span className="inline-flex" />}>{sendButton}</TooltipTrigger>
-      <TooltipPopup>{submitTooltip}</TooltipPopup>
+      <TooltipPopup>{collapsed?.label ?? submitTooltip}</TooltipPopup>
     </Tooltip>
   );
   if (compactTokens === null || hideCompactToggle) {

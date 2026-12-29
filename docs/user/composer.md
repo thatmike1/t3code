@@ -2,6 +2,16 @@
 
 Use the composer to send prompts, attach files, reference threads or pull requests, invoke skills, and steer or queue follow-ups.
 
+## Send a side question
+
+On web and desktop, click the diagonal arrow beside Send or press `Alt+S`. Your draft, including attachments and quotes, goes to a new [side chat](./thread-sidebar.md#side-chats). With an empty composer the new chat opens ready to type. If it cannot start, the draft comes back. The button appears after the first message in a supported main thread. You can start a side chat while the agent works. Finish editing any queued message first.
+
+**Settings → Fork → Message box** controls these buttons on this device. **Separate icon** is the default. **Split send** puts the side arrow on the left and the main action on the right. **Off** hides the side arrow. The independent **Microphone button** starts on. Both shortcuts still work when their buttons are hidden. **Use defaults** resets the two buttons together. Change either shortcut in **Settings → Keybindings**.
+
+## Tidy a long draft
+
+In an existing thread on web and desktop, **Tidy** appears above the composer at 300 characters and stays until the draft drops below 260. On a supported agent, click it to rewrite the draft and check which questions from the last reply you answered. Open **Asks** to add an unanswered question to the draft or undo the rewrite. If there were no questions, the tab reads **Tidied**.
+
 ## Limits and large pastes
 
 - **Message length**: Up to 120,000 characters.
@@ -230,6 +240,6 @@ On web and desktop, HTML and PDF files open rendered (HTML previews are sandboxe
 
 ## Beadside links
 
-On web and desktop, add a repository's issue prefix and running beadside URL in **Settings → General → Beadside boards**. For example, map `nexiflow` to the URL of the board serving that repository. Mappings are saved for this client; use an address reachable from the device where you read the conversation.
+On web and desktop, add a repository's issue prefix and running beadside URL in **Settings → Fork → Beadside boards**. For example, map `nexiflow` to the URL of the board serving that repository. Mappings are saved for this client; use an address reachable from the device where you read the conversation.
 
 Full issue IDs link through their configured prefix. A short ID links only from an inline code span after every configured board answers and the suffix matches exactly one issue. Ambiguous or unverified suffixes remain plain code. If a board is unavailable, full IDs still use its configured URL; they never fall back to another project's board.

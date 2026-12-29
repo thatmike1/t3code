@@ -13,11 +13,7 @@ vi.mock("../SidebarStageBackdrop", () => ({
   useSidebarStageBackdropVariant: () => null,
 }));
 
-import {
-  CollapsedComposerStopAction,
-  ComposerPrimaryActions,
-  type ComposerStopHandle,
-} from "./ComposerPrimaryActions";
+import { ComposerPrimaryActions, type ComposerStopHandle } from "./ComposerPrimaryActions";
 
 function setup() {
   return {
@@ -178,18 +174,15 @@ it("swaps the collapsed composer's send button for Stop while a turn can be stop
   const onInterrupt = vi.fn();
   const onSend = vi.fn();
   const collapsed = (overrides: { canInterrupt?: boolean; hasSendableContent?: boolean } = {}) => (
-    <CollapsedComposerStopAction
-      canOperateThread
+    <ComposerPrimaryActions
+      {...setup()}
+      collapsed={{ label: "Send message", disabled: false }}
       canInterrupt={overrides.canInterrupt ?? true}
       runId="run"
       hasSendableContent={overrides.hasSendableContent ?? false}
-      isEditingQueuedMessage={false}
       onInterrupt={onInterrupt}
-    >
-      <button type="button" onClick={onSend}>
-        Send message
-      </button>
-    </CollapsedComposerStopAction>
+      onSubmitMessage={onSend}
+    />
   );
   await using screen = await render(collapsed({ hasSendableContent: true }));
   await expect.element(screen.getByRole("button", { name: "Send message" })).toBeVisible();

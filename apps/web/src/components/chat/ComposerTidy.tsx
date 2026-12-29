@@ -123,7 +123,7 @@ export function useComposerTidy(input: {
 const keepFocus = (event: PointerEvent) => event.preventDefault();
 
 // keep the same footprint for the hidden, ready, running and result states.
-const tabWidth = "w-30 max-sm:w-26";
+const tabWidth = "w-30 max-sm:w-24";
 export function ComposerTidyTab({ tidy, length }: { tidy: ComposerTidy; length: number }) {
   const gt = useGT();
   const [shown, setShown] = useState(false);
@@ -288,7 +288,10 @@ function ComposerTidyAsks(props: { tidy: ComposerTidy }) {
           {total > 0 ? (
             <ComposerBanner.Actions>
               <ComposerBanner.Count
-                className={cn(open > 0 ? "text-warning-foreground" : "text-muted-foreground")}
+                className={cn(
+                  "max-sm:min-w-4",
+                  open > 0 ? "text-warning-foreground" : "text-muted-foreground",
+                )}
               >
                 {open > 0 ? open : <CheckIcon className="size-3" />}
               </ComposerBanner.Count>

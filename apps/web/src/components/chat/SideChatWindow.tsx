@@ -533,18 +533,19 @@ function SideChatShoulderTab(props: {
       density="comfortable"
       width="content"
       data-composer-shoulder-tab
-      className="min-w-0 shrink transition-[opacity,translate] duration-150 ease-out starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none"
+      className="max-sm:@container/side-tab min-w-11 shrink max-sm:basis-11 max-sm:grow max-sm:max-w-32 transition-[opacity,translate] duration-150 ease-out starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none"
     >
       <ComposerBanner.Row
         render={<button type="button" aria-expanded={false} />}
+        aria-label={status ? `${title} · ${status.label}` : title}
         data-side-chat-shoulder-tab={props.threadId}
-        className="text-muted-foreground transition-colors hover:text-foreground"
+        className="text-muted-foreground transition-colors hover:text-foreground @max-[4rem]/side-tab:flex @max-[4rem]/side-tab:justify-center"
         onClick={() => openSideChatWindow(props.parentRef, props.threadId)}
       >
         <ComposerBanner.Icon>
           <MessagesSquareIcon />
         </ComposerBanner.Icon>
-        <ComposerBanner.Content className="pe-2">
+        <ComposerBanner.Content className="min-w-0 overflow-hidden pe-2 @max-[4rem]/side-tab:hidden">
           <span className="max-w-48 truncate" dir={textDirection(title)}>
             {title}
           </span>

@@ -10,6 +10,7 @@ To free a default shortcut, choose **Unassign** from its row menu (**Reset to de
 
 | Action                      | Default         | Notes                                                                                                                                    |
 | --------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Start side chat             | `alt+s`         | `composer.sideChat` sends the current draft or opens an empty [side chat](./thread-sidebar.md#side-chats).                               |
 | Start / finish dictation    | `mod+shift+d`   | `Esc` discards. See [Voice input](./voice-input.md).                                                                                     |
 | Opposite queue/steer action | `mod+Enter`     | Uses the non-default follow-up behavior while a turn runs.                                                                               |
 | Start thread in background  | `mod+Alt+Enter` | Also `mod+Enter` in a new thread; opens a fresh draft immediately.                                                                       |

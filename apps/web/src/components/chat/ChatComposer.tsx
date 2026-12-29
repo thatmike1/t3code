@@ -293,11 +293,7 @@ import {
   ComposerQueuedAttachmentRow,
   ComposerRestingImagePreviews,
 } from "./ComposerAttachmentStrip";
-import {
-  CollapsedComposerStopAction,
-  ComposerPrimaryActions,
-  type ComposerStopHandle,
-} from "./ComposerPrimaryActions";
+import { ComposerPrimaryActions, type ComposerStopHandle } from "./ComposerPrimaryActions";
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
 import { FileLinkOpenerContext } from "../files/fileLinkOpener";
 import { openFileLinkFromChat } from "../files/FilePreviewDialog";
@@ -327,13 +323,12 @@ import { observeResize } from "~/lib/observeResize";
 const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidError);
 import { toastManager } from "../ui/toast";
 
-import { ArrowRightIcon, BuildingIcon, PlayIcon, ReplyIcon } from "lucide-react";
+import { ArrowRightIcon, BuildingIcon, ReplyIcon } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
 import { openAssistantCitation, sideChatParentId } from "../../lib/assistantCitationNavigation";
 import { Button } from "../ui/button";
 import { closeOpenPopups } from "../ui/open-popups";
-import { Spinner } from "../ui/spinner";
 import { useManagedPolicy } from "../../state/managedPolicy";
 import { hasProviderSetup } from "./ProviderStatusBanner";
 import { type AppModelOption, getAppModelOptionsForInstance } from "../../modelSelection";
@@ -5125,6 +5120,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     : shortcutLabelForCommand(keybindings, "thread.stop", {
         context: { composerEmpty: true, turnRunning: true },
       });
+  const sideChatAction =
+    sideChatOffered && settings.sideChatButton !== "off"
+      ? {
+          split: settings.sideChatButton === "split",
+          onStart: startSideChat,
+          disabled: sideChatBlocked,
+          shortcut: shortcutLabelForCommand(keybindings, "composer.sideChat", {
+            context: { composerFocus: true },
+          }),
+        }
+      : undefined;
   const composerForm = (
     <form
       ref={composerFormRef}
@@ -5202,6 +5208,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       <ComposerBanner.Dock
         className={cn(
           "relative isolate",
+          "max-sm:has-data-[side-chat-shoulder-tab]:flex-wrap-reverse max-sm:has-data-[side-chat-shoulder-tab]:items-start max-sm:has-data-[side-chat-shoulder-tab]:justify-end max-sm:has-data-[side-chat-shoulder-tab]:gap-y-0",
           "before:pointer-events-none before:absolute before:-inset-x-(--chat-composer-drawer-inset) before:top-0 before:bottom-0 before:-z-1 before:bg-background",
           // a short fade above it, so the thread's text eases out instead of stopping at a line
           "after:pointer-events-none after:absolute after:-inset-x-(--chat-composer-drawer-inset) after:-top-2 after:h-2 after:-z-1 after:bg-linear-to-b after:from-transparent after:to-background",
@@ -5318,56 +5325,46 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   )}
                 </button>
                 {collapsedComposerImagePreviews}
-                <CollapsedComposerStopAction
-                  key={`${environmentId}:${activeThreadId ?? "new"}`}
-                  canOperateThread={canOperateThread}
-                  canInterrupt={canInterrupt}
-                  stopShortcutLabel={stopShortcutLabel}
-                  runId={activeThread?.runtime?.activeRunId ?? null}
-                  hasSendableContent={hasMessageToSend}
-                  isEditingQueuedMessage={isEditingQueuedMessage}
-                  onInterrupt={handleInterruptPrimaryActionStable}
-                  stopRef={collapsedStopRef}
+                <div
+                  data-chat-composer-transition-actions="true"
+                  data-chat-composer-collapsed-controls="true"
+                  className="flex shrink-0 items-center gap-1"
                 >
-                  <button
-                    type="button"
-                    data-chat-composer-transition-actions="true"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-message-action text-message-action-foreground hover:bg-message-action-hover disabled:opacity-64"
-                    disabled={collapsedComposerPrimaryActionDisabled}
-                    aria-label={collapsedComposerPrimaryActionLabel}
-                    aria-busy={composerSendHeld || isSendBusy || undefined}
-                    onPointerDown={(event) => event.preventDefault()}
-                    onClick={(event) => {
+                  <ComposerPrimaryActions
+                    key={`${environmentId}:${activeThreadId ?? "new"}`}
+                    compact
+                    sideChat={sideChatAction}
+                    collapsed={{
+                      label: collapsedComposerPrimaryActionLabel,
+                      disabled: collapsedComposerPrimaryActionDisabled,
+                    }}
+                    canOperateThread={canOperateThread}
+                    pendingAction={null}
+                    isRunning={phase === "running" || phase === "connecting"}
+                    canInterrupt={canInterrupt}
+                    stopShortcutLabel={stopShortcutLabel}
+                    runId={activeThread?.runtime?.activeRunId ?? null}
+                    hasSendableContent={hasMessageToSend}
+                    isEditingQueuedMessage={isEditingQueuedMessage}
+                    isSendBusy={isSendBusy}
+                    isSendHeld={composerSendHeld}
+                    canResume={showResumeAction}
+                    isPreparingWorktree={isPreparingWorktree}
+                    isEnvironmentUnavailable={primaryActionEnvironmentUnavailable}
+                    sendDisabledReason={primaryActionSendDisabledReason}
+                    preserveComposerFocusOnPointerDown
+                    onResume={onResume}
+                    onPreviousPendingQuestion={onPreviousActivePendingUserInputQuestion}
+                    onInterrupt={handleInterruptPrimaryActionStable}
+                    stopRef={collapsedStopRef}
+                    onSubmitMessage={(event) => {
                       event.stopPropagation();
-                      if (showResumeAction) onResume();
-                      else if (props.resumeCompactionTokens !== null && !props.keepFullHistory)
+                      if (props.resumeCompactionTokens !== null && !props.keepFullHistory)
                         expandMobileComposer();
                       else submitComposer();
                     }}
-                  >
-                    {composerSendHeld || isSendBusy ? (
-                      <Spinner size="sm" aria-hidden="true" />
-                    ) : showResumeAction ? (
-                      <PlayIcon className="size-4 fill-current" aria-hidden="true" />
-                    ) : (
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M8 3L8 13M8 3L4 7M8 3L12 7"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    )}
-                  </button>
-                </CollapsedComposerStopAction>
+                  />
+                </div>
               </div>
             ) : null}
 
@@ -5659,18 +5656,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     followUpBehavior={followUpBehavior}
                     canSteer={canSteer}
                     alternateShortcutLabel={alternateSendShortcutLabel}
-                    sideChat={
-                      sideChatOffered && settings.sideChatButton !== "off"
-                        ? {
-                            split: settings.sideChatButton === "split",
-                            onStart: startSideChat,
-                            disabled: sideChatBlocked,
-                            shortcut: shortcutLabelForCommand(keybindings, "composer.sideChat", {
-                              context: { composerFocus: true },
-                            }),
-                          }
-                        : undefined
-                    }
+                    sideChat={sideChatAction}
                     stopShortcutLabel={stopShortcutLabel}
                     voiceInputActive={voiceInputActive}
                     isSendBusy={isSendBusy}

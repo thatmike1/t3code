@@ -34,7 +34,7 @@ export const ComposerStashBadge = memo(function ComposerStashBadge(props: {
       density="comfortable"
       width="content"
       data-composer-shoulder-tab
-      className="ml-auto"
+      className="ml-auto max-sm:group-has-data-[side-chat-shoulder-tab]/composer-stack:[--composer-banner-icon-column:0.875rem]"
     >
       <ComposerBanner.Row
         render={<button type="button" />}
@@ -42,7 +42,7 @@ export const ComposerStashBadge = memo(function ComposerStashBadge(props: {
         aria-label={gt`Stashed prompts: ${{ count: props.count }}. Open stash.`}
         aria-expanded={props.menuOpen}
         className={cn(
-          "transition-colors duration-200",
+          "transition-colors duration-200 max-sm:min-h-7",
           props.menuOpen && "pointer-events-none",
           props.menuOpen ? "text-foreground" : "text-muted-foreground hover:text-foreground",
           // The button keeps its identity (focus, hover) across stashes. Swapping between two
@@ -56,7 +56,7 @@ export const ComposerStashBadge = memo(function ComposerStashBadge(props: {
         <ComposerBanner.Icon>
           <BookmarkIcon />
         </ComposerBanner.Icon>
-        <ComposerBanner.Content>
+        <ComposerBanner.Content className="max-sm:group-has-data-[side-chat-shoulder-tab]/composer-stack:hidden">
           {gt({ context: "noun, saved prompts set aside for later" })`Stash`}
         </ComposerBanner.Content>
         <ComposerBanner.Actions>{count}</ComposerBanner.Actions>
