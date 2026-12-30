@@ -492,6 +492,14 @@ describe("fork composer controls", () => {
       expect(encodeClientSettings(decodeClientSettings(patch))).toMatchObject(patch);
     },
   );
+  it("reads a place or icon saved by a newer build as the default", () => {
+    const saved = { sideChatPlacement: "menu", sideChatIcon: "rocket", chatLeftGutter: 64 };
+    expect(decodeClientSettings(saved)).toMatchObject({
+      sideChatPlacement: "tools",
+      sideChatIcon: "chats",
+      chatLeftGutter: 64,
+    });
+  });
 });
 
 describe("fork artwork client preference", () => {

@@ -259,6 +259,25 @@ export const EnvironmentIdentificationMode = Schema.Literals([
 export type EnvironmentIdentificationMode = typeof EnvironmentIdentificationMode.Type;
 export const DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE: EnvironmentIdentificationMode = "artwork";
 
+// a choice this build does not know, retired or saved by a newer build, reads as the default.
+// rejecting it would fail the whole settings file and keep the app from opening.
+function storedChoice<const L extends ReadonlyArray<string>>(
+  choices: Schema.Literals<L>,
+  fallback: L[number],
+) {
+  const isKnown = Schema.is(choices);
+  const stored = Schema.String.pipe(
+    Schema.decodeTo(
+      choices,
+      SchemaTransformation.transform({
+        decode: (value): L[number] => (isKnown(value) ? value : fallback),
+        encode: (value: L[number]): string => value,
+      }),
+    ),
+  );
+  return Schema.withDecodingDefault<typeof stored>(Effect.succeed(fallback))(stored);
+}
+
 // by the paperclip, beside Send, joined to Send, on the message box's top edge, or hidden.
 export const SideChatPlacement = Schema.Literals(["tools", "send", "split", "edge", "off"]);
 export type SideChatPlacement = typeof SideChatPlacement.Type;
@@ -315,19 +334,6 @@ export const ForkArtwork = Schema.Literals([...FORK_ARTWORK_IDS, "scribble", "of
 export type ForkArtwork = typeof ForkArtwork.Type;
 export const forkIconArtwork = (artwork: ForkArtwork) =>
   FORK_ARTWORK[artwork === "off" || artwork === "scribble" ? "paint" : artwork];
-
-// a style this build does not know, retired or saved by a newer build, reads as Paint. rejecting it
-// would fail the whole settings file and keep the app from opening.
-const isForkArtwork = Schema.is(ForkArtwork);
-const StoredForkArtwork = Schema.String.pipe(
-  Schema.decodeTo(
-    ForkArtwork,
-    SchemaTransformation.transform({
-      decode: (value): ForkArtwork => (isForkArtwork(value) ? value : "paint"),
-      encode: (value): string => value,
-    }),
-  ),
-);
 
 export const SnapShotKeyChord = KeybindingShortcut.check(
   Schema.makeFilter(
@@ -675,11 +681,11 @@ export const ClientSettingsSchema = Schema.Struct({
   environmentIdentificationMode: EnvironmentIdentificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE)),
   ),
-  sideChatPlacement: SideChatPlacement.pipe(Schema.withDecodingDefault(Effect.succeed("tools"))),
-  sideChatIcon: SideChatIcon.pipe(Schema.withDecodingDefault(Effect.succeed("chats"))),
+  sideChatPlacement: storedChoice(SideChatPlacement, "tools"),
+  sideChatIcon: storedChoice(SideChatIcon, "chats"),
   sideChatIconSize: SideChatIconSize.pipe(Schema.withDecodingDefault(Effect.succeed(18))),
   microphoneButton: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
-  forkArtwork: StoredForkArtwork.pipe(Schema.withDecodingDefault(Effect.succeed("paint"))),
+  forkArtwork: storedChoice(ForkArtwork, "paint"),
   glassOpacity: GlassOpacity.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_GLASS_OPACITY)),
   ),
