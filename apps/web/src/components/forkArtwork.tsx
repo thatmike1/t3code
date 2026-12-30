@@ -21,11 +21,28 @@ export function ForkArtworkImage({
   slot,
 }: {
   direction: ForkArtworkDirection;
-  slot: "strip" | "circle" | "arrow";
+  slot: "strip" | "circle" | "arrow" | "sideArrow" | "sendSurface" | "sideSurface";
 }) {
   const patternId = useId();
   const { resolvedTheme } = useTheme();
   const assets = resolveForkArtworkAssets(direction, resolvedTheme);
+  const imageRendering = assets.pixelated ? "pixelated" : "auto";
+  if (slot === "sendSurface" || slot === "sideSurface") {
+    return (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
+        style={{
+          background: assets[slot],
+          imageRendering,
+          boxShadow:
+            slot === "sideSurface" && assets.sideEdge
+              ? `inset 0 0 0 1px ${assets.sideEdge}`
+              : undefined,
+        }}
+      />
+    );
+  }
   if (slot === "strip") {
     return (
       <>
@@ -38,7 +55,7 @@ export function ForkArtworkImage({
         >
           <defs>
             <pattern id={patternId} width="1024" height="160" patternUnits="userSpaceOnUse">
-              <image href={assets.strip} width="1024" height="160" />
+              <image style={{ imageRendering }} href={assets.strip} width="1024" height="160" />
             </pattern>
           </defs>
           <rect width="100%" height="160" fill={`url(#${patternId})`} />
@@ -55,16 +72,35 @@ export function ForkArtworkImage({
         draggable={false}
         src={assets.circle}
         className="h-full w-full object-cover"
+        style={{ imageRendering }}
       />
     );
   }
-  return (
+  const { src, size, rotate, ink } = assets[slot];
+  const style = {
+    width: size,
+    height: size,
+    rotate: rotate ? `${rotate}deg` : undefined,
+    imageRendering,
+  } as const;
+  return ink ? (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none block"
+      style={{
+        ...style,
+        backgroundColor: ink,
+        mask: `url(${src}) center / contain no-repeat`,
+      }}
+    />
+  ) : (
     <img
       alt=""
       aria-hidden="true"
       draggable={false}
-      src={assets.arrow}
-      className="pointer-events-none size-5"
+      src={src}
+      className="pointer-events-none"
+      style={style}
     />
   );
 }

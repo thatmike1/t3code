@@ -471,17 +471,20 @@ describe("ClientSettings chat layout", () => {
 });
 
 describe("fork composer controls", () => {
-  it("shows the mic and the side chat button by default", () => {
+  it("keeps the existing mic alongside a separate side chat button", () => {
     expect(decodeClientSettings({})).toMatchObject({
-      showSideChatButton: true,
+      sideChatButton: "separate",
       microphoneButton: true,
     });
   });
-  it.each([true, false])("persists %s independently of dictation", (showSideChatButton) => {
-    const patch = { showSideChatButton, microphoneButton: false };
-    expect(decodeClientSettingsPatch(patch)).toEqual(patch);
-    expect(encodeClientSettings(decodeClientSettings(patch))).toMatchObject(patch);
-  });
+  it.each(["separate", "split", "off"])(
+    "persists %s independently of dictation",
+    (sideChatButton) => {
+      const patch = { sideChatButton, microphoneButton: false };
+      expect(decodeClientSettingsPatch(patch)).toEqual(patch);
+      expect(encodeClientSettings(decodeClientSettings(patch))).toMatchObject(patch);
+    },
+  );
 });
 
 describe("fork artwork client preference", () => {

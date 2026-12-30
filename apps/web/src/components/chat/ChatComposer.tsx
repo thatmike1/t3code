@@ -5121,8 +5121,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         context: { composerEmpty: true, turnRunning: true },
       });
   const sideChatAction =
-    sideChatOffered && settings.showSideChatButton
+    sideChatOffered && settings.sideChatButton !== "off"
       ? {
+          split: settings.sideChatButton === "split",
           onStart: startSideChat,
           disabled: sideChatBlocked,
           shortcut: shortcutLabelForCommand(keybindings, "composer.sideChat", {

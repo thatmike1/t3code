@@ -10,10 +10,20 @@ describe("fork artwork assets", () => {
   for (const direction of FORK_ARTWORK_IDS) {
     it.each(["dark", "light"] as const)(`${direction} resolves the %s artwork`, (theme) => {
       const assets = resolveForkArtworkAssets(direction, theme);
-      for (const path of [assets.arrow, assets.circle, assets.strip]) {
+      for (const path of [
+        assets.arrow.src,
+        assets.sideArrow.src,
+        assets.circle,
+        assets.strip,
+        ...[assets.sendSurface, assets.sideSurface].flatMap((surface) =>
+          Array.from(surface.matchAll(/url\(([^)]+)\)/g), (match) => match[1]!),
+        ),
+      ]) {
         expect(NodeFS.existsSync(new URL(`../../public${path}`, import.meta.url))).toBe(true);
       }
-      const arrow = NodeFS.readFileSync(new URL(`../../public${assets.arrow}`, import.meta.url));
+      const arrow = NodeFS.readFileSync(
+        new URL(`../../public${assets.arrow.src}`, import.meta.url),
+      );
       expect(arrow[25]).toBe(6); // rgba PNG, including the keyed alpha channel.
     });
   }

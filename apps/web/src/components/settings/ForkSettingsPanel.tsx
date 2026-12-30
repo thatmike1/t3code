@@ -14,6 +14,7 @@ import { shortcutLabelForCommand } from "../../keybindings";
 import { Button } from "../ui/button";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
+import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import {
   SettingResetButton,
   SettingsPageContainer,
@@ -217,7 +218,7 @@ export function MessageBoxSettings({
   settings,
   updateSettings,
 }: {
-  settings: Pick<typeof DEFAULT_UNIFIED_SETTINGS, "showSideChatButton" | "microphoneButton">;
+  settings: Pick<typeof DEFAULT_UNIFIED_SETTINGS, "sideChatButton" | "microphoneButton">;
   updateSettings: (patch: Partial<typeof settings>) => void;
 }) {
   const gt = useGT();
@@ -231,7 +232,7 @@ export function MessageBoxSettings({
   });
   const defaults = DEFAULT_UNIFIED_SETTINGS;
   const resetButtons =
-    settings.showSideChatButton !== defaults.showSideChatButton ||
+    settings.sideChatButton !== defaults.sideChatButton ||
     settings.microphoneButton !== defaults.microphoneButton;
   return (
     <SettingsSection
@@ -243,7 +244,7 @@ export function MessageBoxSettings({
             variant="ghost"
             onClick={() =>
               updateSettings({
-                showSideChatButton: defaults.showSideChatButton,
+                sideChatButton: defaults.sideChatButton,
                 microphoneButton: defaults.microphoneButton,
               })
             }
@@ -259,11 +260,18 @@ export function MessageBoxSettings({
             : gt`Send the draft to a side chat or open an empty one.`
         }
         control={
-          <Switch
-            checked={settings.showSideChatButton}
+          <ToggleGroup
             aria-label={gt`Side chat button`}
-            onCheckedChange={(showSideChatButton) => updateSettings({ showSideChatButton })}
-          />
+            value={[settings.sideChatButton]}
+            onValueChange={([value]) => {
+              if (value === "split" || value === "separate" || value === "off")
+                updateSettings({ sideChatButton: value });
+            }}
+          >
+            <Toggle value="split">{gt`Split send`}</Toggle>
+            <Toggle value="separate">{gt`Separate icon`}</Toggle>
+            <Toggle value="off">{gt`Off`}</Toggle>
+          </ToggleGroup>
         }
       />
       <SettingsRow

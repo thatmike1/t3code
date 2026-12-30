@@ -525,7 +525,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...(settings.language !== DEFAULT_UNIFIED_SETTINGS.language ? [gt`Language`] : []),
     ...(settings.usageLimitsShowUsed ? [gt`Show usage consumed`] : []),
-    ...(settings.showSideChatButton !== DEFAULT_UNIFIED_SETTINGS.showSideChatButton
+    ...(settings.sideChatButton !== DEFAULT_UNIFIED_SETTINGS.sideChatButton
       ? [gt`Side chat button`]
       : []),
     ...(settings.microphoneButton !== DEFAULT_UNIFIED_SETTINGS.microphoneButton
@@ -775,7 +775,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
-      showSideChatButton: DEFAULT_UNIFIED_SETTINGS.showSideChatButton,
+      sideChatButton: DEFAULT_UNIFIED_SETTINGS.sideChatButton,
       microphoneButton: DEFAULT_UNIFIED_SETTINGS.microphoneButton,
       forkArtwork: DEFAULT_UNIFIED_SETTINGS.forkArtwork,
       glassOpacity: DEFAULT_UNIFIED_SETTINGS.glassOpacity,

@@ -455,7 +455,7 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "side-chat-button",
     title: msg("Side chat button"),
     to: "/settings/fork",
-    searchTerms: [msg("send arrow icon composer shortcut Alt S")],
+    searchTerms: [msg("split send separate icon composer shortcut Alt S")],
   },
   {
     id: "microphone-button",
