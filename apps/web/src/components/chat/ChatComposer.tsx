@@ -5222,7 +5222,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         <VoiceDockShoulder threadRef={routeThreadRef} />
         <ComposerBanner.Column
           className={cn(
-            "has-data-[voice-dock=open]:min-w-[min(100%,15rem)]",
+            "has-data-[voice-dock=open]:order-first has-data-[voice-dock=open]:min-w-[min(100%,15rem)]",
             // beside the folded dock's tab an empty column stays, keeping the other tabs at the end
             "[[data-voice-dock-shoulder]+&]:empty:flex",
             "group-has-data-[tidy-slot]/composer-stack:empty:flex",

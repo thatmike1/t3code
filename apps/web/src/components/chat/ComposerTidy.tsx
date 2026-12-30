@@ -122,8 +122,9 @@ export function useComposerTidy(input: {
 
 const keepFocus = (event: PointerEvent) => event.preventDefault();
 
-// keep the same footprint for the hidden, ready, running and result states.
-const tabWidth = "w-30 max-sm:w-24";
+// keep the same footprint for the hidden, ready, running and result states. an open voice dock
+// wraps the tabs, so this slot goes before the side chats and stays on the composer's edge.
+const tabSlot = "w-30 max-sm:w-24 group-has-data-[voice-dock=open]/composer-stack:-order-1";
 export function ComposerTidyTab({ tidy, length }: { tidy: ComposerTidy; length: number }) {
   const gt = useGT();
   const [shown, setShown] = useState(false);
@@ -141,7 +142,7 @@ export function ComposerTidyTab({ tidy, length }: { tidy: ComposerTidy; length: 
       inert={hidden}
       aria-hidden={hidden}
       className={cn(
-        tabWidth,
+        tabSlot,
         "transition-[opacity,translate] duration-150 ease-out motion-reduce:transition-none",
         hidden && "pointer-events-none translate-y-1 opacity-0",
       )}
@@ -252,7 +253,7 @@ function ComposerTidyAsks(props: { tidy: ComposerTidy }) {
         data-tidy-slot
         data-chat-composer-tidy-asks="true"
         data-expanded={expanded ? "true" : "false"}
-        className={cn("group/tidy-asks", tabWidth)}
+        className={cn("group/tidy-asks", tabSlot)}
         ref={tabRef}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
