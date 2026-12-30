@@ -475,7 +475,7 @@ describe("fork composer controls", () => {
     expect(decodeClientSettings({ sideChatButton: "split" })).toMatchObject({
       sideChatPlacement: "tools",
       sideChatIcon: "chats",
-      sideChatIconSize: 16,
+      sideChatIconSize: 18,
       microphoneButton: true,
     });
   });

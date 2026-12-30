@@ -1,4 +1,4 @@
-import type { SideChatIcon } from "@t3tools/contracts/settings";
+import type { SideChatIcon, SideChatPlacement } from "@t3tools/contracts/settings";
 import {
   GitBranchIcon,
   MessageSquarePlusIcon,
@@ -46,6 +46,13 @@ export interface SideChatAction {
   iconSize: number;
 }
 
+/**
+ * For the dock that holds an `edge` button. The button keeps the corner to itself, so folding a side
+ * chat or wrapping the tabs never moves it.
+ */
+export const SIDE_CHAT_EDGE_DOCK =
+  "relative has-data-[side-chat-edge]:min-h-[3.1875rem] max-sm:has-data-[side-chat-edge]:min-h-[3.4375rem] has-data-[side-chat-edge]:pe-11";
+
 const keepFocus: PointerEventHandler = (event) => event.preventDefault();
 
 /**
@@ -56,26 +63,29 @@ export function SideChatButton({
   action,
   hasDraft,
   place,
-  keepComposerFocus = true,
 }: {
   action: SideChatAction;
   hasDraft: boolean;
-  /** `icon` is a plain toolbar button, `split` the left half of Send, `edge` a shoulder tab. */
-  place: "icon" | "split" | "edge";
-  keepComposerFocus?: boolean;
+  place: Exclude<SideChatPlacement, "off">;
 }) {
   const gt = useGT();
   const Icon = SIDE_CHAT_ICONS[action.icon];
   const label = hasDraft ? gt`Send to side chat` : gt`Start side chat`;
-  // inline, so the chosen size wins over the button's own icon size.
+  // inline, so the chosen size wins over the button's own icon size; in rem, so it grows with the
+  // interface font like the paperclip beside it.
+  const size = `${action.iconSize / 16}rem`;
   const icon = (
-    <Icon aria-hidden="true" style={{ width: action.iconSize, height: action.iconSize }} />
+    <Icon
+      aria-hidden="true"
+      className={place === "tools" ? "translate-y-px" : undefined}
+      style={{ width: size, height: size }}
+    />
   );
   const button: ComponentProps<"button"> = {
     type: "button",
     "aria-label": label,
     disabled: action.disabled,
-    onPointerDown: keepComposerFocus ? keepFocus : undefined,
+    onPointerDown: keepFocus,
     onClick: action.onStart,
   };
   const tooltip = (
@@ -90,7 +100,7 @@ export function SideChatButton({
         width="content"
         data-composer-shoulder-tab
         data-side-chat-edge
-        className="shrink-0"
+        className="absolute end-0 bottom-0"
       >
         <SharedTooltipTrigger
           label={tooltip}
@@ -110,7 +120,7 @@ export function SideChatButton({
     <SharedTooltipTrigger
       label={tooltip}
       render={
-        place === "icon" ? (
+        place !== "split" ? (
           <Button {...button} variant="ghost" size="icon-sm" data-side-chat-button />
         ) : (
           <button

@@ -123,8 +123,10 @@ export function useComposerTidy(input: {
 const keepFocus = (event: PointerEvent) => event.preventDefault();
 
 // keep the same footprint for the hidden, ready, running and result states. an open voice dock
-// wraps the tabs, so this slot goes before the side chats and stays on the composer's edge.
-const tabSlot = "w-30 max-sm:w-24 group-has-data-[voice-dock=open]/composer-stack:-order-1";
+// wraps the tabs, so this slot goes before the side chats and stays on the composer's edge. with the
+// side chat button in the corner it goes first too, or an empty slot would part it from the tabs.
+const tabSlot =
+  "w-30 max-sm:w-24 group-has-data-[voice-dock=open]/composer-stack:-order-1 sm:group-has-data-[side-chat-edge]/composer-stack:-order-1";
 export function ComposerTidyTab({ tidy, length }: { tidy: ComposerTidy; length: number }) {
   const gt = useGT();
   const [shown, setShown] = useState(false);

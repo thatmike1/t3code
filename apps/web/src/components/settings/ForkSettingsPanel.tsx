@@ -323,7 +323,6 @@ export function MessageBoxSettings({
       />
       <SettingsRow
         {...searchableSetting("side-chat-icon")}
-        description={gt`Shown on the button above.`}
         control={
           <ToggleGroup
             aria-label={gt`Side chat icon`}

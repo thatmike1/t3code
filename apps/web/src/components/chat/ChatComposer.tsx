@@ -418,7 +418,7 @@ import { HELD_COMPOSER_SEND_BANNER_ID } from "./ComposerHeldSendBanner";
 import { ComposerControlsBar } from "./ComposerControlsBar";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
-import { SideChatButton } from "./SideChatButton";
+import { SIDE_CHAT_EDGE_DOCK, SideChatButton } from "./SideChatButton";
 import { ComposerTidyTab, useComposerTidy } from "./ComposerTidy";
 import { useFreshSessionArmed } from "./freshSessionArms";
 
@@ -5212,7 +5212,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           dock has unfolded and out as it starts to fold */}
       <ComposerBanner.Dock
         className={cn(
-          "relative isolate",
+          "isolate",
+          SIDE_CHAT_EDGE_DOCK,
           "max-sm:has-data-[side-chat-shoulder-tab]:flex-wrap-reverse max-sm:has-data-[side-chat-shoulder-tab]:items-start max-sm:has-data-[side-chat-shoulder-tab]:justify-end max-sm:has-data-[side-chat-shoulder-tab]:gap-y-0",
           "before:pointer-events-none before:absolute before:-inset-x-(--chat-composer-drawer-inset) before:top-0 before:bottom-0 before:-z-1 before:bg-background",
           // a short fade above it, so the thread's text eases out instead of stopping at a line
@@ -5227,7 +5228,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         <VoiceDockShoulder threadRef={routeThreadRef} />
         <ComposerBanner.Column
           className={cn(
-            "has-data-[voice-dock=open]:order-first has-data-[voice-dock=open]:min-w-[min(100%,15rem)]",
+            "order-first has-data-[voice-dock=open]:min-w-[min(100%,15rem)]",
             // beside the folded dock's tab an empty column stays, keeping the other tabs at the end
             "[[data-voice-dock-shoulder]+&]:empty:flex",
             "group-has-data-[tidy-slot]/composer-stack:empty:flex",
@@ -5264,9 +5265,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           ) : null}
         </ComposerBanner.Column>
         <SideChatShoulderTabs threadRef={routeThreadRef} />
-        {sideChatAction && settings.sideChatPlacement === "edge" ? (
-          <SideChatButton action={sideChatAction} hasDraft={hasMessageToSend} place="edge" />
-        ) : null}
         {tidyThreadId !== null ? (
           <ComposerTidyTab key={tidyThreadId} tidy={composerTidy} length={prompt.trim().length} />
         ) : null}
@@ -5276,6 +5274,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           pulseKey={stashPulseKey}
           onToggleMenu={toggleStashMenuStable}
         />
+        {sideChatAction && settings.sideChatPlacement === "edge" ? (
+          <SideChatButton action={sideChatAction} hasDraft={hasMessageToSend} place="edge" />
+        ) : null}
       </ComposerBanner.Dock>
       {showComposerAttachAction && !speechInput.freezesEditor ? (
         <ComposerAttachInput
@@ -5630,7 +5631,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     <SideChatButton
                       action={sideChatAction}
                       hasDraft={hasMessageToSend}
-                      place="icon"
+                      place="tools"
                     />
                   ) : null}
                 </div>

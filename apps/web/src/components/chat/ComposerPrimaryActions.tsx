@@ -336,8 +336,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     <SideChatButton
       action={sideChat}
       hasDraft={hasSendableContent}
-      place={split ? "split" : "icon"}
-      keepComposerFocus={preserveComposerFocusOnPointerDown}
+      place={split ? "split" : "send"}
     />
   ) : null;
   const destinations = (main: ReactNode) =>

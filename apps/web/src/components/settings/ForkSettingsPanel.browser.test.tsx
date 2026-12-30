@@ -27,7 +27,7 @@ it("changes each message box setting on its own and resets them together", async
   expect(update).toHaveBeenLastCalledWith({
     sideChatPlacement: "tools",
     sideChatIcon: "chats",
-    sideChatIconSize: 16,
+    sideChatIconSize: 18,
     microphoneButton: true,
   });
 });

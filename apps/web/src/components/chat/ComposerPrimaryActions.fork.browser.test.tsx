@@ -2,6 +2,7 @@ import "~/index.css";
 import { FORK_ARTWORK, type ForkArtwork } from "@t3tools/contracts/settings";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
 
 const artworkState = vi.hoisted(() => ({
@@ -128,6 +129,41 @@ describe("fork composer artwork", () => {
       expect(onSubmitMessage).not.toHaveBeenCalled();
     },
   );
+
+  it.each([true, false])("leaves the caret in the message box (split %s)", async (split) => {
+    setup("off");
+    const onStart = vi.fn();
+    await using screen = await renderActions({
+      sideChat: { split, onStart, disabled: false, shortcut: null, icon: "chats", iconSize: 18 },
+    });
+    const box = document.createElement("textarea");
+    screen.container.prepend(box);
+    box.focus();
+    await userEvent.click(screen.getByRole("button", { name: "Send to side chat" }));
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(box);
+  });
+
+  it("grows the side chat icon with the interface font", async () => {
+    setup("off");
+    document.documentElement.style.fontSize = "20px";
+    try {
+      await using screen = await renderActions({
+        sideChat: {
+          split: false,
+          onStart: () => {},
+          disabled: false,
+          shortcut: null,
+          icon: "chats",
+          iconSize: 16,
+        },
+      });
+      const icon = screen.container.querySelector("[data-side-chat-button] svg")!;
+      expect(icon.getBoundingClientRect().width).toBe(20);
+    } finally {
+      document.documentElement.style.fontSize = "";
+    }
+  });
 
   it.each(["Nightly", "Dev"])("Off preserves upstream %s artwork", async (stage) => {
     setup("off");

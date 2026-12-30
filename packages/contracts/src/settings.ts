@@ -677,7 +677,7 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   sideChatPlacement: SideChatPlacement.pipe(Schema.withDecodingDefault(Effect.succeed("tools"))),
   sideChatIcon: SideChatIcon.pipe(Schema.withDecodingDefault(Effect.succeed("chats"))),
-  sideChatIconSize: SideChatIconSize.pipe(Schema.withDecodingDefault(Effect.succeed(16))),
+  sideChatIconSize: SideChatIconSize.pipe(Schema.withDecodingDefault(Effect.succeed(18))),
   microphoneButton: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   forkArtwork: StoredForkArtwork.pipe(Schema.withDecodingDefault(Effect.succeed("paint"))),
   glassOpacity: GlassOpacity.pipe(

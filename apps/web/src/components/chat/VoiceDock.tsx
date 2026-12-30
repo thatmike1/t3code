@@ -942,7 +942,7 @@ function VoiceDockTab({ model }: { model: DockModel }) {
   const playing = model.active && model.state.status === "playing";
   const level = useLevel(playing);
   return (
-    <div data-voice-dock-shoulder className="relative h-[calc(1rem+1px)] w-11 shrink-0">
+    <div data-voice-dock-shoulder className="relative order-first h-[calc(1rem+1px)] w-11 shrink-0">
       <Tooltip>
         <TooltipTrigger
           delay={0}
