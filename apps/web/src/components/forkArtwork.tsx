@@ -1,4 +1,3 @@
-import { useId } from "react";
 import { FORK_ARTWORK, type ForkArtwork, type ForkArtworkTheme } from "@t3tools/contracts/settings";
 
 import { useTheme } from "../hooks/useTheme";
@@ -23,7 +22,6 @@ export function ForkArtworkImage({
   direction: ForkArtworkDirection;
   slot: "strip" | "circle" | "arrow" | "sideArrow" | "sendSurface" | "sideSurface";
 }) {
-  const patternId = useId();
   const { resolvedTheme } = useTheme();
   const assets = resolveForkArtworkAssets(direction, resolvedTheme);
   const imageRendering = assets.pixelated ? "pixelated" : "auto";
@@ -46,20 +44,11 @@ export function ForkArtworkImage({
   if (slot === "strip") {
     return (
       <>
-        <svg
+        <div
           data-fork-artwork={`${direction}-${resolvedTheme}`}
           className="h-full w-full"
-          preserveAspectRatio="xMinYMin slice"
-          viewBox="0 0 8192 160"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            <pattern id={patternId} width="1024" height="160" patternUnits="userSpaceOnUse">
-              <image style={{ imageRendering }} href={assets.strip} width="1024" height="160" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="160" fill={`url(#${patternId})`} />
-        </svg>
+          style={{ background: `url(${assets.strip}) 0 0 / auto 80px repeat-x`, imageRendering }}
+        />
         <div className="absolute inset-y-0 left-0 w-48 bg-linear-to-r from-sidebar/85 via-sidebar/40 to-transparent" />
       </>
     );
@@ -76,11 +65,10 @@ export function ForkArtworkImage({
       />
     );
   }
-  const { src, size, rotate, ink } = assets[slot];
+  const { src, size, ink } = assets[slot];
   const style = {
     width: size,
     height: size,
-    rotate: rotate ? `${rotate}deg` : undefined,
     imageRendering,
   } as const;
   return ink ? (

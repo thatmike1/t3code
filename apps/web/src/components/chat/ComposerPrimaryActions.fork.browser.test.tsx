@@ -1,4 +1,4 @@
-import type { ForkArtwork } from "@t3tools/contracts/settings";
+import { FORK_ARTWORK, type ForkArtwork } from "@t3tools/contracts/settings";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
@@ -85,7 +85,7 @@ describe("fork composer artwork", () => {
       );
       if (artwork === "paint" || artwork === "cats") {
         expect(button?.querySelector("img")?.getAttribute("src")).toBe(
-          `/fork-artwork/${artwork}-${theme}-circle.webp`,
+          FORK_ARTWORK[artwork][theme].circle,
         );
         expect(
           screen.container.querySelector("[data-fork-artwork]")?.getAttribute("data-fork-artwork"),

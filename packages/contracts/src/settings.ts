@@ -266,7 +266,6 @@ export type SideChatButton = typeof SideChatButton.Type;
 interface ForkArrow {
   src: string;
   size: number;
-  rotate?: number;
   ink?: string;
 }
 
@@ -284,17 +283,17 @@ export interface ForkArtworkTheme {
 function paintTheme(theme: "light" | "dark"): ForkArtworkTheme {
   const base = `/fork-artwork/paint-${theme}`;
   return {
-    strip: `${base}-strip.webp`,
-    circle: `${base}-circle.webp`,
+    // real pixel art, one file pixel per cell. two screen pixels each: a 2560 x 80 strip, 32 px buttons.
+    pixelated: true,
+    strip: `${base}-strip.png`,
+    circle: `${base}-circle.png`,
     arrow: { src: `${base}-arrow.png`, size: 20 },
     sideArrow: {
-      src: `${base}-arrow.png`,
+      src: `${base}-side-arrow.png`,
       size: 18,
-      rotate: -45,
       ink: theme === "dark" ? "#a4b7ce" : "#334d6b",
     },
-    // crop the sky around the moon instead of stretching the round button into an oval.
-    sendSurface: `url(${base}-strip.webp) right -114.525px top -0.745px / 414.72px auto no-repeat`,
+    sendSurface: `url(${base}-send.png) center / cover no-repeat`,
     sideSurface: theme === "dark" ? "#142035" : "#d4e2f0",
     sideEdge: theme === "dark" ? "#2a3c55" : "#bfcee0",
   };
