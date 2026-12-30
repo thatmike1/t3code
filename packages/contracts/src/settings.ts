@@ -335,13 +335,15 @@ export type ForkArtwork = typeof ForkArtwork.Type;
 export const forkIconArtwork = (artwork: ForkArtwork) =>
   FORK_ARTWORK[artwork === "off" || artwork === "scribble" ? "paint" : artwork];
 
-// only the retired setting is accepted on read. writes and the picker use the current registry.
-const StoredForkArtwork = Schema.Literals([...ForkArtwork.literals, "bonsai"] as const).pipe(
+// a style this build does not know, retired or saved by a newer build, reads as Paint. rejecting it
+// would fail the whole settings file and keep the app from opening.
+const isForkArtwork = Schema.is(ForkArtwork);
+const StoredForkArtwork = Schema.String.pipe(
   Schema.decodeTo(
     ForkArtwork,
     SchemaTransformation.transform({
-      decode: (value): ForkArtwork => (value === "bonsai" ? "paint" : value),
-      encode: (value) => value,
+      decode: (value): ForkArtwork => (isForkArtwork(value) ? value : "paint"),
+      encode: (value): string => value,
     }),
   ),
 );

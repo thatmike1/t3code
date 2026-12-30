@@ -491,11 +491,14 @@ describe("fork artwork client preference", () => {
   it("defaults existing clients to MS Paint", () => {
     expect(decodeClientSettings({}).forkArtwork).toBe("paint");
   });
-  it("migrates the retired style without discarding other preferences", () => {
-    const saved = decodeClientSettings({ forkArtwork: "bonsai", chatLeftGutter: 64 });
-    expect(saved).toMatchObject({ forkArtwork: "paint", chatLeftGutter: 64 });
-    expect(encodeClientSettings(saved).forkArtwork).toBe("paint");
-  });
+  it.each(["bonsai", "saved-by-a-newer-build"])(
+    "reads the unknown style %s as Paint without discarding other preferences",
+    (forkArtwork) => {
+      const saved = decodeClientSettings({ forkArtwork, chatLeftGutter: 64 });
+      expect(saved).toMatchObject({ forkArtwork: "paint", chatLeftGutter: 64 });
+      expect(encodeClientSettings(saved).forkArtwork).toBe("paint");
+    },
+  );
   it.each(["paint", "cats", "scribble", "off"])(
     "persists %s without changing environment identification",
     (forkArtwork) => {
@@ -505,7 +508,4 @@ describe("fork artwork client preference", () => {
       expect(decodeClientSettingsPatch({ forkArtwork }).forkArtwork).toBe(forkArtwork);
     },
   );
-  it("rejects unrecognized artwork", () => {
-    expect(() => decodeClientSettingsPatch({ forkArtwork: "nightly" })).toThrow();
-  });
 });
