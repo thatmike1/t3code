@@ -9,17 +9,15 @@ it("keeps the two button settings independent and resets them together", async (
   const update = vi.fn();
   await using screen = await render(
     <MessageBoxSettings
-      settings={{ ...DEFAULT_UNIFIED_SETTINGS, sideChatButton: "split", microphoneButton: false }}
+      settings={{ ...DEFAULT_UNIFIED_SETTINGS, showSideChatButton: true, microphoneButton: false }}
       updateSettings={update}
     />,
     { router: false },
   );
-  const split = screen.getByRole("button", { name: "Split send" });
-  await expect.element(split).toHaveAttribute("aria-pressed", "true");
-  await userEvent.click(screen.getByRole("button", { name: "Off", exact: true }));
-  expect(update).toHaveBeenLastCalledWith({ sideChatButton: "off" });
+  await userEvent.click(screen.getByRole("switch", { name: "Side chat button" }));
+  expect(update).toHaveBeenLastCalledWith({ showSideChatButton: false });
   await userEvent.click(screen.getByRole("switch", { name: "Microphone button" }));
   expect(update).toHaveBeenLastCalledWith({ microphoneButton: true });
   await userEvent.click(screen.getByRole("button", { name: "Use defaults" }));
-  expect(update).toHaveBeenLastCalledWith({ sideChatButton: "separate", microphoneButton: true });
+  expect(update).toHaveBeenLastCalledWith({ showSideChatButton: true, microphoneButton: true });
 });

@@ -35,10 +35,6 @@ import {
   resolveComposerDispatchMode,
 } from "@t3tools/client-runtime/state/composer-dispatch";
 
-// a 20px outer radius scales to 16px on desktop, keeping the inner corners near 3px.
-const splitRight =
-  "h-9 w-[52px] max-sm:pointer-coarse:h-11 rounded-l-sm rounded-r-3xl sm:h-8 sm:w-[46px] enabled:hover:scale-100";
-
 function SendArrow() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
@@ -65,9 +61,7 @@ interface ComposerPrimaryActionsProps {
   /** Footer controls (dictation) that always sit right before the primary button. */
   children?: ReactNode;
   collapsed?: { label: string; disabled: boolean };
-  sideChat?:
-    | { split: boolean; onStart: () => void; disabled: boolean; shortcut: string | null }
-    | undefined;
+  sideChat?: { onStart: () => void; disabled: boolean; shortcut: string | null } | undefined;
   compact: boolean;
   canOperateThread: boolean;
   pendingAction: PendingActionState | null;
@@ -187,7 +181,6 @@ function useStopPhase(input: {
 function StopGenerationButton({
   stopPhase,
   canOperateThread,
-  split = false,
   insidePendingAction,
   stopShortcutLabel,
   preserveComposerFocusOnPointerDown,
@@ -195,7 +188,6 @@ function StopGenerationButton({
 }: {
   stopPhase: StopPhase;
   canOperateThread: boolean;
-  split?: boolean;
   insidePendingAction: boolean;
   stopShortcutLabel: string | null;
   preserveComposerFocusOnPointerDown: boolean;
@@ -211,7 +203,6 @@ function StopGenerationButton({
           className={cn(
             "flex shrink-0 cursor-pointer items-center justify-center rounded-full bg-destructive/90 text-white shadow-xs shadow-destructive/24 inset-shadow-control-highlight transition-colors duration-150 hover:bg-destructive active:inset-shadow-control-pressed active:shadow-none disabled:cursor-default disabled:opacity-64 disabled:hover:bg-destructive/90 [&_svg]:pointer-events-none",
             insidePendingAction ? "size-8 sm:size-7" : "size-8 sm:h-8 sm:w-8",
-            split && splitRight,
           )}
           onPointerDown={preserveComposerFocusOnPointerDown ? preventPointerFocus : undefined}
           disabled={!canOperateThread || isStopDisabled}
@@ -332,7 +323,6 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       ? null
       : stageBackdropVariant;
 
-  const split = sideChat?.split === true;
   const sideChatLabel = hasSendableContent ? gt`Send to side chat` : gt`Start side chat`;
   const sideButton = sideChat ? (
     <SharedTooltipTrigger
@@ -349,54 +339,18 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
           {...pointerFocusProps}
           onClick={sideChat.onStart}
           className={cn(
-            "relative isolate flex shrink-0 cursor-pointer items-center justify-center text-muted-foreground disabled:cursor-default disabled:opacity-50",
-            split
-              ? "h-9 w-11 max-sm:pointer-coarse:h-11 rounded-l-3xl rounded-r-sm bg-foreground/10 enabled:hover:brightness-115 sm:h-8 sm:w-[34px]"
-              : "size-9 max-sm:pointer-coarse:size-11 rounded-full enabled:hover:bg-accent enabled:hover:text-foreground sm:size-8",
-            split &&
-              buttonArtworkVariant === "scribble" &&
-              "border border-foreground/20 bg-background",
-            split &&
-              !isForkArtworkDirection(buttonArtworkVariant) &&
-              "enabled:hover:bg-foreground/15 enabled:hover:text-foreground",
+            "flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 enabled:hover:bg-accent enabled:hover:text-foreground disabled:cursor-default disabled:opacity-50 max-sm:pointer-coarse:size-11 sm:size-8 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:-rotate-45",
+            hasSendableContent ? "text-foreground/80" : "text-muted-foreground",
           )}
         />
       }
     >
-      {split && isForkArtworkDirection(buttonArtworkVariant) ? (
-        <ForkArtworkImage direction={buttonArtworkVariant} slot="sideSurface" />
-      ) : null}
-      <span
-        className={cn(
-          "pointer-events-none",
-          !(split && isForkArtworkDirection(buttonArtworkVariant)) && "-rotate-45",
-          split && "translate-x-px -translate-y-px",
-        )}
-      >
-        {split && isForkArtworkDirection(buttonArtworkVariant) ? (
-          <ForkArtworkImage direction={buttonArtworkVariant} slot="sideArrow" />
-        ) : (
-          <SendArrow />
-        )}
-      </span>
+      <SendArrow />
     </SharedTooltipTrigger>
   ) : null;
-  const destinations = (main: ReactNode) =>
-    split ? (
-      <div data-split-send className="flex shrink-0 items-center gap-0.75">
-        {sideButton}
-        {main}
-      </div>
-    ) : (
-      <>
-        {sideButton}
-        {main}
-      </>
-    );
-  const renderStopGenerationButton = (insidePendingAction: boolean, joined = false) => (
+  const renderStopGenerationButton = (insidePendingAction: boolean) => (
     <StopGenerationButton
       key="interrupt"
-      split={joined}
       stopPhase={stopPhase}
       canOperateThread={canOperateThread}
       insidePendingAction={insidePendingAction}
@@ -488,7 +442,8 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     return (
       <>
         {children}
-        {destinations(renderStopGenerationButton(false, split))}
+        {sideButton}
+        {renderStopGenerationButton(false)}
       </>
     );
   }
@@ -543,13 +498,14 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     <button
       type={collapsed || showResume ? "button" : "submit"}
       className={cn(
-        "relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full shadow-xs transition-all duration-150 enabled:cursor-pointer enabled:inset-shadow-control-highlight enabled:hover:scale-105 active:inset-shadow-control-pressed active:shadow-none disabled:pointer-events-none disabled:shadow-none disabled:hover:scale-100 sm:h-8 sm:w-8 [&_svg]:pointer-events-none",
-        split && splitRight,
+        "group/send relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full shadow-xs transition-all duration-150 enabled:cursor-pointer enabled:inset-shadow-control-highlight enabled:hover:scale-105 active:inset-shadow-control-pressed active:shadow-none disabled:pointer-events-none disabled:shadow-none disabled:hover:scale-100 sm:h-8 sm:w-8 [&_svg]:pointer-events-none",
         buttonArtworkVariant === "scribble"
-          ? "border border-black/20 bg-white text-black enabled:hover:border-black/35 disabled:opacity-64 dark:border-white/25 dark:bg-black dark:text-white dark:enabled:hover:border-white/40"
+          ? "bg-foreground text-background enabled:hover:bg-foreground/85 disabled:bg-foreground/12 disabled:text-muted-foreground"
           : buttonArtworkVariant
-            ? "bg-transparent text-white enabled:shadow-black/24 enabled:hover:brightness-110 disabled:opacity-64"
+            ? "bg-transparent text-white enabled:shadow-black/24 enabled:hover:brightness-110 disabled:bg-foreground/12 disabled:text-muted-foreground"
             : "bg-message-action text-message-action-foreground enabled:shadow-message-action/24 hover:bg-message-action-hover disabled:bg-foreground/12 disabled:text-muted-foreground",
+        // the night sky is as dark as the message box, so it needs a rim.
+        buttonArtworkVariant === "paint" && "dark:enabled:ring-1 dark:enabled:ring-white/35",
       )}
       {...pointerFocusProps}
       ref={pointer === null ? undefined : watchModifier}
@@ -577,12 +533,12 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       aria-busy={isBusyOrHeld || undefined}
     >
       {buttonArtworkVariant && buttonArtworkVariant !== "scribble" ? (
-        <span className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-          {split && isForkArtworkDirection(buttonArtworkVariant) ? (
-            <ForkArtworkImage direction={buttonArtworkVariant} slot="sendSurface" />
-          ) : (
-            <StageBackdropButtonArt variant={buttonArtworkVariant} />
-          )}
+        // the artwork arrives with something to send; an empty box keeps the plain disabled button.
+        <span
+          className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-150 group-disabled/send:opacity-0"
+          aria-hidden="true"
+        >
+          <StageBackdropButtonArt variant={buttonArtworkVariant} />
         </span>
       ) : null}
       {isBusyOrHeld ? (
@@ -596,14 +552,16 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       ) : isRunning ? (
         <CornerUpRightIcon className="size-4" aria-hidden="true" />
       ) : (
-        <span
-          className={cn(
-            "pointer-events-none",
-            split && "-translate-x-px -translate-y-px [&_svg]:size-4",
-          )}
-        >
+        <span className="pointer-events-none grid place-items-center *:col-start-1 *:row-start-1">
           {isForkArtworkDirection(buttonArtworkVariant) ? (
-            <ForkArtworkImage direction={buttonArtworkVariant} slot="arrow" />
+            <>
+              <span className="transition-opacity duration-150 group-disabled/send:opacity-0">
+                <ForkArtworkImage direction={buttonArtworkVariant} slot="arrow" />
+              </span>
+              <span className="transition-opacity duration-150 group-enabled/send:opacity-0">
+                <SendArrow />
+              </span>
+            </>
           ) : (
             <SendArrow />
           )}
@@ -622,7 +580,8 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     return withStopButton(
       <>
         {children}
-        {destinations(submit)}
+        {sideButton}
+        {submit}
       </>,
     );
   }
@@ -663,7 +622,8 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         <span className="text-muted-foreground">{compactTokens}</span>
       </SharedTooltipTrigger>
       {children}
-      {destinations(submit)}
+      {sideButton}
+      {submit}
     </div>,
   );
 });

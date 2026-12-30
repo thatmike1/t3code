@@ -1,3 +1,4 @@
+import "~/index.css";
 import type { ForkArtwork } from "@t3tools/contracts/settings";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -97,26 +98,39 @@ describe("fork composer artwork", () => {
     }
   });
 
-  it.each([true, false])(
-    "starts a side chat without submitting the form (split %s)",
-    async (split) => {
-      setup("paint");
-      const onStart = vi.fn();
-      const onSubmitMessage = vi.fn();
-      await using screen = await renderActions({
-        sideChat: { split, onStart, disabled: false, shortcut: "Alt+S" },
-        onSubmitMessage,
-      });
-      const side = screen.container.querySelector<HTMLButtonElement>(
-        'button[aria-label="Send to side chat"]',
-      )!;
-      expect(Boolean(side.closest("[data-split-send]"))).toBe(split);
-      expect(side.type).toBe("button");
-      side.click();
-      expect(onStart).toHaveBeenCalledOnce();
-      expect(onSubmitMessage).not.toHaveBeenCalled();
-    },
-  );
+  it("starts a side chat without submitting the form", async () => {
+    setup("paint");
+    const onStart = vi.fn();
+    const onSubmitMessage = vi.fn();
+    await using screen = await renderActions({
+      sideChat: { onStart, disabled: false, shortcut: "Alt+S" },
+      onSubmitMessage,
+    });
+    const side = screen.container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Send to side chat"]',
+    )!;
+    expect(side.type).toBe("button");
+    expect(side.querySelector("img")).toBeNull();
+    side.click();
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(onSubmitMessage).not.toHaveBeenCalled();
+  });
+
+  it.each(["paint", "cats"] as const)("shows %s on Send only with a draft", async (artwork) => {
+    setup(artwork);
+    for (const hasSendableContent of [false, true]) {
+      await using screen = await renderActions({ hasSendableContent });
+      const send = screen.container.querySelector('button[aria-label="Submit message"]')!;
+      const images = [...send.querySelectorAll("img")];
+      expect(images).toHaveLength(2);
+      for (const image of images) {
+        expect(getComputedStyle(image.parentElement!).opacity).toBe(hasSendableContent ? "1" : "0");
+      }
+      expect(getComputedStyle(send.querySelector("svg")!.parentElement!).opacity).toBe(
+        hasSendableContent ? "0" : "1",
+      );
+    }
+  });
 
   it.each(["Nightly", "Dev"])("Off preserves upstream %s artwork", async (stage) => {
     setup("off");
@@ -152,17 +166,14 @@ describe("fork composer artwork", () => {
       ]) {
         await using screen = await renderActions({
           ...state,
-          sideChat: { split: true, onStart: () => {}, disabled: false, shortcut: null },
+          sideChat: { onStart: () => {}, disabled: false, shortcut: null },
         });
-        expect(
-          screen.container.querySelector(
-            "[data-split-send] img, [data-split-send] [data-stage-art]",
-          ),
-        ).toBeNull();
-        const button = screen.container.querySelector("button");
-        expect(button).not.toBeNull();
-        expect(button?.querySelector("img, [data-stage-art]")).toBeNull();
-        expect(button?.querySelector("svg")).not.toBeNull();
+        const buttons = [...screen.container.querySelectorAll("button")];
+        expect(buttons).toHaveLength(2);
+        for (const button of buttons) {
+          expect(button.querySelector("img, [data-stage-art]")).toBeNull();
+          expect(button.querySelector("svg")).not.toBeNull();
+        }
       }
     },
   );

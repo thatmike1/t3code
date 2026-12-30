@@ -259,56 +259,19 @@ export const EnvironmentIdentificationMode = Schema.Literals([
 export type EnvironmentIdentificationMode = typeof EnvironmentIdentificationMode.Type;
 export const DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE: EnvironmentIdentificationMode = "artwork";
 
-export const SideChatButton = Schema.Literals(["split", "separate", "off"]);
-export type SideChatButton = typeof SideChatButton.Type;
-
 // paths are relative to the web public directory, except the shared desktop icon in assets/fork.
-interface ForkArrow {
-  src: string;
-  size: number;
-  rotate?: number;
-  ink?: string;
-}
-
 export interface ForkArtworkTheme {
   strip: string;
   circle: string;
-  arrow: ForkArrow;
-  sideArrow: ForkArrow;
-  sideEdge?: string;
-  pixelated?: boolean;
-  sendSurface: string;
-  sideSurface: string;
+  arrow: string;
 }
 
-function paintTheme(theme: "light" | "dark"): ForkArtworkTheme {
-  const base = `/fork-artwork/paint-${theme}`;
+function artworkTheme(style: string, theme: "light" | "dark"): ForkArtworkTheme {
+  const base = `/fork-artwork/${style}-${theme}`;
   return {
     strip: `${base}-strip.webp`,
     circle: `${base}-circle.webp`,
-    arrow: { src: `${base}-arrow.png`, size: 20 },
-    sideArrow: {
-      src: `${base}-arrow.png`,
-      size: 18,
-      rotate: -45,
-      ink: theme === "dark" ? "#a4b7ce" : "#334d6b",
-    },
-    // crop the sky around the moon instead of stretching the round button into an oval.
-    sendSurface: `url(${base}-strip.webp) right -114.525px top -0.745px / 414.72px auto no-repeat`,
-    sideSurface: theme === "dark" ? "#142035" : "#d4e2f0",
-    sideEdge: theme === "dark" ? "#2a3c55" : "#bfcee0",
-  };
-}
-
-function catsTheme(theme: "light" | "dark"): ForkArtworkTheme {
-  const base = `/fork-artwork/cats-${theme}`;
-  return {
-    strip: `${base}-strip.webp`,
-    circle: `${base}-circle.webp`,
-    arrow: { src: `${base}-arrow.png`, size: 20 },
-    sideArrow: { src: `${base}-side-arrow.png`, size: 20 },
-    sendSurface: `url(${base}-send.webp) center / cover no-repeat`,
-    sideSurface: `url(${base}-side.webp) center / cover no-repeat`,
+    arrow: `${base}-arrow.png`,
   };
 }
 
@@ -316,14 +279,14 @@ export const FORK_ARTWORK = {
   paint: {
     label: "Paint",
     appIcon: "paint-icon-1024.png",
-    dark: paintTheme("dark"),
-    light: paintTheme("light"),
+    dark: artworkTheme("paint", "dark"),
+    light: artworkTheme("paint", "light"),
   },
   cats: {
     label: "Cats",
-    appIcon: "paint-icon-1024.png",
-    dark: catsTheme("dark"),
-    light: catsTheme("light"),
+    appIcon: "cats-icon-1024.png",
+    dark: artworkTheme("cats", "dark"),
+    light: artworkTheme("cats", "light"),
   },
 } satisfies Record<
   string,
@@ -694,7 +657,7 @@ export const ClientSettingsSchema = Schema.Struct({
   environmentIdentificationMode: EnvironmentIdentificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE)),
   ),
-  sideChatButton: SideChatButton.pipe(Schema.withDecodingDefault(Effect.succeed("separate"))),
+  showSideChatButton: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   microphoneButton: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   forkArtwork: StoredForkArtwork.pipe(Schema.withDecodingDefault(Effect.succeed("paint"))),
   glassOpacity: GlassOpacity.pipe(
