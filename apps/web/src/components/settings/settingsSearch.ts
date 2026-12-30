@@ -487,7 +487,7 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "fork-artwork",
     title: "Fork artwork",
     to: "/settings/fork",
-    searchTerms: ["ms paint scribble fork mark sidebar send button off"],
+    searchTerms: ["ms paint cats scribble fork mark sidebar send button off"],
   },
   {
     id: "environment-identification",

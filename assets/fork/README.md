@@ -1,6 +1,6 @@
 # Fork icons
 
-The default desktop icon is `paint-icon-1024.png`. Scribble and Off share it. Each style in `FORK_ARTWORK` in `packages/contracts/src/settings.ts` supplies one desktop icon and two theme records. Add the PNG and sizes here and the web assets under `apps/web/public/fork-artwork`, then add one registry entry. The strip tiles at 1024 × 160. The split surfaces accept CSS backgrounds (a colour or an image). The side arrow rotates from upright by 45 degrees.
+The default desktop icon is `paint-icon-1024.png`. Cats, Scribble and Off share it. Each style in `FORK_ARTWORK` in `packages/contracts/src/settings.ts` names one desktop icon, its own or a shared one, and two theme records. Add the PNG and sizes here and the web assets under `apps/web/public/fork-artwork`, then add one registry entry. The strip tiles at 1024 × 160. The split surfaces accept CSS backgrounds (a colour or an image). The side arrow is either the upright one rotated by 45 degrees, or its own picture without `rotate`.
 
 Regenerate the Windows ICO from the repository root with ImageMagick:
 

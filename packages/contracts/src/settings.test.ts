@@ -496,7 +496,7 @@ describe("fork artwork client preference", () => {
     expect(saved).toMatchObject({ forkArtwork: "paint", chatLeftGutter: 64 });
     expect(encodeClientSettings(saved).forkArtwork).toBe("paint");
   });
-  it.each(["paint", "scribble", "off"])(
+  it.each(["paint", "cats", "scribble", "off"])(
     "persists %s without changing environment identification",
     (forkArtwork) => {
       const settings = decodeClientSettings({ forkArtwork, environmentIdentificationMode: "pill" });

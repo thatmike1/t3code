@@ -300,12 +300,30 @@ function paintTheme(theme: "light" | "dark"): ForkArtworkTheme {
   };
 }
 
+function catsTheme(theme: "light" | "dark"): ForkArtworkTheme {
+  const base = `/fork-artwork/cats-${theme}`;
+  return {
+    strip: `${base}-strip.webp`,
+    circle: `${base}-circle.webp`,
+    arrow: { src: `${base}-arrow.png`, size: 20 },
+    sideArrow: { src: `${base}-side-arrow.png`, size: 20 },
+    sendSurface: `url(${base}-send.webp) center / cover no-repeat`,
+    sideSurface: `url(${base}-side.webp) center / cover no-repeat`,
+  };
+}
+
 export const FORK_ARTWORK = {
   paint: {
     label: "Paint",
     appIcon: "paint-icon-1024.png",
     dark: paintTheme("dark"),
     light: paintTheme("light"),
+  },
+  cats: {
+    label: "Cats",
+    appIcon: "paint-icon-1024.png",
+    dark: catsTheme("dark"),
+    light: catsTheme("light"),
   },
 } satisfies Record<
   string,
