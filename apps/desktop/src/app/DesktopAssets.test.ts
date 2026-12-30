@@ -74,7 +74,7 @@ describe("DesktopAssets", () => {
 
   it.effect.each([
     ["paint", "paint-icon-1024.png"],
-    ["cats", "paint-icon-1024.png"],
+    ["cats", "cats-icon-1024.png"],
     ["scribble", "paint-icon-1024.png"],
     ["off", "paint-icon-1024.png"],
   ] as const)("resolves packaged %s artwork to %s", ([artwork, fileName]) =>

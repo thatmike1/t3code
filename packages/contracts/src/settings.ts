@@ -321,7 +321,7 @@ export const FORK_ARTWORK = {
   },
   cats: {
     label: "Cats",
-    appIcon: "paint-icon-1024.png",
+    appIcon: "cats-icon-1024.png",
     dark: catsTheme("dark"),
     light: catsTheme("light"),
   },

@@ -62,6 +62,9 @@ vi.mock("../../state/use-atom-command", () => ({
 }));
 
 vi.mock("../../hooks/useSettings", () => ({
+  useClientSettings: (select: (settings: { forkArtwork: string }) => unknown) =>
+    select({ forkArtwork: "off" }),
+  useClientSettingsHydrated: () => true,
   useEnvironmentIdentificationMode: () => "none",
 }));
 
