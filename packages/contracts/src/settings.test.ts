@@ -471,16 +471,23 @@ describe("ClientSettings chat layout", () => {
 });
 
 describe("fork composer controls", () => {
-  it("keeps the existing mic alongside a separate side chat button", () => {
-    expect(decodeClientSettings({})).toMatchObject({
-      sideChatButton: "separate",
+  it("keeps the mic and puts the side chat button by the paperclip", () => {
+    expect(decodeClientSettings({ sideChatButton: "split" })).toMatchObject({
+      sideChatPlacement: "tools",
+      sideChatIcon: "chats",
+      sideChatIconSize: 16,
       microphoneButton: true,
     });
   });
-  it.each(["separate", "split", "off"])(
+  it.each(["tools", "send", "split", "edge", "off"])(
     "persists %s independently of dictation",
-    (sideChatButton) => {
-      const patch = { sideChatButton, microphoneButton: false };
+    (sideChatPlacement) => {
+      const patch = {
+        sideChatPlacement,
+        sideChatIcon: "window",
+        sideChatIconSize: 24,
+        microphoneButton: false,
+      };
       expect(decodeClientSettingsPatch(patch)).toEqual(patch);
       expect(encodeClientSettings(decodeClientSettings(patch))).toMatchObject(patch);
     },

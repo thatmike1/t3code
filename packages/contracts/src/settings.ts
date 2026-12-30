@@ -259,55 +259,37 @@ export const EnvironmentIdentificationMode = Schema.Literals([
 export type EnvironmentIdentificationMode = typeof EnvironmentIdentificationMode.Type;
 export const DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE: EnvironmentIdentificationMode = "artwork";
 
-export const SideChatButton = Schema.Literals(["split", "separate", "off"]);
-export type SideChatButton = typeof SideChatButton.Type;
+// by the paperclip, beside Send, joined to Send, on the message box's top edge, or hidden.
+export const SideChatPlacement = Schema.Literals(["tools", "send", "split", "edge", "off"]);
+export type SideChatPlacement = typeof SideChatPlacement.Type;
+export const SideChatIcon = Schema.Literals(["chats", "plus", "arrow", "branch", "window"]);
+export type SideChatIcon = typeof SideChatIcon.Type;
+export const MIN_SIDE_CHAT_ICON_SIZE = 12;
+export const MAX_SIDE_CHAT_ICON_SIZE = 24;
+const SideChatIconSize = Schema.Int.check(
+  Schema.isBetween({ minimum: MIN_SIDE_CHAT_ICON_SIZE, maximum: MAX_SIDE_CHAT_ICON_SIZE }),
+);
 
 // paths are relative to the web public directory, except the shared desktop icon in assets/fork.
-interface ForkArrow {
-  src: string;
-  size: number;
-  ink?: string;
-}
-
 export interface ForkArtworkTheme {
   strip: string;
   circle: string;
-  arrow: ForkArrow;
-  sideArrow: ForkArrow;
-  sideEdge?: string;
-  pixelated?: boolean;
-  sendSurface: string;
-  sideSurface: string;
+  arrow: string;
+  /** Fills the right half of the split Send. */
+  send: string;
+  /** Real pixel art, one file pixel per cell and two screen pixels each. */
+  pixelated: boolean;
 }
 
-function paintTheme(theme: "light" | "dark"): ForkArtworkTheme {
-  const base = `/fork-artwork/paint-${theme}`;
+function artworkTheme(style: "paint" | "cats", theme: "light" | "dark"): ForkArtworkTheme {
+  const base = `/fork-artwork/${style}-${theme}`;
+  const picture = style === "paint" ? "png" : "webp";
   return {
-    // real pixel art, one file pixel per cell. two screen pixels each: a 2560 x 80 strip, 32 px buttons.
-    pixelated: true,
-    strip: `${base}-strip.png`,
-    circle: `${base}-circle.png`,
-    arrow: { src: `${base}-arrow.png`, size: 20 },
-    sideArrow: {
-      src: `${base}-side-arrow.png`,
-      size: 18,
-      ink: theme === "dark" ? "#a4b7ce" : "#334d6b",
-    },
-    sendSurface: `url(${base}-send.png) center / cover no-repeat`,
-    sideSurface: theme === "dark" ? "#142035" : "#d4e2f0",
-    sideEdge: theme === "dark" ? "#2a3c55" : "#bfcee0",
-  };
-}
-
-function catsTheme(theme: "light" | "dark"): ForkArtworkTheme {
-  const base = `/fork-artwork/cats-${theme}`;
-  return {
-    strip: `${base}-strip.webp`,
-    circle: `${base}-circle.webp`,
-    arrow: { src: `${base}-arrow.png`, size: 20 },
-    sideArrow: { src: `${base}-side-arrow.png`, size: 20 },
-    sendSurface: `url(${base}-send.webp) center / cover no-repeat`,
-    sideSurface: `url(${base}-side.webp) center / cover no-repeat`,
+    strip: `${base}-strip.${picture}`,
+    circle: `${base}-circle.${picture}`,
+    arrow: `${base}-arrow.png`,
+    send: `${base}-send.${picture}`,
+    pixelated: style === "paint",
   };
 }
 
@@ -315,14 +297,14 @@ export const FORK_ARTWORK = {
   paint: {
     label: "Paint",
     appIcon: "paint-icon-1024.png",
-    dark: paintTheme("dark"),
-    light: paintTheme("light"),
+    dark: artworkTheme("paint", "dark"),
+    light: artworkTheme("paint", "light"),
   },
   cats: {
     label: "Cats",
     appIcon: "cats-icon-1024.png",
-    dark: catsTheme("dark"),
-    light: catsTheme("light"),
+    dark: artworkTheme("cats", "dark"),
+    light: artworkTheme("cats", "light"),
   },
 } satisfies Record<
   string,
@@ -693,7 +675,9 @@ export const ClientSettingsSchema = Schema.Struct({
   environmentIdentificationMode: EnvironmentIdentificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE)),
   ),
-  sideChatButton: SideChatButton.pipe(Schema.withDecodingDefault(Effect.succeed("separate"))),
+  sideChatPlacement: SideChatPlacement.pipe(Schema.withDecodingDefault(Effect.succeed("tools"))),
+  sideChatIcon: SideChatIcon.pipe(Schema.withDecodingDefault(Effect.succeed("chats"))),
+  sideChatIconSize: SideChatIconSize.pipe(Schema.withDecodingDefault(Effect.succeed(16))),
   microphoneButton: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   forkArtwork: StoredForkArtwork.pipe(Schema.withDecodingDefault(Effect.succeed("paint"))),
   glassOpacity: GlassOpacity.pipe(

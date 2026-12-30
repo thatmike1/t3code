@@ -525,8 +525,14 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...(settings.language !== DEFAULT_UNIFIED_SETTINGS.language ? [gt`Language`] : []),
     ...(settings.usageLimitsShowUsed ? [gt`Show usage consumed`] : []),
-    ...(settings.sideChatButton !== DEFAULT_UNIFIED_SETTINGS.sideChatButton
+    ...(settings.sideChatPlacement !== DEFAULT_UNIFIED_SETTINGS.sideChatPlacement
       ? [gt`Side chat button`]
+      : []),
+    ...(settings.sideChatIcon !== DEFAULT_UNIFIED_SETTINGS.sideChatIcon
+      ? [gt`Side chat icon`]
+      : []),
+    ...(settings.sideChatIconSize !== DEFAULT_UNIFIED_SETTINGS.sideChatIconSize
+      ? [gt`Side chat icon size`]
       : []),
     ...(settings.microphoneButton !== DEFAULT_UNIFIED_SETTINGS.microphoneButton
       ? [gt`Microphone button`]
@@ -775,7 +781,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
-      sideChatButton: DEFAULT_UNIFIED_SETTINGS.sideChatButton,
+      sideChatPlacement: DEFAULT_UNIFIED_SETTINGS.sideChatPlacement,
+      sideChatIcon: DEFAULT_UNIFIED_SETTINGS.sideChatIcon,
+      sideChatIconSize: DEFAULT_UNIFIED_SETTINGS.sideChatIconSize,
       microphoneButton: DEFAULT_UNIFIED_SETTINGS.microphoneButton,
       forkArtwork: DEFAULT_UNIFIED_SETTINGS.forkArtwork,
       glassOpacity: DEFAULT_UNIFIED_SETTINGS.glassOpacity,

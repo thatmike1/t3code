@@ -1,6 +1,6 @@
 # Fork icons
 
-The default desktop icon is `paint-icon-1024.png`. Scribble and Off share it, Cats has its own. Each style in `FORK_ARTWORK` in `packages/contracts/src/settings.ts` names one desktop icon, its own or a shared one, and two theme records. Add the PNG and sizes here and the web assets under `apps/web/public/fork-artwork`, then add one registry entry. The strip tiles sideways at 80 px tall. The split surfaces accept CSS backgrounds (a colour or an image). The side arrow is its own picture, or a mask when it has an `ink`.
+The default desktop icon is `paint-icon-1024.png`. Scribble and Off share it, Cats has its own. Each style in `FORK_ARTWORK` in `packages/contracts/src/settings.ts` names one desktop icon, its own or a shared one, and two theme records. Add the PNG and sizes here and the web assets under `apps/web/public/fork-artwork`, then add one registry entry. The strip tiles sideways at 80 px tall. `circle` fills the round Send and `send` the right half of the split one. The side chat button carries no artwork.
 
 Paint is pixel art on a grid. Its web files hold one pixel per cell and are shown at two screen pixels each, so size them only in whole steps. The icon is 64 × 64 cells: 64 px and up scale without smoothing (`-filter point`), smaller sizes with Lanczos.
 

@@ -20,27 +20,11 @@ export function ForkArtworkImage({
   slot,
 }: {
   direction: ForkArtworkDirection;
-  slot: "strip" | "circle" | "arrow" | "sideArrow" | "sendSurface" | "sideSurface";
+  slot: "strip" | "circle" | "arrow" | "send";
 }) {
   const { resolvedTheme } = useTheme();
   const assets = resolveForkArtworkAssets(direction, resolvedTheme);
   const imageRendering = assets.pixelated ? "pixelated" : "auto";
-  if (slot === "sendSurface" || slot === "sideSurface") {
-    return (
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
-        style={{
-          background: assets[slot],
-          imageRendering,
-          boxShadow:
-            slot === "sideSurface" && assets.sideEdge
-              ? `inset 0 0 0 1px ${assets.sideEdge}`
-              : undefined,
-        }}
-      />
-    );
-  }
   if (slot === "strip") {
     return (
       <>
@@ -53,42 +37,26 @@ export function ForkArtworkImage({
       </>
     );
   }
-  if (slot === "circle") {
+  if (slot === "circle" || slot === "send") {
     return (
       <img
         alt=""
         aria-hidden="true"
         draggable={false}
-        src={assets.circle}
+        src={assets[slot]}
         className="h-full w-full object-cover"
         style={{ imageRendering }}
       />
     );
   }
-  const { src, size, ink } = assets[slot];
-  const style = {
-    width: size,
-    height: size,
-    imageRendering,
-  } as const;
-  return ink ? (
-    <span
-      aria-hidden="true"
-      className="pointer-events-none block"
-      style={{
-        ...style,
-        backgroundColor: ink,
-        mask: `url(${src}) center / contain no-repeat`,
-      }}
-    />
-  ) : (
+  return (
     <img
       alt=""
       aria-hidden="true"
       draggable={false}
-      src={src}
-      className="pointer-events-none"
-      style={style}
+      src={assets.arrow}
+      className="pointer-events-none size-5"
+      style={{ imageRendering }}
     />
   );
 }

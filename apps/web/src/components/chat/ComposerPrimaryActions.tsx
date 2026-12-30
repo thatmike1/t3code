@@ -30,6 +30,7 @@ import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { type SideChatAction, SideChatButton } from "./SideChatButton";
 import {
   alternateComposerDispatchAction,
   resolveComposerDispatchMode,
@@ -65,9 +66,7 @@ interface ComposerPrimaryActionsProps {
   /** Footer controls (dictation) that always sit right before the primary button. */
   children?: ReactNode;
   collapsed?: { label: string; disabled: boolean };
-  sideChat?:
-    | { split: boolean; onStart: () => void; disabled: boolean; shortcut: string | null }
-    | undefined;
+  sideChat?: (SideChatAction & { split: boolean }) | undefined;
   compact: boolean;
   canOperateThread: boolean;
   pendingAction: PendingActionState | null;
@@ -333,52 +332,13 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       : stageBackdropVariant;
 
   const split = sideChat?.split === true;
-  const sideChatLabel = hasSendableContent ? gt`Send to side chat` : gt`Start side chat`;
   const sideButton = sideChat ? (
-    <SharedTooltipTrigger
-      label={
-        <>
-          {sideChatLabel} {sideChat.shortcut ? <kbd>{sideChat.shortcut}</kbd> : null}
-        </>
-      }
-      render={
-        <button
-          type="button"
-          aria-label={sideChatLabel}
-          disabled={sideChat.disabled}
-          {...pointerFocusProps}
-          onClick={sideChat.onStart}
-          className={cn(
-            "relative isolate flex shrink-0 cursor-pointer items-center justify-center text-muted-foreground disabled:cursor-default disabled:opacity-50",
-            split
-              ? "h-9 w-11 max-sm:pointer-coarse:h-11 rounded-l-3xl rounded-r-sm bg-foreground/10 enabled:hover:brightness-115 sm:h-8 sm:w-10"
-              : "size-9 max-sm:pointer-coarse:size-11 rounded-full enabled:hover:bg-accent enabled:hover:text-foreground sm:size-8",
-            split &&
-              buttonArtworkVariant === "scribble" &&
-              "border border-foreground/20 bg-background",
-            split &&
-              !isForkArtworkDirection(buttonArtworkVariant) &&
-              "enabled:hover:bg-foreground/15 enabled:hover:text-foreground",
-          )}
-        />
-      }
-    >
-      {split && isForkArtworkDirection(buttonArtworkVariant) ? (
-        <ForkArtworkImage direction={buttonArtworkVariant} slot="sideSurface" />
-      ) : null}
-      <span
-        className={cn(
-          "pointer-events-none",
-          !(split && isForkArtworkDirection(buttonArtworkVariant)) && "-rotate-45",
-        )}
-      >
-        {split && isForkArtworkDirection(buttonArtworkVariant) ? (
-          <ForkArtworkImage direction={buttonArtworkVariant} slot="sideArrow" />
-        ) : (
-          <SendArrow />
-        )}
-      </span>
-    </SharedTooltipTrigger>
+    <SideChatButton
+      action={sideChat}
+      hasDraft={hasSendableContent}
+      place={split ? "split" : "icon"}
+      keepComposerFocus={preserveComposerFocusOnPointerDown}
+    />
   ) : null;
   const destinations = (main: ReactNode) =>
     split ? (
@@ -578,7 +538,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       {buttonArtworkVariant && buttonArtworkVariant !== "scribble" ? (
         <span className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
           {split && isForkArtworkDirection(buttonArtworkVariant) ? (
-            <ForkArtworkImage direction={buttonArtworkVariant} slot="sendSurface" />
+            <ForkArtworkImage direction={buttonArtworkVariant} slot="send" />
           ) : (
             <StageBackdropButtonArt variant={buttonArtworkVariant} />
           )}

@@ -455,7 +455,19 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "side-chat-button",
     title: msg("Side chat button"),
     to: "/settings/fork",
-    searchTerms: [msg("split send separate icon composer shortcut Alt S")],
+    searchTerms: [msg("split send separate paperclip top edge composer placement shortcut Alt S")],
+  },
+  {
+    id: "side-chat-icon",
+    title: msg("Side chat icon"),
+    to: "/settings/fork",
+    searchTerms: [msg("arrow bubbles branch window message box")],
+  },
+  {
+    id: "side-chat-icon-size",
+    title: msg("Side chat icon size"),
+    to: "/settings/fork",
+    searchTerms: [msg("bigger smaller slider message box")],
   },
   {
     id: "microphone-button",

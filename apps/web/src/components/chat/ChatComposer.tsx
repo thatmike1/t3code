@@ -418,6 +418,7 @@ import { HELD_COMPOSER_SEND_BANNER_ID } from "./ComposerHeldSendBanner";
 import { ComposerControlsBar } from "./ComposerControlsBar";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
+import { SideChatButton } from "./SideChatButton";
 import { ComposerTidyTab, useComposerTidy } from "./ComposerTidy";
 import { useFreshSessionArmed } from "./freshSessionArms";
 
@@ -5121,9 +5122,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         context: { composerEmpty: true, turnRunning: true },
       });
   const sideChatAction =
-    sideChatOffered && settings.sideChatButton !== "off"
+    sideChatOffered && settings.sideChatPlacement !== "off"
       ? {
-          split: settings.sideChatButton === "split",
+          split: settings.sideChatPlacement === "split",
+          icon: settings.sideChatIcon,
+          iconSize: settings.sideChatIconSize,
           onStart: startSideChat,
           disabled: sideChatBlocked,
           shortcut: shortcutLabelForCommand(keybindings, "composer.sideChat", {
@@ -5131,6 +5134,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           }),
         }
       : undefined;
+  const sideChatBesideSend =
+    settings.sideChatPlacement === "send" || settings.sideChatPlacement === "split";
   const composerForm = (
     <form
       ref={composerFormRef}
@@ -5259,6 +5264,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           ) : null}
         </ComposerBanner.Column>
         <SideChatShoulderTabs threadRef={routeThreadRef} />
+        {sideChatAction && settings.sideChatPlacement === "edge" ? (
+          <SideChatButton action={sideChatAction} hasDraft={hasMessageToSend} place="edge" />
+        ) : null}
         {tidyThreadId !== null ? (
           <ComposerTidyTab key={tidyThreadId} tidy={composerTidy} length={prompt.trim().length} />
         ) : null}
@@ -5333,7 +5341,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   <ComposerPrimaryActions
                     key={`${environmentId}:${activeThreadId ?? "new"}`}
                     compact
-                    sideChat={sideChatAction}
+                    // the folded box has no tools row, so its button sits by Send unless it is a tab.
+                    sideChat={settings.sideChatPlacement === "edge" ? undefined : sideChatAction}
                     collapsed={{
                       label: collapsedComposerPrimaryActionLabel,
                       disabled: collapsedComposerPrimaryActionDisabled,
@@ -5615,7 +5624,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     "hidden sm:flex",
                 )}
               >
-                {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                <div className="me-2 flex items-center gap-0.5 empty:hidden">
+                  {composerAttachButton}
+                  {sideChatAction && settings.sideChatPlacement === "tools" ? (
+                    <SideChatButton
+                      action={sideChatAction}
+                      hasDraft={hasMessageToSend}
+                      place="icon"
+                    />
+                  ) : null}
+                </div>
                 {keys.length > 0 ? (
                   <Button
                     type="button"
@@ -5656,7 +5674,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     followUpBehavior={followUpBehavior}
                     canSteer={canSteer}
                     alternateShortcutLabel={alternateSendShortcutLabel}
-                    sideChat={sideChatAction}
+                    sideChat={sideChatBesideSend ? sideChatAction : undefined}
                     stopShortcutLabel={stopShortcutLabel}
                     voiceInputActive={voiceInputActive}
                     isSendBusy={isSendBusy}

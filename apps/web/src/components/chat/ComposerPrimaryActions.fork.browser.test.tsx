@@ -1,3 +1,4 @@
+import "~/index.css";
 import { FORK_ARTWORK, type ForkArtwork } from "@t3tools/contracts/settings";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -104,7 +105,14 @@ describe("fork composer artwork", () => {
       const onStart = vi.fn();
       const onSubmitMessage = vi.fn();
       await using screen = await renderActions({
-        sideChat: { split, onStart, disabled: false, shortcut: "Alt+S" },
+        sideChat: {
+          split,
+          onStart,
+          disabled: false,
+          shortcut: "Alt+S",
+          icon: "chats",
+          iconSize: 20,
+        },
         onSubmitMessage,
       });
       const side = screen.container.querySelector<HTMLButtonElement>(
@@ -112,6 +120,9 @@ describe("fork composer artwork", () => {
       )!;
       expect(Boolean(side.closest("[data-split-send]"))).toBe(split);
       expect(side.type).toBe("button");
+      // the chosen size wins over the button's own, and the artwork stays on Send.
+      expect(side.querySelector("svg")!.getBoundingClientRect().width).toBe(20);
+      expect(side.querySelector("img")).toBeNull();
       side.click();
       expect(onStart).toHaveBeenCalledOnce();
       expect(onSubmitMessage).not.toHaveBeenCalled();
@@ -152,7 +163,14 @@ describe("fork composer artwork", () => {
       ]) {
         await using screen = await renderActions({
           ...state,
-          sideChat: { split: true, onStart: () => {}, disabled: false, shortcut: null },
+          sideChat: {
+            split: true,
+            onStart: () => {},
+            disabled: false,
+            shortcut: null,
+            icon: "arrow",
+            iconSize: 16,
+          },
         });
         expect(
           screen.container.querySelector(
