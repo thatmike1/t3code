@@ -40,7 +40,6 @@ export const SIDE_CHAT_ICONS: Record<SideChatIcon, ComponentType<SVGProps<SVGSVG
 
 export interface SideChatAction {
   onStart: () => void;
-  disabled: boolean;
   shortcut: string | null;
   icon: SideChatIcon;
   iconSize: number;
@@ -56,21 +55,19 @@ export const SIDE_CHAT_EDGE_DOCK =
 const keepFocus: PointerEventHandler = (event) => event.preventDefault();
 
 /**
- * Starts a side chat from the message box. It is a tool beside Send, so it stays a muted line icon
- * in every artwork: only Send carries the picture.
+ * Opens an empty side chat and leaves the draft where it is; `/side` is what sends one. It is a tool
+ * beside Send, so it stays a muted line icon in every artwork: only Send carries the picture.
  */
 export function SideChatButton({
   action,
-  hasDraft,
   place,
 }: {
   action: SideChatAction;
-  hasDraft: boolean;
   place: Exclude<SideChatPlacement, "off">;
 }) {
   const gt = useGT();
   const Icon = SIDE_CHAT_ICONS[action.icon];
-  const label = hasDraft ? gt`Send to side chat` : gt`Start side chat`;
+  const label = gt`Start side chat`;
   // inline, so the chosen size wins over the button's own icon size; in rem, so it grows with the
   // interface font like the paperclip beside it.
   const size = `${action.iconSize / 16}rem`;
@@ -84,7 +81,6 @@ export function SideChatButton({
   const button: ComponentProps<"button"> = {
     type: "button",
     "aria-label": label,
-    disabled: action.disabled,
     onPointerDown: keepFocus,
     onClick: action.onStart,
   };

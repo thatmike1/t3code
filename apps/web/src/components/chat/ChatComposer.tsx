@@ -564,7 +564,8 @@ export interface ChatComposerProps {
   keepFullHistory: boolean;
   onToggleKeepFullHistory: () => void;
   onUsageLimitsCommand?: (() => void) | undefined;
-  onSendSideChat?: () => void;
+  /** fork: opens an empty side chat; the draft here stays as it is */
+  onStartSideChat?: () => void;
   sideChatAvailable?: boolean;
   sideChatDisabledReason?: string | null;
   onForkLatest?: ForkLatest | undefined;
@@ -4648,21 +4649,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const sideChatOffered =
     props.sideChatAvailable &&
     props.sideChatDisabledReason == null &&
-    !!props.onSendSideChat &&
+    !!props.onStartSideChat &&
     canOperateThread &&
     !activePendingProgress;
-  const sideChatBlocked =
-    submissionBlocked ||
-    isEditingQueuedMessage ||
-    isSendBusy ||
-    composerSendHeld ||
-    speechInput.freezesEditor ||
-    voiceInputActive ||
-    keys.length > 0;
   const startSideChat = useStableCallback(() => {
-    if (!sideChatOffered || sideChatBlocked || notifyIfDraftWorkPending(attachmentTargetKey, m))
-      return false;
-    props.onSendSideChat?.();
+    if (!sideChatOffered) return false;
+    props.onStartSideChat?.();
     return true;
   });
   useImperativeHandle(
@@ -5128,7 +5120,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           icon: settings.sideChatIcon,
           iconSize: settings.sideChatIconSize,
           onStart: startSideChat,
-          disabled: sideChatBlocked,
           shortcut: shortcutLabelForCommand(keybindings, "composer.sideChat", {
             context: { composerFocus: true },
           }),
@@ -5275,7 +5266,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           onToggleMenu={toggleStashMenuStable}
         />
         {sideChatAction && settings.sideChatPlacement === "edge" ? (
-          <SideChatButton action={sideChatAction} hasDraft={hasMessageToSend} place="edge" />
+          <SideChatButton action={sideChatAction} place="edge" />
         ) : null}
       </ComposerBanner.Dock>
       {showComposerAttachAction && !speechInput.freezesEditor ? (
@@ -5628,11 +5619,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 <div className="me-2 flex items-center gap-0.5 empty:hidden">
                   {composerAttachButton}
                   {sideChatAction && settings.sideChatPlacement === "tools" ? (
-                    <SideChatButton
-                      action={sideChatAction}
-                      hasDraft={hasMessageToSend}
-                      place="tools"
-                    />
+                    <SideChatButton action={sideChatAction} place="tools" />
                   ) : null}
                 </div>
                 {keys.length > 0 ? (

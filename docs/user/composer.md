@@ -4,7 +4,7 @@ Use the composer to send prompts, attach files, reference threads or pull reques
 
 ## Send a side question
 
-On web and desktop, click the two chat bubbles beside the paperclip or press `Alt+S`. Your draft, including attachments and quotes, goes to a new [side chat](./thread-sidebar.md#side-chats). With an empty composer the new chat opens ready to type. If it cannot start, the draft comes back. The button appears after the first message in a supported main thread. You can start a side chat while the agent works. Finish editing any queued message first.
+On web and desktop, click the two chat bubbles beside the paperclip or press `Alt+S`. An empty [side chat](./thread-sidebar.md#side-chats) opens ready to type, and your draft stays where it is. To send the draft to a side chat instead, with its attachments and quotes, put `/side` in front of it. The button appears after the first message in a supported main thread. You can start a side chat while the agent works.
 
 **Settings → Fork → Message box** controls these buttons on this device and shows them in a preview. **Side chat button** sits by the paperclip, beside Send, joined to Send or on the message box's top edge, or is hidden. Choose one of five icons and a size from 12 to 24 px. The **Microphone button** starts on. Both shortcuts still work when their buttons are hidden. **Use defaults** resets them all. Change either shortcut in **Settings → Keybindings**.
 

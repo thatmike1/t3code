@@ -109,7 +109,6 @@ describe("fork composer artwork", () => {
         sideChat: {
           split,
           onStart,
-          disabled: false,
           shortcut: "Alt+S",
           icon: "chats",
           iconSize: 20,
@@ -117,7 +116,7 @@ describe("fork composer artwork", () => {
         onSubmitMessage,
       });
       const side = screen.container.querySelector<HTMLButtonElement>(
-        'button[aria-label="Send to side chat"]',
+        'button[aria-label="Start side chat"]',
       )!;
       expect(Boolean(side.closest("[data-split-send]"))).toBe(split);
       expect(side.type).toBe("button");
@@ -134,12 +133,12 @@ describe("fork composer artwork", () => {
     setup("off");
     const onStart = vi.fn();
     await using screen = await renderActions({
-      sideChat: { split, onStart, disabled: false, shortcut: null, icon: "chats", iconSize: 18 },
+      sideChat: { split, onStart, shortcut: null, icon: "chats", iconSize: 18 },
     });
     const box = document.createElement("textarea");
     screen.container.prepend(box);
     box.focus();
-    await userEvent.click(screen.getByRole("button", { name: "Send to side chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "Start side chat" }));
     expect(onStart).toHaveBeenCalledOnce();
     expect(document.activeElement).toBe(box);
   });
@@ -152,7 +151,6 @@ describe("fork composer artwork", () => {
         sideChat: {
           split: false,
           onStart: () => {},
-          disabled: false,
           shortcut: null,
           icon: "chats",
           iconSize: 16,
@@ -202,7 +200,6 @@ describe("fork composer artwork", () => {
           sideChat: {
             split: true,
             onStart: () => {},
-            disabled: false,
             shortcut: null,
             icon: "arrow",
             iconSize: 16,

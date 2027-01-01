@@ -298,7 +298,7 @@ export function MessageBoxSettings({
         {...searchableSetting("side-chat-button")}
         description={
           side
-            ? gt`${{ shortcut: side }} sends the draft to a side chat or opens an empty one.`
+            ? gt`${{ shortcut: side }} opens an empty side chat. Your draft stays where it is.`
             : gt`Send the draft to a side chat or open an empty one.`
         }
         control={

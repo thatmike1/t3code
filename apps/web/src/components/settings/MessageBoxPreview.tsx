@@ -32,7 +32,6 @@ export function MessageBoxPreview({
     icon: settings.sideChatIcon,
     iconSize: settings.sideChatIconSize,
     onStart: nothing,
-    disabled: false,
     shortcut: null,
   };
   return (
@@ -42,7 +41,7 @@ export function MessageBoxPreview({
         <div className="absolute inset-x-0 bottom-full [--chat-composer-drawer-inset:1rem]">
           {place === "edge" ? (
             <ComposerBanner.Dock className={SIDE_CHAT_EDGE_DOCK}>
-              <SideChatButton action={action} hasDraft place="edge" />
+              <SideChatButton action={action} place="edge" />
             </ComposerBanner.Dock>
           ) : null}
         </div>
@@ -53,7 +52,7 @@ export function MessageBoxPreview({
               <Button variant="ghost" size="icon-sm">
                 <PaperclipIcon className="translate-y-px" />
               </Button>
-              {place === "tools" ? <SideChatButton action={action} hasDraft place="tools" /> : null}
+              {place === "tools" ? <SideChatButton action={action} place="tools" /> : null}
             </div>
             <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
               <ComposerControl className="whitespace-nowrap max-sm:hidden">

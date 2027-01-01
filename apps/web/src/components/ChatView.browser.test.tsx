@@ -768,6 +768,34 @@ it("Escape in the empty composer shows Stop as Stopping, like a click", async ()
     .toBeDisabled();
 });
 
+it("Alt+S and the side chat button open an empty side chat and leave the draft alone", async () => {
+  await page.viewport(1400, 900);
+  const thread = threadWithHistory("side-draft", 1);
+  const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+  const openSideChats = () =>
+    useSideChatWindowStore.getState().byThreadKey[scopedThreadKey(threadRef)]?.threadIds ?? [];
+
+  const editor = page.getByRole("textbox", { name: `Message ${thread.title}`, exact: true });
+  await userEvent.click(editor);
+  await insertText("half a thought");
+
+  await userEvent.keyboard("{Alt>}s{/Alt}");
+  await vi.waitFor(() => expect(openSideChats()).toHaveLength(1));
+  await userEvent.click(page.getByRole("button", { name: "Start side chat" }));
+  await vi.waitFor(() => expect(openSideChats()).toHaveLength(2));
+
+  for (const threadId of openSideChats())
+    expect(readComposerDraftPrompt(scopeThreadRef(ENVIRONMENT_ID, threadId))).toBe("");
+  expect(readComposerDraftPrompt(threadRef)).toBe("half a thought");
+  await expect.element(editor).toHaveTextContent("half a thought");
+  expect(dispatchedCommands()).not.toContainEqual(
+    expect.objectContaining({ type: "message.dispatch" }),
+  );
+});
+
 it("/side sends the draft's attachments and context, and keeps them when it does not start", async () => {
   await page.viewport(1400, 900);
   const thread = threadWithHistory("side-attachments", 1);

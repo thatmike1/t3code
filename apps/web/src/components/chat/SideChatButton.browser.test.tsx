@@ -14,8 +14,7 @@ it("keeps the top edge button in its corner however many tabs sit beside it", as
           </ComposerBanner.Root>
         ))}
         <SideChatButton
-          action={{ icon: "plus", iconSize, onStart: () => {}, disabled: false, shortcut: null }}
-          hasDraft={false}
+          action={{ icon: "plus", iconSize, onStart: () => {}, shortcut: null }}
           place="edge"
         />
       </ComposerBanner.Dock>

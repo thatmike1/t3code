@@ -333,11 +333,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
 
   const split = sideChat?.split === true;
   const sideButton = sideChat ? (
-    <SideChatButton
-      action={sideChat}
-      hasDraft={hasSendableContent}
-      place={split ? "split" : "send"}
-    />
+    <SideChatButton action={sideChat} place={split ? "split" : "send"} />
   ) : null;
   const destinations = (main: ReactNode) =>
     split ? (

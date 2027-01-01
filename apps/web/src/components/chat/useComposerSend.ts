@@ -478,7 +478,7 @@ export function useComposerSend(input: ComposerSendInput) {
   const onSend = async (
     e?: { preventDefault: () => void },
     dispatchMode: ComposerDispatchMode = "auto",
-    intent: ComposerSubmissionIntent | "sideChat" = "foreground",
+    submissionIntent: ComposerSubmissionIntent = "foreground",
     directAnnotation?: {
       annotation: PreviewAnnotationPayload;
       image: ComposerImageAttachment | null;
@@ -489,8 +489,6 @@ export function useComposerSend(input: ComposerSendInput) {
     },
   ) => {
     e?.preventDefault();
-    const explicitSideChat = intent === "sideChat";
-    const submissionIntent = explicitSideChat ? "foreground" : intent;
     // What the user pressed send on; uploads below can take a while, and a redirect must not
     // decline approvals for a draft that changed meanwhile.
     let promptAtSend = detachedOverride ? detachedOverride.prompt : promptRef.current;
@@ -501,7 +499,6 @@ export function useComposerSend(input: ComposerSendInput) {
       pendingApprovals.length === 0 &&
       isForkComposerCommand(promptAtSend);
     if (
-      !explicitSideChat &&
       (fork ||
         (usageLimitsOffered && usageLimitsKey !== null && isUsageLimitsCommand(promptAtSend))) &&
       !directAnnotation &&
@@ -542,16 +539,12 @@ export function useComposerSend(input: ComposerSendInput) {
     // `/side` beats an open question and a plan follow-up, which would send the text to main.
     const sideChatCommand =
       sendCtx && !directAnnotation && !queuedRunEdit.isEditing
-        ? (parseSideChatCommand(promptAtSend) ??
-          (explicitSideChat ? { prompt: promptAtSend } : null))
+        ? parseSideChatCommand(promptAtSend)
         : null;
     const answeringQuestion =
       Boolean(activePendingUserInput) && sendCtx?.answeringPendingUserInput !== false;
     const startsSideChat =
       onSideChat !== undefined && sideChatCommand !== null && sideChatDisabledReason === null;
-    // an explicit destination never falls through to the main thread, even after a route refresh.
-    if (explicitSideChat && (!startsSideChat || answeringQuestion || !isCurrentRouteThread()))
-      return;
     // An answer responds to the open request rather than starting a turn, so the new-message
     // guards below (loading, busy, provider) must not swallow it.
     if (answeringQuestion && !startsSideChat && !directAnnotation) {
@@ -2092,8 +2085,7 @@ export function useComposerSend(input: ComposerSendInput) {
         ? null
         : refreshBeforeSend(isGitRepo);
     if (refresh === null) return onSend(...args);
-    const { result, draftReady, sameRoute } = await waitBeforeSend(refresh);
-    if (args[2] === "sideChat" && !sameRoute) return;
+    const { result, draftReady } = await waitBeforeSend(refresh);
     if (!draftReady) return;
     if (result === "changed" || !isStillOpen()) return reportDraftChangedBeforeSend();
     if (result) return onSendLatest(...args);
