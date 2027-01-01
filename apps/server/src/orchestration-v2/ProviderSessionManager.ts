@@ -390,21 +390,6 @@ export interface ProviderSessionManagerV2Shape {
     threadId: ThreadId,
   ) => Stream.Stream<OrchestrationV2PromptSuggestion>;
   /**
-   * Asks a released thread's provider a side question on an unsaved fork of its conversation.
-   * Succeeds with null when the provider cannot.
-   */
-  readonly askDetachedSideQuestion?: (input: {
-    readonly threadId: ThreadId;
-    readonly providerSessionId: ProviderSessionId;
-    readonly providerThread: OrchestrationV2ProviderThread;
-    readonly modelSelection: ModelSelection;
-    readonly runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy;
-    readonly question: string;
-  }) => Effect.Effect<
-    string | null,
-    ProviderAdapter.ProviderAdapterError | ProviderAdapterRegistry.ProviderAdapterRegistryV2Error
-  >;
-  /**
    * Streams a one-shot answer to a self-contained prompt on `model`, from an enabled instance of
    * `driver`: the preferred instance when it qualifies, else the driver's first. Null when no
    * instance of the driver can answer that way.
@@ -4686,16 +4671,6 @@ export const layerWithOptions = (
             ),
             Stream.changes,
           ),
-        askDetachedSideQuestion: (input) =>
-          registry
-            .get(input.modelSelection.instanceId)
-            .pipe(
-              Effect.flatMap((adapter) =>
-                adapter.askDetachedSideQuestion === undefined
-                  ? Effect.succeed(null)
-                  : adapter.askDetachedSideQuestion(input),
-              ),
-            ),
         streamLightAnswer: Effect.fn("ProviderSessionManagerV2.streamLightAnswer")(
           function* (input) {
             const listed = yield* registry.list();

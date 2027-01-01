@@ -419,7 +419,6 @@ import { ComposerControlsBar } from "./ComposerControlsBar";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
 import { SIDE_CHAT_EDGE_DOCK, SideChatButton } from "./SideChatButton";
-import { ComposerTidyTab, useComposerTidy } from "./ComposerTidy";
 import { useFreshSessionArmed } from "./freshSessionArms";
 
 function consumePasteAsTextShortcut(deadline: { current: number }): boolean {
@@ -3339,17 +3338,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     activeThread,
     activeThreadRuns,
   );
-  // The Tidy button needs a thread whose agent has seen the conversation the draft answers.
-  const tidyThreadId =
-    routeKind === "draft" || activePendingUserInput ? null : (activeThread?.id ?? null);
-  const composerTidy = useComposerTidy({
-    environmentId,
-    threadId: tidyThreadId,
-    prompt,
-    readPrompt: () => promptRef.current,
-    replacePrompt: (next, expected) =>
-      applyPromptReplacementStable(0, promptRef.current.length, next, { expectedText: expected }),
-  });
   // After /clear the next message starts a fresh session that cannot see what the suggestion refers to.
   const freshSessionArmed = useFreshSessionArmed(scopedThreadKey(routeThreadRef));
   // Offered only where the default placeholder would show, so it never hides a pending question.
@@ -5211,7 +5199,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           "after:pointer-events-none after:absolute after:-inset-x-(--chat-composer-drawer-inset) after:-top-2 after:h-2 after:-z-1 after:bg-linear-to-b after:from-transparent after:to-background",
           "before:opacity-0 after:opacity-0 before:transition-opacity after:transition-opacity before:duration-200 after:duration-200",
           "has-data-[voice-dock-settled]:before:opacity-100 has-data-[voice-dock-settled]:after:opacity-100",
-          // a dock squeezed narrower than its row sends Asks and Stash up onto its top edge
+          // a dock squeezed narrower than its row sends Stash up onto its top edge
           // (wrapping in reverse flips the cross axis, so items-start keeps them on the composer)
           "has-data-[voice-dock=open]:flex-wrap-reverse has-data-[voice-dock=open]:items-start has-data-[voice-dock=open]:justify-end has-data-[voice-dock=open]:gap-y-0",
         )}
@@ -5222,7 +5210,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             "order-first has-data-[voice-dock=open]:min-w-[min(100%,15rem)]",
             // beside the folded dock's tab an empty column stays, keeping the other tabs at the end
             "[[data-voice-dock-shoulder]+&]:empty:flex",
-            "group-has-data-[tidy-slot]/composer-stack:empty:flex",
           )}
         >
           <ComposerBannerStack items={shelfItems} />
@@ -5256,9 +5243,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           ) : null}
         </ComposerBanner.Column>
         <SideChatShoulderTabs threadRef={routeThreadRef} />
-        {tidyThreadId !== null ? (
-          <ComposerTidyTab key={tidyThreadId} tidy={composerTidy} length={prompt.trim().length} />
-        ) : null}
         <ComposerStashBadge
           count={stashQueue.length}
           menuOpen={isStashMenuOpen}

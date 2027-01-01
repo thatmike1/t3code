@@ -8,10 +8,6 @@ On web and desktop, click the two chat bubbles beside the paperclip or press `Al
 
 **Settings → Fork → Message box** controls these buttons on this device and shows them in a preview. **Side chat button** sits by the paperclip, beside Send, joined to Send or on the message box's top edge, or is hidden. Choose one of five icons and a size from 12 to 24 px. The **Microphone button** starts on. Both shortcuts still work when their buttons are hidden. **Use defaults** resets them all. Change either shortcut in **Settings → Keybindings**.
 
-## Tidy a long draft
-
-In an existing thread on web and desktop, **Tidy** appears above the composer at 300 characters and stays until the draft drops below 260. On a supported agent, click it to rewrite the draft and check which questions from the last reply you answered. Open **Asks** to add an unanswered question to the draft or undo the rewrite. If there were no questions, the tab reads **Tidied**.
-
 ## Limits and large pastes
 
 - **Message length**: Up to 120,000 characters.

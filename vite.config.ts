@@ -624,7 +624,6 @@ export default defineConfig({
           "apps/desktop/src/ipc/methods/primary-selection.test.ts",
           "apps/desktop/src/ipc/methods/tabFocus.test.ts",
           "apps/server/src/cavemanWarmup/CavemanWarmupService.test.ts",
-          "apps/server/src/tidyDraft/TidyDraftService.test.ts",
           "apps/web/src/components/chat/ComposerPrimaryActions.fork.browser.test.tsx",
           "apps/web/src/components/sidebar/SidebarUsageMeter.browser.test.tsx",
           "apps/web/src/hooks/useLiveVoice.test.ts",

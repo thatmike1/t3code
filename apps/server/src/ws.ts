@@ -334,7 +334,6 @@ import * as ProcessDiagnostics from "./diagnostics/ProcessDiagnostics.ts";
 import * as ProcessResourceMonitor from "./diagnostics/ProcessResourceMonitor.ts";
 import * as ResourceTelemetry from "./resourceTelemetry/ResourceTelemetry.ts";
 import * as TabTint from "./tabTint/TabTint.ts";
-import * as TidyDraft from "./tidyDraft/TidyDraftService.ts";
 import * as CavemanWarmup from "./cavemanWarmup/CavemanWarmupService.ts";
 import * as HostResources from "./resourceTelemetry/HostResources.ts";
 import * as AnalyticsService from "./telemetry/AnalyticsService.ts";
@@ -3471,7 +3470,6 @@ const layerWsRpc = (
         const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
         const homeWidgets = yield* HomeWidgets.HomeWidgetService;
         const widgets = yield* Widgets.Widgets;
-        const tidyDraft = yield* TidyDraft.TidyDraftService;
         const cavemanWarmup = yield* CavemanWarmup.CavemanWarmupService;
         const tabTint = yield* TabTint.TabTint;
         const workflows = yield* Workflows.Workflows;
@@ -4303,7 +4301,6 @@ const layerWsRpc = (
                   ),
                 ),
             ),
-          [WS_METHODS.providerTidyDraft]: (input) => tidyDraft.run(input),
           [WS_METHODS.providerCavemanWarmup]: (input) => cavemanWarmup.stream(input),
           [WS_METHODS.serverUpdateProvider]: (input) =>
             providerMaintenanceRunner.updateProvider(input),
@@ -5156,7 +5153,7 @@ const layerWsRpc = (
         );
       }),
     ),
-  ).pipe(Layer.provide(Layer.mergeAll(TidyDraft.layer, CavemanWarmup.layer)));
+  ).pipe(Layer.provide(CavemanWarmup.layer));
 
 // Default socket-level Defect frames end every pending client request.
 export const WS_RPC_SERVER_OPTIONS = {
