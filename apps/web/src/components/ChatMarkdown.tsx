@@ -1770,6 +1770,8 @@ const CHAT_MARKDOWN_COMPONENTS = {
     if (windowsDrivePaths === false && "data-bare-drive-path" in props) return children;
     const pathLink = String((props as Record<string, unknown>)["data-path-link"] ?? "");
     if (pathLink.length > 0) {
+      // a path in an issue or PR is the author's, not a file here, so it stays as written.
+      if (sourceControlContent) return <>{children}</>;
       const pathLinkMeta = resolveInlineCodeFileLinkMeta(
         pathLink,
         cwd,
